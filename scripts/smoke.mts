@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- test script reads loose JSON responses */
 import { createApiKey } from "../src/lib/apikeys";
 import { handleRpc } from "../src/lib/mcp";
 import { apiActor } from "../src/lib/api";

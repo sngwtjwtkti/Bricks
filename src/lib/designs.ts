@@ -136,10 +136,22 @@ export async function runJob(jobId: string) {
 }
 
 /** Run queued jobs that nobody picked up (called by the cron route). */
-export async function sweepJobs(limit = 5) {
+export async function sweepJobs(limit = 25) {
   const jobs = await getStore().listQueuedJobs(new Date(Date.now() - 20_000).toISOString(), limit);
   for (const j of jobs) await runJob(j.id);
   return jobs.length;
+}
+
+/**
+ * Called when a design page polls. If its newest job is still queued 20s after it was made
+ * (the after() run was lost), run it now instead of waiting for the daily cron sweep.
+ * claimJob is atomic, so a double nudge runs the job once.
+ */
+export async function nudgeDesign(designId: string) {
+  const job = await getStore().latestJob(designId);
+  if (!job || job.status !== "queued") return;
+  if (Date.now() - new Date(job.created_at).getTime() < 20_000) return;
+  schedule(job.id);
 }
 
 export function canView(d: DesignRow, actor: Actor) {

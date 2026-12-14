@@ -12,7 +12,7 @@ Describe any brick model, an AI designs it, you see it in 3D with a parts list a
 | Design engine: blueprint → bricks, slopes, curves → stability check → steps | `src/lib/engine` |
 | AI designer (Claude, with a repair round and a cost cap) and free template fallback | `src/lib/engine/planner.ts` |
 | Exports: booklet PDF, LDraw, parts CSV, BrickLink XML, SVG | `src/lib/files.ts` |
-| Design jobs (run after the request, cron sweeps leftovers) | `src/lib/designs.ts`, `/api/cron/jobs` |
+| Design jobs (run after the request; a page poll or the daily cron re-runs any left queued) | `src/lib/designs.ts`, `/api/cron/jobs` |
 | Checkout (Stripe, test mode first), staff review, supplier hand-off | `src/lib/orders.ts`, `/admin` |
 | Suppliers: sandbox, BuyMeBricks (needs partner approval), manual | `src/lib/suppliers` |
 | Emails (Resend), analytics (PostHog) | `src/lib/email.ts`, `src/components/analytics.tsx` |

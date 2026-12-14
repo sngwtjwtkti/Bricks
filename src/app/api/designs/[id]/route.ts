@@ -1,5 +1,5 @@
 import { getViewer } from "@/lib/auth";
-import { canEdit, canView, DesignError, loadDesign, presentDesign } from "@/lib/designs";
+import { canEdit, canView, DesignError, loadDesign, nudgeDesign, presentDesign } from "@/lib/designs";
 import { errorResponse, json, readJson } from "@/lib/http";
 import { getStore } from "@/lib/store";
 
@@ -10,6 +10,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/designs/[id]">) 
   const found = await loadDesign(id, v);
   const viewer = await getViewer();
   if (!found || !canView(found.design, viewer)) return json({ error: { code: "not_found", message: "Design not found." } }, 404);
+  if (found.design.status === "queued") await nudgeDesign(id);
   const versions = await getStore().listVersions(id);
   return json({
     ...presentDesign(found.design, found.version, { withModel: url.searchParams.get("model") === "1" }),

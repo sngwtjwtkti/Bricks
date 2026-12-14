@@ -3,22 +3,35 @@
  * Handles colour swaps and baseplates; anything else rebuilds the template with the request added.
  */
 import type { Blueprint, Tier } from "./blueprint";
+import { isColor } from "./catalog";
 import { findColors, templateBlueprint } from "./templates";
+
+/** Every colour named anywhere in an op (shape colours, walls, roofs, minifigure parts...). */
+function colorsIn(v: unknown, out: string[]) {
+  if (typeof v === "string") {
+    if (isColor(v)) out.push(v);
+  } else if (Array.isArray(v)) v.forEach((x) => colorsIn(x, out));
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (k !== "op" && k !== "label" && k !== "t") colorsIn(x, out);
+  return out;
+}
 
 function colorUse(bp: Blueprint) {
   const n = new Map<string, number>();
-  for (const op of bp.ops) if ("color" in op) n.set(op.color, (n.get(op.color) ?? 0) + 1);
+  for (const op of bp.ops) for (const c of colorsIn(op, [])) n.set(c, (n.get(c) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+}
+
+function swapIn<T>(v: T, from: string, to: string): T {
+  if (typeof v === "string") return (v === from ? to : v) as T;
+  if (Array.isArray(v)) return v.map((x) => swapIn(x, from, to)) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "op" || k === "label" || k === "t" ? x : swapIn(x, from, to)])) as T;
+  return v;
 }
 
 function swap(bp: Blueprint, from: string, to: string): Blueprint {
   return {
     ...bp,
-    ops: bp.ops.map((op) => {
-      if (op.op === "smooth") return { ...op, colors: op.colors.map((c) => (c === from ? to : c)) };
-      if ("color" in op && op.color === from) return { ...op, color: to };
-      return op;
-    }),
+    ops: bp.ops.map((op) => swapIn(op, from, to)),
     baseplate: bp.baseplate && bp.baseplate.color === from ? { ...bp.baseplate, color: to } : bp.baseplate,
   };
 }

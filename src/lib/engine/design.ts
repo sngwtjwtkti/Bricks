@@ -4,6 +4,7 @@
  * Ported from the free proof builder (bricklib2.py) and kept behaviour-compatible.
  */
 import { BRICKS, BRICK_SIZES, CURVE, RIDGE, SLOPE45, type PartKind } from "./catalog";
+import type { Extra } from "./extras";
 
 export type Dir = "+x" | "-x" | "+y" | "-y";
 export const DIRS: Record<Dir, [number, number]> = { "+x": [1, 0], "-x": [-1, 0], "+y": [0, 1], "-y": [0, -1] };
@@ -38,6 +39,29 @@ export interface Baseplate {
   color: string;
 }
 
+/**
+ * A window or door sitting in a wall opening: it fills the cells x..x+w-1, y..y+d-1, layers z..z+h-1,
+ * is held by the studs below it and holds the bricks above it.
+ */
+export interface Frame {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+}
+
+/** A sub-assembly of the scene (the house, the dragon, the figures...) for set-style instruction steps. */
+export interface Zone {
+  g: string;
+  label: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 export const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 export const unkey = (k: string) => k.split(",").map(Number) as [number, number, number];
 
@@ -45,11 +69,17 @@ export class Design {
   cells = new Map<string, string>(); // plain cells -> colour
   elements: Element[] = [];
   ecells = new Map<string, { i: number; info: CellInfo }>();
+  /** Placed parts: minifigures, plants, windows, wings, spell effects... */
+  extras: Extra[] = [];
+  frames: Frame[] = [];
+  zones: Zone[] = [];
+  /** Cells kept empty (wall openings) so later shape ops don't fill them back in. */
+  voids = new Set<string>();
 
   set(x: number, y: number, z: number, color: string) {
     if (z < 0) return;
     const k = key(x, y, z);
-    if (!this.ecells.has(k)) this.cells.set(k, color);
+    if (!this.ecells.has(k) && !this.voids.has(k)) this.cells.set(k, color);
   }
 
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: string) {
@@ -279,6 +309,7 @@ export interface Assembled {
   elements: Element[];
   owner: Map<string, number>; // cell -> element index
   info: Map<string, CellInfo>; // cells of sloped elements
+  frames?: Frame[];
 }
 
 export function assemble(design: Design, rand: (() => number) | null = null): Assembled {
@@ -291,7 +322,7 @@ export function assemble(design: Design, rand: (() => number) | null = null): As
     owner.set(k, n + i);
     info.set(k, inf);
   }
-  return { elements, owner, info };
+  return { elements, owner, info, frames: design.frames };
 }
 
 /** Cells and slope info of one element, rebuilt from its stored fields. */
@@ -318,7 +349,7 @@ export function elementCells(e: Element): { x: number; y: number; z: number; inf
 }
 
 /** Rebuild owner/info maps from a stored element list. */
-export function indexElements(elements: Element[]): Assembled {
+export function indexElements(elements: Element[], frames?: Frame[]): Assembled {
   const owner = new Map<string, number>();
   const info = new Map<string, CellInfo>();
   elements.forEach((e, i) => {
@@ -328,7 +359,7 @@ export function indexElements(elements: Element[]): Assembled {
       if (c.info) info.set(k, c.info);
     }
   });
-  return { elements, owner, info };
+  return { elements, owner, info, frames };
 }
 
 export interface CheckReport {
@@ -337,6 +368,8 @@ export interface CheckReport {
   onSlopes: number;
   overhangs: number;
   trimmed: number;
+  /** Placed parts (minifigures, props) with no studs under them. */
+  loose?: number;
   ok: boolean;
 }
 
@@ -346,7 +379,10 @@ export interface CheckReport {
  */
 export function check(a: Assembled, baseplate: boolean): CheckReport & { stray: number[] } {
   const { elements, owner, info } = a;
-  const parent = elements.map((_, i) => i);
+  const frames = a.frames ?? [];
+  const n = elements.length;
+  // frames (windows, doors) are extra nodes after the elements
+  const parent = [...elements.map((_, i) => i), ...frames.map((_, i) => n + i)];
   const find = (x: number): number => {
     while (parent[x] !== x) {
       parent[x] = parent[parent[x]];
@@ -363,13 +399,25 @@ export function check(a: Assembled, baseplate: boolean): CheckReport & { stray: 
     if (!inf || inf.stud) parent[find(above)] = find(b);
     else onSlopes++;
   }
+  const groundFrames: number[] = [];
+  frames.forEach((f, fi) => {
+    const node = n + fi;
+    for (let x = f.x; x < f.x + f.w; x++)
+      for (let y = f.y; y < f.y + f.d; y++) {
+        const below = owner.get(key(x, y, f.z - 1));
+        if (below !== undefined && (!info.get(key(x, y, f.z - 1)) || info.get(key(x, y, f.z - 1))!.stud)) parent[find(node)] = find(below);
+        const above = owner.get(key(x, y, f.z + f.h));
+        if (above !== undefined) parent[find(above)] = find(node);
+      }
+    if (f.z === 0) groundFrames.push(node);
+  });
   if (baseplate) {
-    const ground = elements.map((e, i) => (e.z === 0 ? i : -1)).filter((i) => i >= 0);
+    const ground = [...elements.map((e, i) => (e.z === 0 ? i : -1)).filter((i) => i >= 0), ...groundFrames];
     for (const g of ground.slice(1)) parent[find(g)] = find(ground[0]);
   }
   const counts = new Map<number, number>();
   elements.forEach((_, i) => counts.set(find(i), (counts.get(find(i)) ?? 0) + 1));
-  const grounded = new Set(elements.map((e, i) => (e.z === 0 ? find(i) : -1)).filter((r) => r >= 0));
+  const grounded = new Set([...elements.map((e, i) => (e.z === 0 ? find(i) : -1)).filter((r) => r >= 0), ...groundFrames.map((g) => find(g))]);
   // The main build is the biggest group that stands on the ground (or the biggest group if none does).
   let main = -1, mainSize = -1;
   for (const [r, c] of counts) {
@@ -405,7 +453,7 @@ export function trimStrays(a: Assembled, baseplate: boolean) {
     if (!drop.size && chk.floating === 0) break;
     if (!drop.size) break;
     trimmed += drop.size;
-    cur = indexElements(cur.elements.filter((_, i) => !drop.has(i)));
+    cur = indexElements(cur.elements.filter((_, i) => !drop.has(i)), cur.frames);
   }
   const final = check(cur, baseplate);
   return { assembled: cur, report: { ...final, trimmed } as CheckReport & { stray: number[] } };

@@ -1,149 +1,86 @@
 "use client";
 /**
- * 3D viewer (three.js). Builds every part from the model's elements, the same way the booklet
- * renderer does, so the 3D view, the booklet and the parts list always agree.
- * Grid: x,y studs on the ground; z = brick layers (1.2 studs tall).
+ * 3D viewer (three.js). Draws the exact same triangle meshes as the instruction renderer
+ * (lib/engine/mesh.ts + extras.ts): brick-built parts with real slopes and curves, studs,
+ * minifigures, plants, windows, the brick-built dragon, glowing spell effects and the baseplate.
+ * So the 3D view, the booklet and the parts list always agree.
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { rgbOf } from "@/lib/engine/catalog";
-import { indexElements, key, type Baseplate, type Element } from "@/lib/engine/design";
-import { heightFn } from "@/lib/engine/render";
-
-const H = 1.2;
-const STUD_R = 0.3;
-const STUD_H = 0.2;
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { isTrans, rgbOf } from "@/lib/engine/catalog";
+import type { Baseplate, Element } from "@/lib/engine/design";
+import type { Extra } from "@/lib/engine/extras";
+import { buildBatches } from "@/lib/engine/raster";
 
 export interface ViewerProps {
   elements: Element[];
   baseplate: Baseplate | null;
-  /** Indices to draw (default all). */
+  /** Placed parts (minifigures, plants, windows, dragon...). */
+  extras?: Extra[];
+  /** Element indices to draw (default all). */
   visible?: number[] | null;
-  /** Indices drawn in full colour; others fade. */
+  /** Element indices drawn in full colour; others fade. */
   highlight?: number[] | null;
+  /** Same two, for placed parts. */
+  visibleExtras?: number[] | null;
+  highlightExtras?: number[] | null;
   className?: string;
   autoRotate?: boolean;
 }
 
 function colorOf(name: string) {
   const [r, g, b] = rgbOf(name);
-  return new THREE.Color(r / 255, g / 255, b / 255);
+  return new THREE.Color(r / 255, g / 255, b / 255).convertSRGBToLinear();
 }
 
 function buildScene(group: THREE.Group, props: ViewerProps) {
-  const { elements, baseplate } = props;
+  const model = { elements: props.elements, baseplate: props.baseplate, extras: props.extras ?? [] };
   const vis = props.visible ? new Set(props.visible) : null;
+  const visX = props.visibleExtras ? new Set(props.visibleExtras) : props.visible ? new Set<number>() : null;
   const hi = props.highlight ? new Set(props.highlight) : null;
-  const all = indexElements(elements);
-  const vox = new Map<string, number>();
-  for (const [k, i] of all.owner) if (!vis || vis.has(i)) vox.set(k, i);
+  const hiX = props.highlightExtras ? new Set(props.highlightExtras) : props.highlight ? new Set<number>() : null;
+  const batches = buildBatches(model, vis, visX);
 
   const materials = new Map<string, THREE.Material>();
-  const mat = (color: string, faded: boolean) => {
-    const id = `${color}|${faded}`;
+  const mat = (color: string, faded: boolean, glow: boolean) => {
+    const id = `${color}|${faded}|${glow}`;
     let m = materials.get(id);
     if (!m) {
-      const trans = color.startsWith("trans");
+      const trans = isTrans(color);
+      const c = colorOf(color);
       m = new THREE.MeshStandardMaterial({
-        color: colorOf(color),
-        roughness: 0.42,
-        metalness: 0,
+        color: c,
+        roughness: trans ? 0.15 : 0.38,
+        metalness: color === "pearl gold" || color === "flat silver" ? 0.45 : 0,
         side: THREE.DoubleSide,
         transparent: trans || faded,
-        opacity: faded ? 0.18 : trans ? 0.7 : 1,
-        depthWrite: !faded,
+        opacity: faded ? 0.16 : trans ? 0.62 : 1,
+        depthWrite: !faded && !trans,
+        emissive: glow ? c : new THREE.Color(0, 0, 0),
+        emissiveIntensity: glow ? 0.9 : 0,
       });
       materials.set(id, m);
     }
     return m;
   };
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.35 });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x1d1a17, transparent: true, opacity: 0.32 });
 
-  // collect triangles per element
-  const tris = new Map<number, number[]>();
-  const studs = new Map<string, THREE.Vector3[]>();
-  const push = (i: number, ...pts: [number, number, number][]) => {
-    let a = tris.get(i);
-    if (!a) tris.set(i, (a = []));
-    for (const p of pts) a.push(p[0], p[1], p[2]);
-  };
-  const P = (x: number, y: number, z: number): [number, number, number] => [x, z * H, y];
-
-  for (const [k, idx] of vox) {
-    const [x, y, z] = k.split(",").map(Number);
-    const e = elements[idx];
-    const inf = all.info.get(k);
-    const hf = heightFn(inf);
-    const axis = inf ? inf.dir[1] : null;
-    const h = (u: number, v: number) => (hf ? hf(axis === "x" ? u : v) : 1);
-    const N = inf && inf.prof === "curve" ? 6 : inf ? 2 : 1;
-    const same = (kk: string) => vox.get(kk) === idx;
-    const fullNb = (kk: string) => vox.has(kk) && !all.info.has(kk);
-    const quad = (a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number]) => push(idx, a, b, c, a, c, d);
-
-    // top surface
-    if (!vox.has(key(x, y, z + 1)) || inf) {
-      for (let s = 0; s < N; s++) {
-        const a = s / N, b = (s + 1) / N;
-        const q: [number, number][] = axis === "y" ? [[0, a], [1, a], [1, b], [0, b]] : [[a, 0], [b, 0], [b, 1], [a, 1]];
-        const pts = q.map(([u, v]) => P(x + u, y + v, z + h(u, v)));
-        quad(pts[0], pts[1], pts[2], pts[3]);
-      }
-      if ((!inf || inf.stud) && !vox.has(key(x, y, z + 1))) {
-        const sk = `${e.color}|${hi ? hi.has(idx) : true}`;
-        if (!studs.has(sk)) studs.set(sk, []);
-        studs.get(sk)!.push(new THREE.Vector3(x + 0.5, (z + 1) * H + STUD_H / 2, y + 0.5));
-      }
-    }
-    // walls: (neighbour key, start (u,v), end (u,v))
-    const walls: [string, [number, number], [number, number]][] = [
-      [key(x, y - 1, z), [0, 0], [1, 0]],
-      [key(x + 1, y, z), [1, 0], [1, 1]],
-      [key(x, y + 1, z), [1, 1], [0, 1]],
-      [key(x - 1, y, z), [0, 1], [0, 0]],
-    ];
-    for (const [nb, p0, p1] of walls) {
-      if (same(nb) || fullNb(nb)) continue;
-      for (let s = 0; s < N; s++) {
-        const t0 = s / N, t1 = (s + 1) / N;
-        const u0 = p0[0] + (p1[0] - p0[0]) * t0, v0 = p0[1] + (p1[1] - p0[1]) * t0;
-        const u1 = p0[0] + (p1[0] - p0[0]) * t1, v1 = p0[1] + (p1[1] - p0[1]) * t1;
-        quad(P(x + u0, y + v0, z), P(x + u1, y + v1, z), P(x + u1, y + v1, z + h(u1, v1)), P(x + u0, y + v0, z + h(u0, v0)));
-      }
-    }
-    if (!vox.has(key(x, y, z - 1))) quad(P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z));
-  }
-
-  for (const [idx, arr] of tris) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
-    const faded = !!hi && !hi.has(idx);
-    const mesh = new THREE.Mesh(g, mat(elements[idx].color, faded));
+  for (const b of batches) {
+    if (!b.pos.length) continue;
+    const faded = b.owner === "e" ? !!hi && !hi.has(b.index) : b.owner === "x" ? !!hiX && !hiX.has(b.index) : false;
+    let g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+    g = toCreasedNormals(g, Math.PI / 5);
+    const mesh = new THREE.Mesh(g, mat(b.color, faded, !!b.glow));
+    const trans = isTrans(b.color);
+    mesh.castShadow = !faded && !trans && b.owner !== "b";
+    mesh.receiveShadow = !trans;
+    if (trans) mesh.renderOrder = 2;
     group.add(mesh);
-    if (!faded) group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat));
-  }
-
-  const studGeo = new THREE.CylinderGeometry(STUD_R, STUD_R, STUD_H, 16);
-  const m4 = new THREE.Matrix4();
-  for (const [sk, list] of studs) {
-    const [color, lit] = sk.split("|");
-    const inst = new THREE.InstancedMesh(studGeo, mat(color, lit === "false"), list.length);
-    list.forEach((p, i) => inst.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)));
-    group.add(inst);
-  }
-
-  if (baseplate) {
-    const n = baseplate.size;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(n, 0.4, n), mat(baseplate.color, false));
-    plate.position.set(n / 2, -0.2, n / 2);
-    group.add(plate);
-    const free: THREE.Vector3[] = [];
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (!vox.has(key(i, j, 0))) free.push(new THREE.Vector3(i + 0.5, STUD_H / 2, j + 0.5));
-    const inst = new THREE.InstancedMesh(studGeo, mat(baseplate.color, false), free.length);
-    free.forEach((p, i) => inst.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)));
-    group.add(inst);
+    // outlines on bricks only (the look of an instruction booklet), not on round organic parts
+    if (!faded && b.owner === "e") group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeMat));
   }
 }
 
@@ -164,13 +101,21 @@ export default function BrickViewer(props: ViewerProps) {
     const el = host.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58d, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(30, 60, 20);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58d, 1.25));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.04;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    scene.add(sun.target);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55);
     fill.position.set(-30, 20, -25);
     scene.add(fill);
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
@@ -185,13 +130,22 @@ export default function BrickViewer(props: ViewerProps) {
       if (box.isEmpty()) return;
       const c = box.getCenter(new THREE.Vector3());
       const r = box.getSize(new THREE.Vector3()).length() / 2;
-      const d = r / Math.sin((camera.fov * Math.PI) / 360) * 1.05;
-      camera.position.set(c.x + d * 0.62, c.y + d * 0.5, c.z + d * 0.62);
+      const d = (r / Math.sin((camera.fov * Math.PI) / 360)) * 0.98;
+      camera.position.set(c.x - d * 0.45, c.y + d * 0.55, c.z + d * 0.72);
       camera.near = d / 50;
       camera.far = d * 10;
       camera.updateProjectionMatrix();
       controls.target.copy(c);
       controls.update();
+      // shadow camera covers the model
+      sun.position.set(c.x - r * 0.9, c.y + r * 2.2, c.z + r * 1.1);
+      sun.target.position.copy(c);
+      const sc = sun.shadow.camera;
+      sc.left = sc.bottom = -r * 1.3;
+      sc.right = sc.top = r * 1.3;
+      sc.near = 0.1;
+      sc.far = r * 6;
+      sc.updateProjectionMatrix();
     };
 
     const resize = () => {
@@ -223,27 +177,22 @@ export default function BrickViewer(props: ViewerProps) {
     };
   }, []);
 
-  // rebuild when the model changes
-  const fitKey = `${props.elements.length}|${props.baseplate?.size ?? 0}|${props.elements[0]?.x ?? 0}`;
+  // rebuild when the model or the step changes
+  const fitKey = `${props.elements.length}|${props.extras?.length ?? 0}|${props.baseplate?.size ?? 0}|${props.elements[0]?.x ?? 0}`;
   const lastFit = useRef("");
   useEffect(() => {
     const s = state.current;
     if (!s) return;
     disposeGroup(s.group);
-    buildScene(s.group, props);
     if (lastFit.current !== fitKey) {
       // fit to the whole model, not just the visible step
-      const tmp = new THREE.Group();
-      buildScene(tmp, { ...props, visible: null, highlight: null });
-      const saved = [...s.group.children];
-      s.group.clear();
-      s.group.add(...tmp.children);
+      buildScene(s.group, { ...props, visible: null, highlight: null, visibleExtras: null, highlightExtras: null });
       s.fit();
       disposeGroup(s.group);
-      s.group.add(...saved);
       lastFit.current = fitKey;
     }
-  }, [props.elements, props.baseplate, props.visible, props.highlight, fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    buildScene(s.group, props);
+  }, [props.elements, props.extras, props.baseplate, props.visible, props.highlight, props.visibleExtras, props.highlightExtras, fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (state.current) state.current.controls.autoRotate = !!props.autoRotate;

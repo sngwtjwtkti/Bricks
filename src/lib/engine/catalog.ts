@@ -26,6 +26,28 @@ export const COLORS = {
   "light gray": { ldraw: 71, bricklink: 86, rgb: [160, 165, 169] },
   "dark gray": { ldraw: 72, bricklink: 85, rgb: [108, 110, 104] },
   black: { ldraw: 0, bricklink: 11, rgb: [40, 40, 40] },
+  "dark purple": { ldraw: 85, bricklink: 89, rgb: [63, 54, 145] },
+  "medium lavender": { ldraw: 324, bricklink: 157, rgb: [160, 110, 185] },
+  "dark azure": { ldraw: 321, bricklink: 153, rgb: [7, 139, 201] },
+  "medium blue": { ldraw: 73, bricklink: 42, rgb: [90, 147, 219] },
+  "dark green": { ldraw: 288, bricklink: 80, rgb: [24, 70, 50] },
+  "sand green": { ldraw: 378, bricklink: 48, rgb: [160, 188, 172] },
+  "olive green": { ldraw: 330, bricklink: 155, rgb: [155, 154, 90] },
+  "dark orange": { ldraw: 484, bricklink: 68, rgb: [169, 85, 0] },
+  "dark brown": { ldraw: 308, bricklink: 120, rgb: [53, 33, 0] },
+  nougat: { ldraw: 92, bricklink: 28, rgb: [208, 145, 104] },
+  "light nougat": { ldraw: 78, bricklink: 90, rgb: [246, 215, 179] },
+  "pearl gold": { ldraw: 297, bricklink: 115, rgb: [170, 127, 46] },
+  "flat silver": { ldraw: 179, bricklink: 95, rgb: [137, 135, 136] },
+  "trans clear": { ldraw: 47, bricklink: 12, rgb: [235, 245, 250] },
+  "trans red": { ldraw: 36, bricklink: 17, rgb: [230, 30, 20] },
+  "trans orange": { ldraw: 57, bricklink: 98, rgb: [250, 140, 20] },
+  "trans yellow": { ldraw: 46, bricklink: 19, rgb: [245, 220, 40] },
+  "trans neon green": { ldraw: 42, bricklink: 16, rgb: [190, 255, 0] },
+  "trans green": { ldraw: 34, bricklink: 20, rgb: [40, 160, 70] },
+  "trans dark blue": { ldraw: 33, bricklink: 14, rgb: [30, 80, 220] },
+  "trans purple": { ldraw: 52, bricklink: 51, rgb: [150, 70, 230] },
+  "trans dark pink": { ldraw: 37, bricklink: 50, rgb: [230, 60, 160] },
 } as const satisfies Record<string, { ldraw: number; bricklink: number; rgb: readonly [number, number, number] }>;
 
 export const COLOR_NAMES = Object.keys(COLORS) as ColorName[];
@@ -38,6 +60,8 @@ export function rgbOf(c: string): [number, number, number] {
   const col = (COLORS as Record<string, { rgb: readonly number[] }>)[c];
   return col ? [col.rgb[0], col.rgb[1], col.rgb[2]] : [128, 128, 128];
 }
+
+export const isTrans = (c: string) => c.startsWith("trans");
 
 export function hexOf(c: string): string {
   return "#" + rgbOf(c).map((v) => v.toString(16).padStart(2, "0")).join("");

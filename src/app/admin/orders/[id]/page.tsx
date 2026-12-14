@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import StaffActions from "@/components/staff-actions";
+import StatusPill from "@/components/status-pill";
+import { loadDesign } from "@/lib/designs";
+import { partsList } from "@/lib/engine/build";
+import { renderSvg } from "@/lib/files";
+import { money } from "@/lib/pricing";
+import { getStore } from "@/lib/store";
+import { SUPPLIERS } from "@/lib/suppliers";
+
+export default async function AdminOrder({ params }: PageProps<"/admin/orders/[id]">) {
+  const { id } = await params;
+  const store = getStore();
+  const order = await store.getOrder(id);
+  if (!order) notFound();
+  const [events, found] = await Promise.all([store.listOrderEvents(order.id), loadDesign(order.design_id, order.version)]);
+  const v = found?.version ?? null;
+  const parts = v ? partsList(v.model) : [];
+  const r = v?.model.report;
+  const files = (f: string) => `/api/designs/${order.design_id}/files/${f}?v=${order.version}`;
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="space-y-6">
+        <div>
+          <p className="text-sm text-stone-500">{order.number} · {order.email ?? "no email"} · {order.country}</p>
+          <h1 className="text-2xl font-bold text-stone-900">{order.title}</h1>
+          <div className="mt-1 flex gap-3"><StatusPill status={order.status} /><Link href={`/d/${order.design_id}?v=${order.version}`} className="text-sm text-orange-700 underline">Open in studio (v{order.version})</Link></div>
+        </div>
+        {v ? (
+          <>
+            <div className="flex justify-center rounded-3xl bg-white p-4" dangerouslySetInnerHTML={{ __html: renderSvg(v, 12) }} />
+            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <Fact label="Pieces" value={String(v.piece_count)} />
+              <Fact label="Steps" value={String(v.model.steps.length)} />
+              <Fact label="Stable" value={r?.ok ? "Yes" : "Check it"} warn={!r?.ok} />
+              <Fact label="Engine" value={v.engine} />
+            </div>
+            {r && !r.ok && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">The stability check flagged this build: {r.floating} loose parts. Look at it in the studio before approving.</p>}
+            {v.notes.length > 0 && <ul className="list-disc pl-5 text-sm text-stone-600">{v.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+            <div className="flex flex-wrap gap-2 text-sm">
+              {[["pdf", "Booklet PDF"], ["csv", "Parts CSV"], ["xml", "BrickLink XML"], ["ldr", "LDraw model"]].map(([f, l]) => (
+                <a key={f} href={files(f)} className="rounded-full border border-stone-300 bg-white px-3 py-1">{l}</a>
+              ))}
+            </div>
+            <table className="w-full text-sm">
+              <thead className="text-left text-stone-500"><tr><th className="py-1">Part</th><th>Colour</th><th>Qty</th></tr></thead>
+              <tbody>
+                {parts.map((p) => (
+                  <tr key={`${p.part}-${p.color}`} className="border-t border-stone-100"><td className="py-1">{p.name} <span className="text-stone-400">{p.part}</span></td><td>{p.color}</td><td>{p.qty}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p className="text-red-700">The design version for this order is missing.</p>
+        )}
+      </div>
+      <aside className="space-y-6">
+        <div className="rounded-3xl border border-stone-200 bg-white p-5 text-sm">
+          <p>Kit {money(order.kit_cents)} · Shipping {money(order.shipping_cents)}{order.tax_cents ? ` · Tax ${money(order.tax_cents)}` : ""}</p>
+          <p className="font-semibold">Total {money(order.total_cents, order.currency)}</p>
+          {order.shipping_address && (
+            <p className="mt-2 text-stone-600">{[order.shipping_address.name, order.shipping_address.line1, order.shipping_address.line2, order.shipping_address.city, order.shipping_address.state, order.shipping_address.postal_code, order.shipping_address.country].filter(Boolean).join(", ")}</p>
+          )}
+          {order.supplier && <p className="mt-2">Supplier: {order.supplier} · {order.supplier_order_id} · {order.supplier_status}</p>}
+          {order.stripe_payment_intent && <p className="mt-2 text-stone-400">Stripe payment {order.stripe_payment_intent}</p>}
+        </div>
+        <StaffActions id={order.id} status={order.status} suppliers={SUPPLIERS.map((s) => ({ id: s.id, label: s.label, ready: s.ready() }))} />
+        <div>
+          <h2 className="font-semibold text-stone-900">History</h2>
+          <ul className="mt-2 space-y-2 text-sm">
+            {events.map((e) => (
+              <li key={e.id}><span className="text-stone-400">{new Date(e.created_at).toLocaleString()} · {e.actor}</span><br />{e.message}</li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Fact({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className={`rounded-2xl p-3 ${warn ? "bg-amber-50" : "bg-white"}`}>
+      <p className="text-xs text-stone-500">{label}</p>
+      <p className="font-semibold text-stone-900">{value}</p>
+    </div>
+  );
+}

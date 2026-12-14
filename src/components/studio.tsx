@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { hexOf } from "@/lib/engine/catalog";
+import { extraParts } from "@/lib/engine/extras";
 import type { Model, PartLine } from "@/lib/engine/build";
 import { KIT_PRICES, money, quote, SHIP_REGIONS } from "@/lib/pricing";
 import { track } from "./analytics";
@@ -183,9 +184,15 @@ function ModelArea({ d, tab }: { d: DesignData; tab: Tab }) {
   const model = d.model!;
   const [step, setStep] = useState(model.steps.length);
   const showSteps = tab === "steps";
-  const { visible, highlight } = useMemo(() => {
-    if (!showSteps) return { visible: null, highlight: null };
-    return { visible: model.steps.slice(0, step).flat(), highlight: model.steps[step - 1] ?? [] };
+  const { visible, highlight, visibleExtras, highlightExtras } = useMemo(() => {
+    if (!showSteps) return { visible: null, highlight: null, visibleExtras: null, highlightExtras: null };
+    const sx = model.stepExtras;
+    return {
+      visible: model.steps.slice(0, step).flat(),
+      highlight: model.steps[step - 1] ?? [],
+      visibleExtras: sx ? sx.slice(0, step).flat() : null,
+      highlightExtras: sx ? sx[step - 1] ?? [] : null,
+    };
   }, [showSteps, step, model]);
   const newParts = useMemo(() => {
     if (!showSteps) return [];
@@ -197,13 +204,23 @@ function ModelArea({ d, tab }: { d: DesignData; tab: Tab }) {
       cur.qty++;
       m.set(k, cur);
     }
+    for (const i of model.stepExtras?.[step - 1] ?? []) {
+      const ex = model.extras?.[i];
+      if (!ex) continue;
+      for (const p of extraParts(ex)) {
+        const k = `${p.part}|${p.color}`;
+        const cur = m.get(k) ?? { name: p.name, color: p.color, qty: 0 };
+        cur.qty += p.qty;
+        m.set(k, cur);
+      }
+    }
     return [...m.values()];
   }, [showSteps, step, model]);
 
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="min-h-0 flex-1">
-        <BrickViewer elements={model.elements} baseplate={model.baseplate} visible={visible} highlight={highlight} autoRotate={!showSteps} />
+        <BrickViewer elements={model.elements} baseplate={model.baseplate} extras={model.extras} visible={visible} highlight={highlight} visibleExtras={visibleExtras} highlightExtras={highlightExtras} autoRotate={!showSteps} />
       </div>
       {showSteps && (
         <div className="border-t border-stone-200 bg-white/90 px-4 py-3">
@@ -213,6 +230,7 @@ function ModelArea({ d, tab }: { d: DesignData; tab: Tab }) {
             <button className="rounded-lg border px-3 py-1" onClick={() => setStep(Math.min(model.steps.length, step + 1))} disabled={step >= model.steps.length}>›</button>
             <span className="w-28 text-right text-sm font-medium">Step {step} of {model.steps.length}</span>
           </div>
+          {model.stepLabels?.[step - 1] && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-orange-700">{model.stepLabels[step - 1]}</p>}
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             {newParts.map((p) => (
               <span key={p.name + p.color} className="flex items-center gap-1 rounded-full bg-stone-100 px-2 py-1">

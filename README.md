@@ -45,6 +45,17 @@ Paid orders land in `/admin` as "Needs review". Staff look at the model and the 
 
 The AI designer is off until `ANTHROPIC_API_KEY` is set. Standard designs use Claude Haiku (about $0.01 or less each); premium uses Claude Opus. Each design and its edits stop at `DESIGN_COST_CAP_USD` (default $1.50).
 
+The designer plans whole play scenes (buildings, towers, walls, ships, islands, minifigure armies, a brick-built dragon, spell effects) as scene ops on one baseplate, then the engine places real parts and checks that everything connects. Estimated cost per large design, from `estimateDesignCost()` in `planner.ts` (prompt tokens counted at about 3.5 characters each; not measured on a paid run yet):
+
+| Quality | Model | Per design | Worst case (one repair) | Test batch of 10 |
+| --- | --- | --- | --- | --- |
+| Standard | Claude Haiku | ~$0.004 | ~$0.008 | $0.04 to $0.08 |
+| Premium | Claude Opus | ~$0.21 | ~$0.45 | $2.09 to $4.47 |
+
+Without a key, a free keyword scene planner (`scene-templates.ts`) builds the scene from the same parts, and prompts that match a showcase scene (`showcase.ts`) get the hand-designed version.
+
+Part numbers and colour codes follow LDraw naming but were written from memory, since LDraw's library couldn't be reached from the build machine. Check them against LDraw or BrickLink before the first real order.
+
 ## Going live
 
 1. Import the repo in Vercel and set the variables in `.env.example`.

@@ -5,6 +5,7 @@
  */
 import { COLOR_NAMES } from "./catalog";
 import type { Blueprint, Op, Tier } from "./blueprint";
+import { sceneBlueprint } from "./scene-templates";
 
 type Gen = (s: (v: number) => number, c: Palette) => { ops: Op[]; baseplate?: Blueprint["baseplate"] };
 interface Palette {
@@ -376,6 +377,8 @@ function titleFrom(prompt: string, fallback: string) {
 }
 
 export function templateBlueprint(prompt: string, tier: Tier): Blueprint {
+  const scene = sceneBlueprint(prompt, tier);
+  if (scene) return scene;
   const colors = findColors(prompt);
   const palette: Palette = { main: colors[0] ?? "red", second: colors[1] ?? colors[0] ?? "white", hasMain: colors.length > 0 };
   if (palette.second === palette.main) palette.second = palette.main === "white" ? "red" : "white";

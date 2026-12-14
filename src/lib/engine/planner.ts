@@ -8,8 +8,11 @@
  * Cost is tracked per call so the app can show it and stop at a per-design cap.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { COLOR_NAMES } from "./catalog";
+import { EXTRA_KINDS, HATS, HOLDS, POSES } from "./extras";
+import { MAGIC_HOUSE, MAGIC_HOUSE_PROMPT } from "./showcase";
 import { BlueprintSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
 import { buildModel, type Model } from "./build";
 import { templateBlueprint } from "./templates";
@@ -50,35 +53,77 @@ function costOf(model: string, usage: { input_tokens: number; output_tokens: num
   return (usage.input_tokens * i + usage.output_tokens * o) / 1e6;
 }
 
+const PROPS = EXTRA_KINDS.filter((k) => !["minifig", "window", "window tall", "door", "wing", "cone", "eye", "fire breath", "path tile", "dragon"].includes(k));
+
 const SYSTEM = (tier: Tier) => {
   const t = TIERS[tier];
-  return `You design buildable brick models (studded toy bricks) from a short description.
-You answer with a blueprint: a list of shape operations on a grid. A builder program turns the shapes into real parts (bricks, 45 degree slopes, curved slopes, roof ridges), checks that everything connects, and writes instructions.
+  return `You are the set designer for a brick-kit company. From a short description you design a buildable model or a whole play scene made of real studded toy-brick parts, the way a professional set designer would: a strong main build, characters (minifigures), creatures and story details.
+You answer with a blueprint: a list of operations on a grid. A builder program turns them into real parts (bricks, plates, 45 degree and curved slopes, roof ridges, windows, doors, minifigure parts, plants, a brick-built dragon...), checks that everything connects, and writes step-by-step instructions grouped by sub-assembly.
 
 GRID
-- x and y are in studs, 0..${t.maxX - 1} and 0..${t.maxY - 1}. z is in brick layers, 0..${t.maxZ - 1}; one layer is 1.2 studs tall, so a cube needs about 5 studs wide by 4 layers tall.
-- Ranges are inclusive (x0..x1). Anything outside the grid is cut off.
-- The model must stand on z=0 (or on the baseplate) and every part must connect to the rest through studs: a shape only holds if something sits on top of it or under it with overlap. Shapes that only touch sideways fall off.
-- Budget: at most ${t.maxPieces} pieces. A solid box of N cells uses roughly N/4 pieces.
+- x and y are in studs, 0..${t.maxX - 1} and 0..${t.maxY - 1}. z is in brick layers, 0..${t.maxZ - 1}; one layer is 1.2 studs tall. A minifigure is about 1 x 1 studs and 3.3 layers tall.
+- Ranges are inclusive (x0..x1). Anything outside the grid is cut off. "facing" is the way the front points: +y is toward the viewer, -y away, +x right, -x left.
+- Every part must connect to the rest through studs: a shape only holds if something sits on top of it or under it with overlap.
+- Budget: at most ${t.maxPieces} pieces in total. A solid box of N cells uses roughly N/4 pieces; a minifigure about 6; a building 6x6 with one floor about 60; a dragon about 130. Keep under budget.
 
-OPERATIONS (all fields required)
+SCENE OPERATIONS (use these for anything with buildings, characters, creatures or a story; they place real sub-assemblies)
+- building {x,y,w,d,floors 1-3,wall,trim?,roof,roofStyle? gable|flat,door facing,window? frame colour,glass? colour,label?,g?}: a house with hollow walls, corner trim, a door, windows on every side and a sloped roof with overhang. (x,y) is its corner; w,d at least 6 (even numbers). A floor is 6 layers.
+- tower {cx,cy,r 1.5-5,height layers,wall,roof,top? cone|battlements,window?,glass?,face?,flag? colour}: a round tower; a cone roof gets a glowing orb on top.
+- wall {x0,y0,x1,y1,height 3-16,color,top?,gate? offset along the wall,gateColor?}: a 2-stud-thick castle wall with battlements along x or along y; with gate, a 4-wide gateway.
+- hill {cx,cy,rx,ry,height 1-10,color,top?}: rounded ground, an island, a hill or rocks, smoothed with slopes; top colours the surface (grass on earth, for example).
+- ship {x,y,facing,hull,trim?,deck?,sail?,mark?,flag?}: a sailing ship 7 wide and 18 long with a stern castle, gun ports, mast and two sails.
+- dragon {x,y,facing,body,belly?,wings?,horns?,eyes?,fire? true|false}: a brick-built dragon (about 10 x 16 studs) with legs, spiked back, hinged neck, open jaw, horns, wings on ball joints, tail and fire breath.
+- figure {x,y,facing,fig,label?}: one minifigure. army {x,y,facing,count 1-12,perRow?,fig,vary? list of changes per figure,label?}: a squad, 3 studs apart, rows across the facing direction.
+  fig = {torso,legs,trim?,skin?,hat? (${HATS.join(", ")}),hatColor?,cape?,beard?,hold? (${HOLDS.join(", ")}),holdColor?,magic? glowing colour for wand or staff,pose? (${POSES.join(", ")})}.
+- prop {t,x,y,facing?,color?,color2?}: a placed detail. t is one of: ${PROPS.join(", ")}. Spell effects (spell bolt, spell orb, crystal, flame, campfire, torch stand, lamp, cauldron) glow; use trans colours for them.
+- path {x0,y0,x1,y1,color}: smooth 2x2 tiles for a road or path.
+- g (optional on every scene operation) groups parts into one sub-assembly in the instructions, like "house", "army", "dragon".
+
+SHAPE OPERATIONS (for vehicles, animals, objects, and custom parts of a scene)
 - box: solid block. ellipsoid/cylinder/cone: rounded solids (cylinder and cone are vertical; hcylinder lies along x or y, cz in layers, r in studs, a0..a1 along its axis).
 - remove: carve out a block. paint: recolour cells that already exist.
 - slope: a row of 45 degree slopes at layer z starting at (x,y), "width" along the row, falling toward "dir". It sits on cells below it.
 - curve: like slope but curved, length 2 or 4 deep.
 - ridge: a roof ridge 2 deep along axis, "width" long.
-- smooth: turn the exposed top edges of the listed colours into slopes from layer minZ up (use for animals, rounded shapes). Put it last.
-- baseplate: 16 or 32 studs square, or null. Use one for scenes (houses with gardens); not for vehicles, animals or objects.
+- smooth: turn the exposed top edges of the listed colours into slopes from layer minZ up (animals, rounded shapes). Put it after the shapes it smooths.
+- baseplate: 16 or 32 studs square, or null. Use one for every scene; not for a single vehicle, animal or object.
 
 COLOURS (only these names): ${COLOR_NAMES.join(", ")}.
 
-RULES
-- Make it recognisable from a few iconic features: silhouette first, then 2-4 colours, then small details (eyes, windows, wheels).
-- Keep it sturdy: overlap parts by at least one layer, give legs and wheels something above them, avoid single-stud towers.
+HOW TO DESIGN
+- Read the description for every noun that matters (places, characters, creatures, magic, numbers like "an army") and give each one a sub-assembly. An army means at least 5 figures. A hero gets a cape or armour and stands apart, facing the enemy.
+- Compose the scene on the baseplate like a real set: the main building toward the back, characters and action in front, so the view from the front-left shows everything. Leave 2 studs of room around figures. Do not overlap sub-assemblies.
+- Make it recognisable: silhouette first, then 2-4 main colours, then small details (windows, torches, plants, spell effects).
+- Keep it sturdy: overlap parts by at least one layer, give legs and wheels something above them.
 - Never use trademarked names, brand logos or licensed characters in the title or summary. Never mention LEGO.
-- No minifigures or people figures; a person becomes a statue-style build.
-- title: short and friendly (max 60 characters). summary: one sentence about the build.`;
+- title: short and friendly (max 60 characters). summary: one or two sentences about the build.
+
+EXAMPLE (large kit, 32 x 32)
+Description: ${MAGIC_HOUSE_PROMPT}
+Blueprint: ${JSON.stringify(MAGIC_HOUSE)}`;
 };
+
+/** Rough token count from text length (about 3.5 characters per token for this kind of JSON and English). */
+const tokensOf = (chars: number) => Math.ceil(chars / 3.5);
+
+/**
+ * Cost estimate for one design, before any paid call: the system prompt with its worked example,
+ * the output schema, the customer's prompt, and an answer about as long as the example blueprint.
+ * `repair` adds the worst case of one repair round (the first draft goes back in with the report).
+ */
+export function estimateDesignCost(tier: Tier, quality: Quality = "standard", promptChars = 160) {
+  const model = plannerModel(quality);
+  const [pi, po] = PRICES[model] ?? [4, 20];
+  const schemaChars = JSON.stringify(z.toJSONSchema(BlueprintSchema)).length;
+  const input = tokensOf(SYSTEM(tier).length + schemaChars + promptChars + 60);
+  // the current models think before they answer (billed as output); allowance is an assumption
+  const thinking = quality === "premium" ? 6000 : 3000;
+  const output = tokensOf(JSON.stringify(MAGIC_HOUSE).length) + thinking;
+  const one = (input * pi + output * po) / 1e6;
+  const repairIn = input + output + 200;
+  const withRepair = one + (repairIn * pi + output * po) / 1e6;
+  return { model, inputTokens: input, outputTokens: output, typicalUsd: one, worstUsd: withRepair, batchOf10Usd: [one * 10, withRepair * 10] as [number, number] };
+}
 
 let client: Anthropic | null = null;
 function anthropic() {

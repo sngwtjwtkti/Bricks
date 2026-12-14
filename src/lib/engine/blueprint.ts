@@ -6,12 +6,14 @@
 import { z } from "zod";
 import { COLOR_NAMES } from "./catalog";
 import { Design, type Dir } from "./design";
+import { footprint } from "./extras";
+import { applySceneOp, SCENE_OP_SCHEMAS, type SceneOp } from "./scene";
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 const int = z.number().int();
 const dir = z.enum(["+x", "-x", "+y", "-y"]);
 
-export const OpSchema = z.discriminatedUnion("op", [
+const SHAPE_OPS = [
   z.object({ op: z.literal("box"), x0: int, x1: int, y0: int, y1: int, z0: int, z1: int, color }),
   z.object({ op: z.literal("ellipsoid"), cx: z.number(), cy: z.number(), cz: z.number(), rx: z.number(), ry: z.number(), rz: z.number(), color }),
   z.object({ op: z.literal("cylinder"), cx: z.number(), cy: z.number(), r: z.number(), z0: int, z1: int, color }),
@@ -23,13 +25,16 @@ export const OpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("curve"), x: int, y: int, z: int, width: int, dir, length: z.union([z.literal(2), z.literal(4)]), color }),
   z.object({ op: z.literal("ridge"), x: int, y: int, z: int, width: int, axis: z.enum(["x", "y"]), color }),
   z.object({ op: z.literal("smooth"), colors: z.array(color), curved: z.boolean(), minZ: int }),
-]);
+] as const;
+
+/** Shape ops (voxels and slopes) plus scene builders (houses, towers, dragons, minifigures, props). */
+export const OpSchema = z.discriminatedUnion("op", [...SHAPE_OPS, ...SCENE_OP_SCHEMAS]);
 
 export const BlueprintSchema = z.object({
   title: z.string().min(1).max(80),
   summary: z.string().max(400),
   baseplate: z.object({ size: z.union([z.literal(16), z.literal(32)]), color }).nullable(),
-  ops: z.array(OpSchema).min(1).max(300),
+  ops: z.array(OpSchema).min(1).max(400),
 });
 
 export type Op = z.infer<typeof OpSchema>;
@@ -39,7 +44,7 @@ export type Blueprint = z.infer<typeof BlueprintSchema>;
 export const TIERS = {
   small: { label: "Small", maxPieces: 150, maxX: 16, maxY: 16, maxZ: 12 },
   medium: { label: "Medium", maxPieces: 300, maxX: 24, maxY: 24, maxZ: 16 },
-  large: { label: "Large", maxPieces: 600, maxX: 32, maxY: 32, maxZ: 20 },
+  large: { label: "Large", maxPieces: 600, maxX: 32, maxY: 32, maxZ: 24 },
 } as const;
 export type Tier = keyof typeof TIERS;
 export const TIER_NAMES = Object.keys(TIERS) as Tier[];
@@ -57,6 +62,7 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
     if (inside(x, y, zz)) d.set(x, y, zz, c);
   };
   const clampI = (v: number, hi: number) => Math.max(0, Math.min(hi - 1, Math.round(v)));
+  const counter = { n: 1 };
 
   for (const op of bp.ops) {
     switch (op.op) {
@@ -117,8 +123,19 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
       case "smooth":
         d.smooth(op.colors.length ? op.colors : null, op.curved, Math.max(0, op.minZ));
         break;
+      default:
+        applySceneOp(d, op as SceneOp, counter);
     }
   }
+  // Scene builders write cells directly: clip everything to the build volume.
+  for (const k of [...d.cells.keys()]) {
+    const [x, y, zz] = k.split(",").map(Number);
+    if (!inside(x, y, zz)) d.cells.delete(k);
+  }
+  d.extras = d.extras.filter((e) => {
+    const [w, dd] = footprint(e);
+    return e.x >= 0 && e.y >= 0 && e.x + w <= maxX && e.y + dd <= maxY;
+  });
   // Drop sloped elements that ended up outside the volume (e.g. a slope placed at the edge).
   return d;
 }

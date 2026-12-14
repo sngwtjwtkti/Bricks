@@ -3,6 +3,8 @@ import { canView, DesignError, loadDesign } from "@/lib/designs";
 import { FORMATS, makeFile, slug, type Format } from "@/lib/files";
 import { errorResponse } from "@/lib/http";
 
+export const maxDuration = 60;
+
 export async function GET(req: Request, ctx: RouteContext<"/api/v1/designs/[id]/files/[format]">) {
   try {
     const { id, format } = await ctx.params;

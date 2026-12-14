@@ -30,7 +30,7 @@ export function mockEdit(prev: Blueprint, instruction: string, tier: Tier, origi
   }
   if (/\bbase ?plate\b/.test(text)) {
     const color = findColors(text)[0] ?? "green";
-    return { blueprint: { ...prev, baseplate: { size: tier === "large" ? 32 : 16, color } }, note: `Added a ${color} baseplate.` };
+    return { blueprint: { ...prev, baseplate: { size: tier === "small" ? 16 : 32, color } }, note: `Added a ${color} baseplate.` };
   }
   const named = findColors(text);
   const used = colorUse(prev);

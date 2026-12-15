@@ -4,7 +4,8 @@ import { useState } from "react";
 import { KIT_PRICES, money } from "@/lib/pricing";
 import { track } from "./analytics";
 
-const IDEAS = ["A red fire truck with a ladder", "A cozy blue cottage with a garden", "A friendly green dinosaur", "A rocket ship ready for launch", "A yellow rubber duck", "A little sailboat"];
+const IDEAS = ["A soccer stadium", "A farm with a tractor and cows", "A red fire truck", "A space rocket launch", "A friendly green dinosaur", "A castle with a dragon"];
+const TIER_COLORS = { small: "bg-sun-300", medium: "bg-coral-400", large: "bg-wish-500" } as const;
 
 export default function PromptForm() {
   const router = useRouter();
@@ -30,8 +31,12 @@ export default function PromptForm() {
 
   return (
     <form onSubmit={submit} className="w-full">
-      <div className="rounded-3xl border border-stone-300 bg-white p-2 shadow-lg shadow-orange-900/5 focus-within:border-orange-500">
+      <div className="plate studs-top p-3 text-left [--stud-color:var(--color-ink-100)] focus-within:border-wish-400">
+        <label htmlFor="prompt" className="sr-only">
+          Describe your model
+        </label>
         <textarea
+          id="prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {
@@ -43,26 +48,35 @@ export default function PromptForm() {
           rows={2}
           maxLength={500}
           required
-          placeholder="Describe your model… e.g. a red vintage car with white wheels"
-          className="w-full resize-none rounded-2xl px-4 py-3 text-lg outline-none placeholder:text-stone-400"
+          placeholder="Describe your model… e.g. a soccer stadium with two teams"
+          className="w-full resize-none rounded-2xl bg-ink-50 px-4 py-3 text-lg font-semibold outline-none placeholder:font-normal placeholder:text-ink-400 focus:bg-white"
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1">
-          <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-sm">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div role="radiogroup" aria-label="Kit size" className="flex gap-1.5">
             {(["small", "medium", "large"] as const).map((t) => (
-              <button type="button" key={t} onClick={() => setTier(t)} className={`rounded-full px-3 py-1 ${tier === t ? "bg-white font-semibold shadow-sm" : "text-stone-500"}`}>
-                {KIT_PRICES[t].label.replace(" kit", "")} <span className="text-stone-400">{money(KIT_PRICES[t].cents).replace(".00", "")}</span>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tier === t}
+                key={t}
+                onClick={() => setTier(t)}
+                className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-sm font-bold transition ${tier === t ? "border-ink-900 bg-white shadow-[0_3px_0_var(--color-ink-900)]" : "border-ink-100 bg-ink-50 text-ink-500 hover:border-ink-200"}`}
+              >
+                <span className={`h-3 w-3 rounded-[3px] ${TIER_COLORS[t]}`} />
+                {KIT_PRICES[t].label.replace(" kit", "")}
+                <span className="font-semibold text-ink-400">{money(KIT_PRICES[t].cents).replace(".00", "")}</span>
               </button>
             ))}
           </div>
-          <button disabled={busy || prompt.trim().length < 3} className="rounded-full bg-orange-600 px-6 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
+          <button disabled={busy || prompt.trim().length < 3} className="btn-brick px-7 py-3 text-lg">
             {busy ? "Starting…" : "Design it free"}
           </button>
         </div>
       </div>
-      {err && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{err}</p>}
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      {err && <p className="mt-3 rounded-xl bg-coral-50 px-4 py-2 text-sm font-semibold text-coral-700">{err}</p>}
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
         {IDEAS.map((i) => (
-          <button type="button" key={i} onClick={() => setPrompt(i)} className="rounded-full border border-stone-200 bg-white px-3 py-1 text-sm text-stone-600 hover:border-orange-400">
+          <button type="button" key={i} onClick={() => setPrompt(i)} className="chip text-sm text-ink-600 hover:border-wish-300 hover:text-wish-700">
             {i}
           </button>
         ))}

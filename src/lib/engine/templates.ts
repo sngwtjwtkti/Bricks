@@ -3,6 +3,7 @@
  * Used when no Anthropic key is set, when the AI planner fails, and for the free demo.
  * It knows a handful of object families and picks colours from the prompt.
  */
+import { composeBlueprint, fallbackBlueprint } from "./composer";
 import { COLOR_NAMES } from "./catalog";
 import type { Blueprint, Op, Tier } from "./blueprint";
 import { sceneBlueprint } from "./scene-templates";
@@ -306,19 +307,6 @@ const heart: Gen = (s, c) => {
   return { ops };
 };
 
-const statue: Gen = (s, c) => {
-  const main = c.hasMain ? c.main : "medium azure";
-  const k = s(10) / 10;
-  return {
-    ops: [
-      box(0, Math.round(11 * k), 0, Math.round(11 * k), 0, 1, "dark gray"),
-      { op: "cone", cx: 6 * k, cy: 6 * k, r0: 4.5 * k, r1: 2 * k, z0: 2, z1: Math.round(7 * k), color: main },
-      { op: "ellipsoid", cx: 6 * k, cy: 6 * k, cz: 9 * k, rx: 3.2 * k, ry: 3.2 * k, rz: 2.4 * k, color: c.second === main ? "white" : c.second },
-      { op: "smooth", colors: [], curved: false, minZ: 3 },
-    ],
-  };
-};
-
 const FAMILIES: { words: string[]; gen: Gen; title: string }[] = [
   { words: ["truck", "lorry", "fire engine", "firetruck", "fire truck", "bus", "van", "tractor"], gen: truck, title: "Truck" },
   { words: ["car", "racer", "race car", "taxi", "jeep", "convertible", "vehicle", "buggy"], gen: car, title: "Car" },
@@ -379,17 +367,20 @@ function titleFrom(prompt: string, fallback: string) {
 export function templateBlueprint(prompt: string, tier: Tier): Blueprint {
   const scene = sceneBlueprint(prompt, tier);
   if (scene) return scene;
+  const composed = composeBlueprint(prompt, tier);
+  if (composed) return composed;
   const colors = findColors(prompt);
   const palette: Palette = { main: colors[0] ?? "red", second: colors[1] ?? colors[0] ?? "white", hasMain: colors.length > 0 };
   if (palette.second === palette.main) palette.second = palette.main === "white" ? "red" : "white";
   const fam = matchFamily(prompt);
-  const gen = fam?.gen ?? statue;
+  if (!fam) return fallbackBlueprint(prompt, tier);
+  const gen = fam.gen;
   const k = SCALE[tier];
   const s = (v: number) => Math.round(v * k);
   const out = gen(s, palette);
   return {
-    title: titleFrom(prompt, fam?.title ?? "Brick model"),
-    summary: fam ? `A ${fam.title.toLowerCase()} built from the template library.` : "An abstract sculpture (no template matched the prompt).",
+    title: titleFrom(prompt, fam.title),
+    summary: `A ${fam.title.toLowerCase()} built from the template library.`,
     baseplate: out.baseplate ?? null,
     ops: out.ops,
   };

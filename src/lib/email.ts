@@ -23,7 +23,7 @@ export async function sendEmail(to: string, subject: string, html: string) {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const wrap = (body: string) =>
-  `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1c1917"><p style="font-weight:bold;font-size:18px;color:#ea580c">${BRAND.name}</p>${body}<p style="color:#78716c;font-size:12px;margin-top:32px">${esc(BRAND.disclaimer)}</p></div>`;
+  `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#121a36"><p style="font-weight:bold;font-size:18px;color:#2150dc">${BRAND.name}</p>${body}<p style="color:#78716c;font-size:12px;margin-top:32px">${esc(BRAND.disclaimer)}</p></div>`;
 
 export const emails = {
   orderPaid: (o: OrderRow) => ({

@@ -3,7 +3,7 @@
  * Grid: x and y in studs, z in brick layers (1 layer = 1 brick height = 1.2 studs).
  * Ported from the free proof builder (bricklib2.py) and kept behaviour-compatible.
  */
-import { BRICKS, BRICK_SIZES, CURVE, RIDGE, SLOPE45, type PartKind } from "./catalog";
+import { BRICKS, BRICK_SIZES, CURVE, RIDGE, SLOPE45, TRANS_BRICKS, brickAvailable, buildableBrickColor, buildableSlopeColor, isTrans, type PartKind } from "./catalog";
 import type { Extra } from "./extras";
 
 export type Dir = "+x" | "-x" | "+y" | "-y";
@@ -196,11 +196,12 @@ export class Design {
   }
 
   /** Turn exposed top edges into slopes so organic shapes look rounder. */
-  smooth(colors: string[] | null, curved = false, minZ = 1) {
+  smooth(colors: string[] | null, curved = false, minZ = 1, region?: [number, number, number, number]) {
     const occupied = (k: string) => this.cells.has(k) || this.ecells.has(k);
+    const inRegion = (x: number, y: number) => !region || (x >= region[0] && x <= region[1] && y >= region[2] && y <= region[3]);
     const top = (x: number, y: number, z: number) => {
       const k = key(x, y, z);
-      return this.cells.has(k) && !occupied(key(x, y, z + 1)) && z >= minZ;
+      return this.cells.has(k) && !occupied(key(x, y, z + 1)) && z >= minZ && inRegion(x, y);
     };
     for (const dir of Object.keys(DIRS) as Dir[]) {
       const [dx, dy] = DIRS[dir];
@@ -214,6 +215,9 @@ export class Design {
         if (occupied(key(x + dx, y + dy, z))) continue;
         const bk = key(x - dx, y - dy, z);
         if (!top(x - dx, y - dy, z) || this.cells.get(bk) !== col || used.has(bk)) continue;
+        // a slope needs studs under it to hold on to (never one hanging off the side of a step)
+        const held = (sx: number, sy: number) => z === 0 || this.cells.has(key(sx, sy, z - 1)) || this.cells.has(key(sx - dx, sy - dy, z - 1));
+        if (!held(x, y)) continue;
         const [px, py] = dx ? [0, 1] : [1, 0];
         const run: [number, number][] = [[x, y]];
         while (run.length < 4) {
@@ -223,7 +227,7 @@ export class Design {
           if (
             top(nx, ny, z) && top(nbx, nby, z) &&
             this.cells.get(key(nx, ny, z)) === col && this.cells.get(key(nbx, nby, z)) === col &&
-            !occupied(key(nx + dx, ny + dy, z)) && !used.has(key(nx, ny, z)) && !used.has(key(nbx, nby, z))
+            !occupied(key(nx + dx, ny + dy, z)) && !used.has(key(nx, ny, z)) && !used.has(key(nbx, nby, z)) && held(nx, ny)
           ) run.push([nx, ny]);
           else break;
         }
@@ -268,37 +272,198 @@ export function toBricks(cells: Map<string, string>, rand: (() => number) | null
     if (!byZ.has(z)) byZ.set(z, []);
     byZ.get(z)!.push([x, y]);
   }
+  // union-find over bricks, joined where one sits on another (studs), to compare tilings per layer
+  const parent: number[] = [];
+  const find = (i: number): number => {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+    return i;
+  };
   for (const z of [...byZ.keys()].sort((a, b) => a - b)) {
-    const layer = byZ.get(z)!.sort(z % 2 === 0 ? (a, b) => a[1] - b[1] || a[0] - b[0] : (a, b) => a[0] - b[0] || a[1] - b[1]);
-    const used = new Set<string>();
-    for (const [x, y] of layer) {
-      if (used.has(`${x},${y}`)) continue;
-      const col = cells.get(key(x, y, z))!;
-      let best: { score: [number, number]; w: number; d: number; fp: [number, number][] } | null = null;
-      for (const [s, l] of BRICK_SIZES) {
-        const flip = rand ? rand() < 0.3 : false;
-        const orients: [number, number][] = (z % 2 === 0) !== flip ? [[l, s], [s, l]] : [[s, l], [l, s]];
-        for (const [w, d] of orients) {
-          const fp: [number, number][] = [];
-          for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) fp.push([x + i, y + j]);
-          if (!fp.every(([cx, cy]) => cells.get(key(cx, cy, z)) === col && !used.has(`${cx},${cy}`))) continue;
-          const below = new Set<number>();
-          for (const [cx, cy] of fp) {
-            const b = owner.get(key(cx, cy, z - 1));
-            if (b !== undefined) below.add(b);
-            else if (blocked.has(key(cx, cy, z - 1))) below.add(-1 - cx * 1000 - cy);
+    const cellsZ = byZ.get(z)!;
+    const byRow = [...cellsZ].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    const byCol = [...cellsZ].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const layer = cellsZ;
+    const minX = Math.min(...layer.map((c) => c[0])), minY = Math.min(...layer.map((c) => c[1]));
+    /**
+     * Tile one layer greedily (biggest brick first). With `shift`, 2-wide and longer even sizes start
+     * one stud later, so this layer's joints fall between the joints of the layer below: two
+     * candidates per layer, and the one that ties the build together best is kept.
+     */
+    const tile = (shift: boolean, r: (() => number) | null, turn = false) => {
+      const placed: { el: Element; fp: [number, number][] }[] = [];
+      const used = new Set<string>();
+      const even = (z % 2 === 0) !== turn;
+      for (const [x, y] of even ? byRow : byCol) {
+        if (used.has(`${x},${y}`)) continue;
+        const col = cells.get(key(x, y, z))!;
+        let best: { score: [number, number]; w: number; d: number; fp: [number, number][] } | null = null;
+        for (const [s, l] of BRICK_SIZES) {
+          // only sizes really made in this colour (long bricks and trans/metallic colours are limited)
+          if (!brickAvailable(`${s}x${l}`, col)) continue;
+          const flip = r ? r() < 0.3 : false;
+          const orients: [number, number][] = even !== flip ? [[l, s], [s, l]] : [[s, l], [l, s]];
+          for (const [w, d] of orients) {
+            if (shift && ((w % 2 === 0 && (x - minX) % 2 === 0) || (d % 2 === 0 && (y - minY) % 2 === 0))) continue;
+            const fp: [number, number][] = [];
+            for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) fp.push([x + i, y + j]);
+            if (!fp.every(([cx, cy]) => cells.get(key(cx, cy, z)) === col && !used.has(`${cx},${cy}`))) continue;
+            const below = new Set<number>();
+            for (const [cx, cy] of fp) {
+              const b = owner.get(key(cx, cy, z - 1));
+              if (b !== undefined) below.add(find(b));
+              else if (blocked.has(key(cx, cy, z - 1))) below.add(-1 - cx * 1000 - cy);
+            }
+            const score: [number, number] = [w * d + (r ? r() * 2.5 : 0), below.size + (r ? r() : 0)];
+            if (!best || score[0] > best.score[0] || (score[0] === best.score[0] && score[1] > best.score[1])) best = { score, w, d, fp };
           }
-          const score: [number, number] = [w * d + (rand ? rand() * 2.5 : 0), below.size + (rand ? rand() : 0)];
-          if (!best || score[0] > best.score[0] || (score[0] === best.score[0] && score[1] > best.score[1])) best = { score, w, d, fp };
+        }
+        const { w, d, fp } = best!;
+        const size = `${Math.min(w, d)}x${Math.max(w, d)}`;
+        const def = isTrans(col) ? TRANS_BRICKS[size] : BRICKS[size];
+        placed.push({ el: { part: def.part, name: def.name, kind: "brick", color: col, x, y, z, w, d, dir: null }, fp });
+        for (const [cx, cy] of fp) used.add(`${cx},${cy}`);
+      }
+      return placed;
+    };
+    /**
+     * Separate groups after adding a tiling of this layer: its bricks and the groups they rest on,
+     * joined wherever a brick sits on a group. Fewer groups means the layer ties more of the build together.
+     */
+    const groups = (placed: { fp: [number, number][] }[]) => {
+      const uf = new Map<string, string>();
+      const f2 = (i: string): string => { while (uf.get(i) !== i) i = uf.get(i)!; return i; };
+      let n = 0;
+      const node = (id: string) => { if (!uf.has(id)) { uf.set(id, id); n++; } };
+      placed.forEach((p, i) => {
+        node(`n${i}`);
+        for (const [cx, cy] of p.fp) {
+          const b = owner.get(key(cx, cy, z - 1));
+          if (b === undefined) continue;
+          const rb = `g${find(b)}`;
+          node(rb);
+          const a1 = f2(`n${i}`), a2 = f2(rb);
+          if (a1 !== a2) { uf.set(a1, a2); n--; }
+        }
+      });
+      return n;
+    };
+    type Placed = { el: Element; fp: [number, number][] };
+    const makeEl = (col: string, x: number, y: number, w: number, d: number): Placed => {
+      const size = `${Math.min(w, d)}x${Math.max(w, d)}`;
+      const def = isTrans(col) ? TRANS_BRICKS[size] : BRICKS[size];
+      const fp: [number, number][] = [];
+      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) fp.push([x + i, y + j]);
+      return { el: { part: def.part, name: def.name, kind: "brick", color: col, x, y, z, w, d, dir: null }, fp };
+    };
+    /** Biggest-first fill of a small set of same-colour cells. */
+    const fillCells = (cellsIn: [number, number][], col: string): Placed[] => {
+      const left = new Set(cellsIn.map(([x, y]) => `${x},${y}`));
+      const out: Placed[] = [];
+      for (const [x, y] of [...cellsIn].sort((a, b) => a[1] - b[1] || a[0] - b[0])) {
+        if (!left.has(`${x},${y}`)) continue;
+        for (const [s2, l2] of BRICK_SIZES) {
+          if (!brickAvailable(`${s2}x${l2}`, col)) continue;
+          const hit = ([[l2, s2], [s2, l2]] as [number, number][]).find(([w, d]) => {
+            for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!left.has(`${x + i},${y + j}`)) return false;
+            return true;
+          });
+          if (!hit) continue;
+          const pl = makeEl(col, x, y, hit[0], hit[1]);
+          for (const [cx, cy] of pl.fp) left.delete(`${cx},${cy}`);
+          out.push(pl);
+          break;
         }
       }
-      const { w, d, fp } = best!;
-      const def = BRICKS[`${Math.min(w, d)}x${Math.max(w, d)}`];
+      return out;
+    };
+    /**
+     * Two touching bricks of the same colour that are not yet held together (by the layer below or
+     * by each other) are re-cut so one brick crosses the joint between them, e.g. a snout or a tail
+     * tip that only touched the head from the side.
+     */
+    const mergeSeams = (placedIn: Placed[]): Placed[] => {
+      let placed = placedIn;
+      for (let round = 0; round < 40; round++) {
+        const at = new Map<string, number>();
+        placed.forEach((p, i) => p.fp.forEach(([cx, cy]) => at.set(`${cx},${cy}`, i)));
+        // groups as in groups(): bricks of this layer joined through what they rest on
+        const uf = placed.map((_, i) => i);
+        const f3 = (i: number): number => { while (uf[i] !== i) { uf[i] = uf[uf[i]]; i = uf[i]; } return i; };
+        const viaBelow = new Map<number, number>();
+        const rests = placed.map(() => false);
+        placed.forEach((p, i) => p.fp.forEach(([cx, cy]) => {
+          const b = owner.get(key(cx, cy, z - 1));
+          if (b === undefined) return;
+          rests[i] = true;
+          const g = find(b);
+          if (viaBelow.has(g)) uf[f3(i)] = f3(viaBelow.get(g)!); else viaBelow.set(g, i);
+        }));
+        let done = false;
+        for (let i = 0; i < placed.length && !done; i++) {
+          for (const [cx, cy] of placed[i].fp) {
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const j = at.get(`${cx + dx},${cy + dy}`);
+              // only for a brick that rests on nothing (a snout, a tail step): others hold on from below
+              if (j === undefined || j === i || f3(i) === f3(j) || placed[j].el.color !== placed[i].el.color || (rests[i] && rests[j])) continue;
+              const col = placed[i].el.color;
+              const A = new Set(placed[i].fp.map(([a, b]) => `${a},${b}`)), B = new Set(placed[j].fp.map(([a, b]) => `${a},${b}`));
+              const U = [...placed[i].fp, ...placed[j].fp];
+              const inU = (a: number, b: number) => A.has(`${a},${b}`) || B.has(`${a},${b}`);
+              // biggest brick inside the two that covers studs of both
+              let bridge: Placed | null = null;
+              for (const [s2, l2] of BRICK_SIZES) {
+                if (bridge || !brickAvailable(`${s2}x${l2}`, col)) continue;
+                for (const [w, d] of [[l2, s2], [s2, l2]] as [number, number][]) {
+                  for (const [ux, uy] of U) {
+                    let okA = false, okB = false, fits = true;
+                    for (let a = 0; a < w && fits; a++) for (let b = 0; b < d && fits; b++) {
+                      if (!inU(ux + a, uy + b)) fits = false;
+                      else if (A.has(`${ux + a},${uy + b}`)) okA = true;
+                      else okB = true;
+                    }
+                    if (fits && okA && okB) { bridge = makeEl(col, ux, uy, w, d); break; }
+                  }
+                  if (bridge) break;
+                }
+              }
+              if (!bridge) continue;
+              const taken = new Set(bridge.fp.map(([a, b]) => `${a},${b}`));
+              const rest = fillCells(U.filter(([a, b]) => !taken.has(`${a},${b}`)), col);
+              placed = [...placed.filter((_, k) => k !== i && k !== j), bridge, ...rest];
+              done = true;
+              break;
+            }
+            if (done) break;
+          }
+        }
+        if (!done) break;
+      }
+      return placed;
+    };
+    let chosen = tile(false, rand);
+    if (z > 0 && layer.length >= 4) {
+      // try joints shifted and bricks turned the other way; keep whichever ties the most together
+      let g0 = groups(chosen);
+      if (g0 > 1) {
+        for (const [sh, tn] of [[true, false], [false, true], [true, true]] as const) {
+          const alt = tile(sh, rand, tn);
+          const g1 = groups(alt);
+          if (g1 < g0 || (g1 === g0 && alt.length < chosen.length)) { chosen = alt; g0 = g1; }
+        }
+      } else {
+        const alt = tile(true, rand);
+        if (groups(alt) === 1 && alt.length < chosen.length) chosen = alt;
+      }
+    }
+    if (z > 0) chosen = mergeSeams(chosen);
+    for (const { el, fp } of chosen) {
       const id = bricks.length;
-      bricks.push({ part: def.part, name: def.name, kind: "brick", color: col, x, y, z, w, d, dir: null });
+      bricks.push(el);
+      parent.push(id);
       for (const [cx, cy] of fp) {
-        used.add(`${cx},${cy}`);
         owner.set(key(cx, cy, z), id);
+        const b = owner.get(key(cx, cy, z - 1));
+        if (b !== undefined) parent[find(b)] = find(id);
       }
     }
   }
@@ -310,6 +475,23 @@ export interface Assembled {
   owner: Map<string, number>; // cell -> element index
   info: Map<string, CellInfo>; // cells of sloped elements
   frames?: Frame[];
+}
+
+/**
+ * Swap any colour a part isn't made in for the nearest colour it is made in.
+ * Returns how many cells / parts changed colour (reported to staff).
+ */
+export function makeColorsBuildable(design: Design): number {
+  let changed = 0;
+  for (const [k, c] of design.cells) {
+    const ok = buildableBrickColor(c);
+    if (ok !== c) { design.cells.set(k, ok); changed++; }
+  }
+  for (const e of design.elements) {
+    const ok = buildableSlopeColor(e.part, e.color);
+    if (ok !== e.color) { e.color = ok; changed++; }
+  }
+  return changed;
 }
 
 export function assemble(design: Design, rand: (() => number) | null = null): Assembled {
@@ -370,6 +552,10 @@ export interface CheckReport {
   trimmed: number;
   /** Placed parts (minifigures, props) with no studs under them. */
   loose?: number;
+  /** Parts of 2+ studs held by a single stud with nothing on top clamping them (they can swivel). */
+  weakJoints?: number;
+  /** Cells / parts moved to the nearest colour that part is really made in. */
+  recolored?: number;
   ok: boolean;
 }
 
@@ -438,8 +624,23 @@ export function check(a: Assembled, baseplate: boolean): CheckReport & { stray: 
         if (owner.has(key(x + dx, y + dy, z - 1))) { supported = true; break; }
     if (!supported) overhangs++;
   }
+  // Weak joints: a part of 2+ cells connected by exactly one stud in total (below and above).
+  const contacts = new Array(n).fill(0);
+  for (const [k, b] of owner) {
+    const [x, y, z] = unkey(k);
+    const above = owner.get(key(x, y, z + 1));
+    if (above === undefined || above === b) continue;
+    const inf = info.get(k);
+    if (inf && !inf.stud) continue;
+    contacts[b]++;
+    contacts[above]++;
+  }
+  let weakJoints = 0;
+  elements.forEach((e, i) => {
+    if (e.w * e.d >= 2 && e.z > 0 && contacts[i] === 1) weakJoints++;
+  });
   const components = counts.size;
-  return { components, floating, onSlopes, overhangs, trimmed: 0, stray, ok: components === 1 && floating === 0 && onSlopes === 0 };
+  return { components, floating, onSlopes, overhangs, trimmed: 0, weakJoints, stray, ok: components === 1 && floating === 0 && onSlopes === 0 };
 }
 
 /** Drop parts that aren't attached to the main build (repeat until stable). */
@@ -457,4 +658,60 @@ export function trimStrays(a: Assembled, baseplate: boolean) {
   }
   const final = check(cur, baseplate);
   return { assembled: cur, report: { ...final, trimmed } as CheckReport & { stray: number[] } };
+}
+
+/**
+ * Where two touching areas of different colours never share a brick, the parts on one side end up
+ * held by nothing (for example a two-tone neck built from two thin columns). Real builders fix this by
+ * letting one colour run a stud further on one layer so a brick can bridge the seam. This does the same:
+ * it recolours the cells of loose parts that touch the main build, one layer at a time, and keeps a
+ * change only when fewer parts are left loose. Returns the cells it changed so other attempts can reuse them.
+ */
+export function bridgeColors(design: Design, baseplate: boolean, rounds = 10): Map<string, string> {
+  const changed = new Map<string, string>();
+  let a = assemble(design, null);
+  let c = check(a, baseplate);
+  for (let round = 0; round < rounds && c.stray.length; round++) {
+    const stray = new Set(c.stray);
+    // candidate cells: a cell of a loose brick right next to a plain cell of the main build
+    const byLayer = new Map<number, Map<string, string>>();
+    for (const i of c.stray) {
+      const e = a.elements[i];
+      if (e.kind !== "brick") continue;
+      for (let x = e.x; x < e.x + e.w; x++)
+        for (let y = e.y; y < e.y + e.d; y++) {
+          const k = key(x, y, e.z);
+          if (!design.cells.has(k)) continue;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nk = key(x + dx, y + dy, e.z);
+            const o = a.owner.get(nk);
+            const col = design.cells.get(nk);
+            if (o === undefined || stray.has(o) || col === undefined || col === design.cells.get(k)) continue;
+            if (!byLayer.has(e.z)) byLayer.set(e.z, new Map());
+            byLayer.get(e.z)!.set(k, col);
+            break;
+          }
+        }
+    }
+    if (!byLayer.size) break;
+    // try layers with the most touching cells first; keep the first that helps
+    const layers = [...byLayer.entries()].sort((p, q) => q[1].size - p[1].size).slice(0, 4);
+    let improved = false;
+    for (const [, cells] of layers) {
+      const old = new Map([...cells.keys()].map((k) => [k, design.cells.get(k)!]));
+      for (const [k, col] of cells) design.cells.set(k, col);
+      const a2 = assemble(design, null);
+      const c2 = check(a2, baseplate);
+      if (c2.stray.length < c.stray.length) {
+        for (const [k, col] of cells) changed.set(k, col);
+        a = a2;
+        c = c2;
+        improved = true;
+        break;
+      }
+      for (const [k, col] of old) design.cells.set(k, col);
+    }
+    if (!improved) break;
+  }
+  return changed;
 }

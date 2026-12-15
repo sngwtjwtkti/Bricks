@@ -8,6 +8,7 @@ import { COLOR_NAMES } from "./catalog";
 import { Design, type Dir } from "./design";
 import { footprint } from "./extras";
 import { applySceneOp, SCENE_OP_SCHEMAS, type SceneOp } from "./scene";
+import { applyMoreOp, MORE_OP_SCHEMAS, MORE_OPS, type MoreOp } from "./scene-more";
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 const int = z.number().int();
@@ -28,7 +29,7 @@ const SHAPE_OPS = [
 ] as const;
 
 /** Shape ops (voxels and slopes) plus scene builders (houses, towers, dragons, minifigures, props). */
-export const OpSchema = z.discriminatedUnion("op", [...SHAPE_OPS, ...SCENE_OP_SCHEMAS]);
+export const OpSchema = z.discriminatedUnion("op", [...SHAPE_OPS, ...SCENE_OP_SCHEMAS, ...MORE_OP_SCHEMAS]);
 
 export const BlueprintSchema = z.object({
   title: z.string().min(1).max(80),
@@ -54,8 +55,11 @@ const LAYER = 1.2; // a brick layer is 1.2 studs tall
 /** Run the blueprint ops on a fresh Design. Cells outside the tier's volume are clipped. */
 export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
   const lim = TIERS[tier];
-  const maxX = bp.baseplate ? Math.min(lim.maxX, bp.baseplate.size) : lim.maxX;
-  const maxY = bp.baseplate ? Math.min(lim.maxY, bp.baseplate.size) : lim.maxY;
+  // A scene on a baseplate may use the whole plate (a medium kit can ship on a 32-stud plate);
+  // the piece budget still keeps it to the tier. Small kits stay on a 16-stud plate.
+  const plate = bp.baseplate ? (tier === "small" ? Math.min(16, bp.baseplate.size) : bp.baseplate.size) : 0;
+  const maxX = plate || lim.maxX;
+  const maxY = plate || lim.maxY;
   const inside = (x: number, y: number, zz: number) => x >= 0 && y >= 0 && zz >= 0 && x < maxX && y < maxY && zz < lim.maxZ;
   const d = new Design();
   const set = (x: number, y: number, zz: number, c: string) => {
@@ -124,7 +128,18 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
         d.smooth(op.colors.length ? op.colors : null, op.curved, Math.max(0, op.minZ));
         break;
       default:
-        applySceneOp(d, op as SceneOp, counter);
+        if ((MORE_OPS as readonly string[]).includes(op.op)) {
+          let mo = op as MoreOp;
+          // a big animal that would not fit under the tier's height is built at normal size instead
+          if (mo.op === "animal" && (mo.scale ?? 1) > 1) {
+            const probe = new Design();
+            applyMoreOp(probe, mo, { n: 1 });
+            const top = Math.max(0, ...[...probe.cells.keys()].map((k) => Number(k.split(",")[2])), ...probe.elements.map((e) => e.z));
+            if (top >= lim.maxZ) mo = { ...mo, scale: 1 };
+          }
+          applyMoreOp(d, mo, counter);
+        }
+        else applySceneOp(d, op as SceneOp, counter);
     }
   }
   // Scene builders write cells directly: clip everything to the build volume.
@@ -137,6 +152,17 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
     return e.x >= 0 && e.y >= 0 && e.x + w <= maxX && e.y + dd <= maxY;
   });
   // Drop sloped elements that ended up outside the volume (e.g. a slope placed at the edge).
+  const keep = d.elements.filter((e) => inside(e.x, e.y, e.z) && inside(e.x + e.w - 1, e.y + e.d - 1, e.z));
+  if (keep.length !== d.elements.length) {
+    const idx = new Map(keep.map((e, i) => [e, i]));
+    const old = d.elements;
+    d.elements = keep;
+    for (const [k, v] of [...d.ecells]) {
+      const ni = idx.get(old[v.i]);
+      if (ni === undefined) d.ecells.delete(k);
+      else d.ecells.set(k, { i: ni, info: v.info });
+    }
+  }
   return d;
 }
 

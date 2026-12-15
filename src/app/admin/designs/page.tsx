@@ -8,32 +8,32 @@ export default async function AdminDesigns() {
   return (
     <div className="grid gap-10 lg:grid-cols-2">
       <section>
-        <h2 className="text-lg font-bold text-stone-900">Latest designs</h2>
+        <h2 className="text-lg font-semibold text-ink-900">Latest designs</h2>
         <table className="mt-3 w-full text-sm">
           <tbody>
             {designs.map((d) => (
-              <tr key={d.id} className="border-t border-stone-100">
-                <td className="max-w-xs truncate py-2"><Link href={`/d/${d.id}`} className="text-orange-700">{d.title}</Link></td>
+              <tr key={d.id} className="border-t border-ink-100">
+                <td className="max-w-xs truncate py-2"><Link href={`/d/${d.id}`} className="text-wish-700">{d.title}</Link></td>
                 <td><StatusPill status={d.status} /></td>
                 <td>v{d.current_version}</td>
                 <td>${Number(d.cost_usd).toFixed(3)}</td>
-                <td className="text-stone-400">{d.owner_id ? "user" : "guest"} · {d.source}</td>
+                <td className="text-ink-400">{d.owner_id ? "user" : "guest"} · {d.source}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
       <section>
-        <h2 className="text-lg font-bold text-stone-900">Blocked prompts</h2>
+        <h2 className="text-lg font-semibold text-ink-900">Blocked prompts</h2>
         <ul className="mt-3 space-y-3 text-sm">
           {blocked.map((m) => (
             <li key={m.id} className="rounded-xl bg-white p-3">
-              <p className="text-stone-400">{new Date(m.created_at).toLocaleString()} · {m.category}</p>
-              <p className="text-stone-900">{m.prompt}</p>
-              <p className="text-stone-500">{m.reason}</p>
+              <p className="text-ink-400">{new Date(m.created_at).toLocaleString()} · {m.category}</p>
+              <p className="text-ink-900">{m.prompt}</p>
+              <p className="text-ink-500">{m.reason}</p>
             </li>
           ))}
-          {blocked.length === 0 && <li className="text-stone-500">None yet.</li>}
+          {blocked.length === 0 && <li className="text-ink-500">None yet.</li>}
         </ul>
       </section>
     </div>

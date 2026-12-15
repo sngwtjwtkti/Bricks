@@ -3,13 +3,21 @@
  * ("demo mode"): templates instead of Claude, an in-memory store instead of Supabase, a fake checkout
  * instead of Stripe, console logs instead of email, and the sandbox supplier.
  */
+import { POSTHOG_KEY } from "./public-keys";
+
+const supabaseSecret = !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
+
 export const config = {
-  supabase: !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
-  supabaseAdmin: !!(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)),
+  /**
+   * Supabase sign-in and data switch on together, once the server has the secret key. The URL and
+   * publishable key have built-in defaults (public-keys.ts), so the secret key is the only switch.
+   */
+  supabase: supabaseSecret,
+  supabaseAdmin: supabaseSecret,
   stripe: !!process.env.STRIPE_SECRET_KEY,
   resend: !!process.env.RESEND_API_KEY,
   ai: !!process.env.ANTHROPIC_API_KEY,
-  posthog: !!process.env.NEXT_PUBLIC_POSTHOG_KEY,
+  posthog: !!POSTHOG_KEY,
 };
 
 /** Demo mode: no database. Data lives in memory (and a local file in development). */

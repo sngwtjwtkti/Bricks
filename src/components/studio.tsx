@@ -8,7 +8,7 @@ import type { Model, PartLine } from "@/lib/engine/build";
 import { KIT_PRICES, money, quote, SHIP_REGIONS } from "@/lib/pricing";
 import { track } from "./analytics";
 
-const BrickViewer = dynamic(() => import("./brick-viewer"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-stone-400">Loading 3D view…</div> });
+const BrickViewer = dynamic(() => import("./brick-viewer"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-ink-400">Loading 3D view…</div> });
 
 interface VersionInfo {
   version: number;
@@ -83,15 +83,15 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
 
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_420px]">
-      <section className="flex min-h-[420px] flex-col overflow-hidden rounded-3xl border border-stone-200 bg-gradient-to-b from-white to-orange-50/60">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-5 py-3">
+      <section className="plate flex min-h-[420px] flex-col overflow-hidden bg-gradient-to-b from-white to-wish-50/70">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-100 px-5 py-3">
           <div>
-            <h1 className="text-xl font-bold text-stone-900">{d.title}</h1>
-            <p className="text-sm text-stone-500">“{d.prompt}”</p>
+            <h1 className="text-2xl font-semibold text-ink-900">{d.title}</h1>
+            <p className="text-sm text-ink-500">“{d.prompt}”</p>
           </div>
           {d.versions.length > 1 && (
             <select
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm"
+              className="field w-auto px-2 py-1 text-sm font-semibold"
               value={viewVersion ?? d.version}
               onChange={(e) => {
                 const v = Number(e.target.value);
@@ -115,7 +115,7 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
             <Waiting status={d.status} error={d.error} />
           )}
           {busy && d.model && (
-            <div className="absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-stone-900/85 px-4 py-1.5 text-sm text-white shadow">Working on your change…</div>
+            <div className="absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-wish-600 px-4 py-1.5 text-sm font-bold text-white shadow-[0_3px_0_var(--color-wish-800)]">Working on your change…</div>
           )}
         </div>
       </section>
@@ -124,14 +124,14 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
         {d.status === "ready" || d.model ? (
           <>
             <Facts d={d} />
-            <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-stone-100 p-1 text-sm font-medium">
+            <nav className="grid grid-cols-5 gap-1.5 text-sm font-bold">
               {(["order", "steps", "parts", "edit", "files"] as Tab[]).map((t) => (
-                <button key={t} onClick={() => setTab(t)} className={`rounded-xl px-2 py-2 capitalize ${tab === t ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}>
+                <button key={t} onClick={() => setTab(t)} className={`rounded-xl border-2 px-2 py-2 capitalize transition ${tab === t ? "border-wish-600 bg-wish-600 text-white shadow-[0_3px_0_var(--color-wish-800)]" : "border-ink-100 bg-white text-ink-600 shadow-[0_3px_0_var(--color-ink-100)] hover:border-wish-300"}`}>
                   {t === "edit" ? "Change" : t}
                 </button>
               ))}
             </nav>
-            <div className="rounded-2xl border border-stone-200 bg-white p-4">
+            <div className="plate p-4">
               {tab === "order" && <OrderPanel d={d} signedIn={signedIn} email={email} />}
               {tab === "steps" && <StepsInfo />}
               {tab === "parts" && <PartsTable parts={d.parts ?? []} />}
@@ -140,8 +140,8 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
             </div>
           </>
         ) : (
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 text-stone-600">
-            <p className="font-medium text-stone-900">What happens now</p>
+          <div className="plate p-5 text-ink-600">
+            <p className="font-medium text-ink-900">What happens now</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
               <li>We plan the shape and colours from your words.</li>
               <li>The builder picks real parts and checks that everything holds together.</li>
@@ -159,9 +159,9 @@ function Waiting({ status, error }: { status: DesignData["status"]; error: strin
     return (
       <div className="grid h-full place-items-center p-8 text-center">
         <div>
-          <p className="text-lg font-semibold text-stone-900">We couldn't design this one.</p>
-          <p className="mt-1 text-stone-600">{error ?? "Please try different words."}</p>
-          <Link href="/" className="mt-4 inline-block rounded-full bg-orange-600 px-5 py-2 font-semibold text-white">Try another idea</Link>
+          <p className="text-lg font-semibold text-ink-900">We couldn't design this one.</p>
+          <p className="mt-1 text-ink-600">{error ?? "Please try different words."}</p>
+          <Link href="/" className="btn-brick btn-blue mt-4 px-5 py-2">Try another idea</Link>
         </div>
       </div>
     );
@@ -169,12 +169,12 @@ function Waiting({ status, error }: { status: DesignData["status"]; error: strin
     <div className="grid h-full place-items-center p-8 text-center">
       <div>
         <div className="mx-auto mb-4 flex h-16 w-16 animate-bounce items-end justify-center gap-1">
-          <span className="h-6 w-5 rounded-sm bg-red-500" />
-          <span className="h-10 w-5 rounded-sm bg-yellow-400" />
-          <span className="h-8 w-5 rounded-sm bg-blue-500" />
+          <span className="h-6 w-5 rounded-md bg-coral-500 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]" />
+          <span className="h-10 w-5 rounded-md bg-sun-400 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]" />
+          <span className="h-8 w-5 rounded-md bg-wish-600 shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)]" />
         </div>
-        <p className="text-lg font-semibold text-stone-900">Designing your model…</p>
-        <p className="mt-1 text-sm text-stone-500">This usually takes under a minute. You can leave this page open.</p>
+        <p className="text-lg font-semibold text-ink-900">Designing your model…</p>
+        <p className="mt-1 text-sm text-ink-500">This usually takes under a minute. You can leave this page open.</p>
       </div>
     </div>
   );
@@ -223,17 +223,17 @@ function ModelArea({ d, tab }: { d: DesignData; tab: Tab }) {
         <BrickViewer elements={model.elements} baseplate={model.baseplate} extras={model.extras} visible={visible} highlight={highlight} visibleExtras={visibleExtras} highlightExtras={highlightExtras} autoRotate={!showSteps} />
       </div>
       {showSteps && (
-        <div className="border-t border-stone-200 bg-white/90 px-4 py-3">
+        <div className="border-t-2 border-ink-100 bg-white/95 px-4 py-3">
           <div className="flex items-center gap-3">
-            <button className="rounded-lg border px-3 py-1" onClick={() => setStep(Math.max(1, step - 1))} disabled={step <= 1}>‹</button>
-            <input type="range" min={1} max={model.steps.length} value={step} onChange={(e) => setStep(Number(e.target.value))} className="flex-1 accent-orange-600" />
-            <button className="rounded-lg border px-3 py-1" onClick={() => setStep(Math.min(model.steps.length, step + 1))} disabled={step >= model.steps.length}>›</button>
+            <button className="btn-ghost px-3 py-1" onClick={() => setStep(Math.max(1, step - 1))} disabled={step <= 1}>‹</button>
+            <input type="range" min={1} max={model.steps.length} value={step} onChange={(e) => setStep(Number(e.target.value))} className="flex-1 accent-wish-600" />
+            <button className="btn-ghost px-3 py-1" onClick={() => setStep(Math.min(model.steps.length, step + 1))} disabled={step >= model.steps.length}>›</button>
             <span className="w-28 text-right text-sm font-medium">Step {step} of {model.steps.length}</span>
           </div>
-          {model.stepLabels?.[step - 1] && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-orange-700">{model.stepLabels[step - 1]}</p>}
+          {model.stepLabels?.[step - 1] && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-wish-700">{model.stepLabels[step - 1]}</p>}
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             {newParts.map((p) => (
-              <span key={p.name + p.color} className="flex items-center gap-1 rounded-full bg-stone-100 px-2 py-1">
+              <span key={p.name + p.color} className="flex items-center gap-1 rounded-full bg-ink-100 px-2 py-1">
                 <span className="h-3 w-3 rounded-sm border border-black/20" style={{ background: hexOf(p.color) }} />
                 {p.qty}× {p.name}
               </span>
@@ -252,16 +252,16 @@ function Facts({ d }: { d: DesignData }) {
       <Fact label="Pieces" value={d.pieceCount ?? "-"} />
       <Fact label="Steps" value={d.model?.steps.length ?? "-"} />
       <Fact label="Holds together" value={ok ? "Yes" : ok === false ? "Check" : "-"} tone={ok === false ? "warn" : undefined} />
-      {d.notes.length > 0 && <p className="col-span-3 text-left text-xs text-stone-500">{d.notes.join(" ")}</p>}
+      {d.notes.length > 0 && <p className="col-span-3 text-left text-xs text-ink-500">{d.notes.join(" ")}</p>}
     </div>
   );
 }
 
 function Fact({ label, value, tone }: { label: string; value: string | number; tone?: "warn" }) {
   return (
-    <div className={`rounded-2xl border px-2 py-3 ${tone === "warn" ? "border-amber-300 bg-amber-50" : "border-stone-200 bg-white"}`}>
-      <div className="text-xl font-bold text-stone-900">{value}</div>
-      <div className="text-xs text-stone-500">{label}</div>
+    <div className={`rounded-2xl border-2 px-2 py-3 ${tone === "warn" ? "border-sun-300 bg-sun-50 shadow-[0_3px_0_var(--color-sun-300)]" : "border-ink-100 bg-white shadow-[0_3px_0_var(--color-ink-100)]"}`}>
+      <div className="font-display text-2xl font-semibold text-ink-900">{value}</div>
+      <div className="text-xs text-ink-500">{label}</div>
     </div>
   );
 }
@@ -273,7 +273,7 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
   const [going, setGoing] = useState(false);
   const q = d.pieceCount ? quote(d.pieceCount, country) : null;
   if (!q)
-    return <p className="text-sm text-stone-600">This design has {d.pieceCount} pieces, more than our largest kit ({KIT_PRICES.large.maxPieces}). Use the Change tab to ask for a smaller version.</p>;
+    return <p className="text-sm text-ink-600">This design has {d.pieceCount} pieces, more than our largest kit ({KIT_PRICES.large.maxPieces}). Use the Change tab to ask for a smaller version.</p>;
   const order = async () => {
     setErr(null);
     setGoing(true);
@@ -290,13 +290,13 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold text-stone-900">{KIT_PRICES[q.tier].label}</span>
-        <span className="text-2xl font-bold">{money(q.kitCents)}</span>
+        <span className="font-semibold text-ink-900">{KIT_PRICES[q.tier].label}</span>
+        <span className="font-display text-3xl font-semibold">{money(q.kitCents)}</span>
       </div>
-      <p className="text-sm text-stone-600">All {d.pieceCount} pieces in a box with a printed instruction booklet.</p>
+      <p className="text-sm text-ink-600">All {d.pieceCount} pieces in a box with a printed instruction booklet.</p>
       <label className="block text-sm">
-        <span className="text-stone-600">Ship to</span>
-        <select value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2">
+        <span className="text-ink-600">Ship to</span>
+        <select value={country} onChange={(e) => setCountry(e.target.value)} className="field mt-1">
           {COUNTRIES.map((c) => (
             <option key={c.code} value={c.code}>{c.label}</option>
           ))}
@@ -304,52 +304,52 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
       </label>
       {!signedIn && (
         <label className="block text-sm">
-          <span className="text-stone-600">Email for order updates</span>
-          <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder="you@example.com" className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2" />
+          <span className="text-ink-600">Email for order updates</span>
+          <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder="you@example.com" className="field mt-1" />
         </label>
       )}
-      <div className="space-y-1 border-t border-stone-100 pt-3 text-sm">
+      <div className="space-y-1 border-t border-ink-100 pt-3 text-sm">
         <Row k="Kit" v={money(q.kitCents)} />
         <Row k="Shipping" v={money(q.shippingCents)} />
         <Row k="Total" v={money(q.totalCents)} bold />
-        <p className="text-xs text-stone-400">{q.taxNote}</p>
+        <p className="text-xs text-ink-400">{q.taxNote}</p>
       </div>
-      {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
-      <button onClick={order} disabled={going || d.status !== "ready"} className="w-full rounded-full bg-orange-600 px-5 py-3 font-semibold text-white hover:bg-orange-700 disabled:opacity-50">
+      {err && <p className="rounded-xl bg-coral-50 px-3 py-2 text-sm font-semibold text-coral-700">{err}</p>}
+      <button onClick={order} disabled={going || d.status !== "ready"} className="btn-brick w-full px-5 py-3 text-lg">
         {going ? "Opening checkout…" : `Order this kit for ${money(q.totalCents)}`}
       </button>
-      <p className="text-xs text-stone-500">We check every design by hand before it's packed. Ships in about 1 to 2 weeks.</p>
+      <p className="text-xs text-ink-500">We check every design by hand before it's packed. Ships in about 1 to 2 weeks.</p>
     </div>
   );
 }
 
 const Row = ({ k, v, bold }: { k: string; v: string; bold?: boolean }) => (
-  <div className={`flex justify-between ${bold ? "font-semibold text-stone-900" : "text-stone-600"}`}>
+  <div className={`flex justify-between ${bold ? "font-semibold text-ink-900" : "text-ink-600"}`}>
     <span>{k}</span>
     <span>{v}</span>
   </div>
 );
 
 function StepsInfo() {
-  return <p className="text-sm text-stone-600">Use the slider under the model to go through the build step by step. The new parts for each step are shown in colour; the booklet PDF has the same steps.</p>;
+  return <p className="text-sm text-ink-600">Use the slider under the model to go through the build step by step. The new parts for each step are shown in colour; the booklet PDF has the same steps.</p>;
 }
 
 function PartsTable({ parts }: { parts: PartLine[] }) {
   const total = parts.reduce((n, p) => n + p.qty, 0);
   return (
     <div>
-      <p className="mb-2 text-sm text-stone-600">{parts.length} kinds of part, {total} pieces in all.</p>
+      <p className="mb-2 text-sm text-ink-600">{parts.length} kinds of part, {total} pieces in all.</p>
       <div className="max-h-[420px] overflow-auto">
         <table className="w-full text-sm">
           <tbody>
             {parts.map((p) => (
-              <tr key={p.part + p.color} className="border-b border-stone-100">
+              <tr key={p.part + p.color} className="border-b border-ink-100">
                 <td className="py-1.5 pr-2">
                   <span className="inline-block h-4 w-4 rounded border border-black/20 align-middle" style={{ background: hexOf(p.color) }} />
                 </td>
                 <td className="py-1.5">
-                  <div className="text-stone-900">{p.name}</div>
-                  <div className="text-xs text-stone-400">{p.color} · part {p.part}</div>
+                  <div className="text-ink-900">{p.name}</div>
+                  <div className="text-xs text-ink-400">{p.color} · part {p.part}</div>
                 </td>
                 <td className="py-1.5 text-right font-semibold">×{p.qty}</td>
               </tr>
@@ -364,7 +364,7 @@ function PartsTable({ parts }: { parts: PartLine[] }) {
 function EditPanel({ d, busy, onStarted }: { d: DesignData; busy: boolean; onStarted: () => void }) {
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  if (!d.canEdit) return <p className="text-sm text-stone-600">Only the person who made this design can change it. <Link className="text-orange-700 underline" href="/">Make your own</Link>.</p>;
+  if (!d.canEdit) return <p className="text-sm text-ink-600">Only the person who made this design can change it. <Link className="text-wish-700 underline" href="/">Make your own</Link>.</p>;
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -380,16 +380,16 @@ function EditPanel({ d, busy, onStarted }: { d: DesignData; busy: boolean; onSta
     <div className="space-y-3">
       <ul className="max-h-60 space-y-2 overflow-auto text-sm">
         {d.versions.map((v) => (
-          <li key={v.version} className="rounded-xl bg-stone-50 px-3 py-2">
-            <span className="font-medium text-stone-900">v{v.version}</span> <span className="text-stone-600">{v.instruction ?? "First design"}</span>
-            <span className="text-stone-400"> · {v.pieceCount} pieces</span>
+          <li key={v.version} className="rounded-xl border-2 border-ink-100 bg-ink-50 px-3 py-2">
+            <span className="font-medium text-ink-900">v{v.version}</span> <span className="text-ink-600">{v.instruction ?? "First design"}</span>
+            <span className="text-ink-400"> · {v.pieceCount} pieces</span>
           </li>
         ))}
       </ul>
       <form onSubmit={send} className="space-y-2">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={300} placeholder="Make the roof blue, add a baseplate, make it smaller…" className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm" />
-        {err && <p className="text-sm text-red-700">{err}</p>}
-        <button disabled={busy || !text.trim()} className="w-full rounded-full bg-stone-900 px-4 py-2 font-semibold text-white disabled:opacity-40">{busy ? "Working…" : "Change it"}</button>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={300} placeholder="Make the roof blue, add a baseplate, make it smaller…" className="field text-sm" />
+        {err && <p className="text-sm font-semibold text-coral-700">{err}</p>}
+        <button disabled={busy || !text.trim()} className="btn-brick btn-blue w-full px-4 py-2">{busy ? "Working…" : "Change it"}</button>
       </form>
       <VisibilityToggle d={d} />
     </div>
@@ -405,13 +405,13 @@ function VisibilityToggle({ d }: { d: DesignData }) {
     if (res.ok) setVis(next);
   };
   return (
-    <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-sm">
-      <span className="text-stone-600">{vis === "private" ? "Only you can see this design." : "Anyone with the link can see it."}</span>
+    <div className="flex items-center justify-between border-t border-ink-100 pt-3 text-sm">
+      <span className="text-ink-600">{vis === "private" ? "Only you can see this design." : "Anyone with the link can see it."}</span>
       <div className="flex gap-2">
         {vis !== "private" && (
-          <button className="text-orange-700 underline" onClick={() => { navigator.clipboard.writeText(window.location.href); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
+          <button className="text-wish-700 underline" onClick={() => { navigator.clipboard.writeText(window.location.href); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
         )}
-        <button className="rounded-full border px-3 py-1" onClick={flip}>{vis === "private" ? "Share" : "Make private"}</button>
+        <button className="btn-ghost px-3 py-1" onClick={flip}>{vis === "private" ? "Share" : "Make private"}</button>
       </div>
     </div>
   );
@@ -429,16 +429,16 @@ function Files({ d }: { d: DesignData }) {
     <ul className="space-y-2">
       {files.map(([f, name, desc]) => (
         <li key={f}>
-          <a href={`/api/designs/${d.id}/files/${f}?v=${v}`} onClick={() => track("file_download", { format: f })} className="flex items-center justify-between rounded-xl border border-stone-200 px-3 py-2 hover:border-orange-400">
+          <a href={`/api/designs/${d.id}/files/${f}?v=${v}`} onClick={() => track("file_download", { format: f })} className="flex items-center justify-between rounded-xl border-2 border-ink-100 bg-white px-3 py-2 shadow-[0_3px_0_var(--color-ink-100)] hover:border-wish-300">
             <span>
-              <span className="block font-medium text-stone-900">{name}</span>
-              <span className="text-xs text-stone-500">{desc}</span>
+              <span className="block font-medium text-ink-900">{name}</span>
+              <span className="text-xs text-ink-500">{desc}</span>
             </span>
-            <span className="text-orange-700">Download</span>
+            <span className="chip border-wish-100 bg-wish-50 text-sm text-wish-700">Download</span>
           </a>
         </li>
       ))}
-      <li className="pt-1 text-xs text-stone-400">Shipping regions: {Object.values(SHIP_REGIONS).map((r) => r.label).join(", ")}.</li>
+      <li className="pt-1 text-xs text-ink-400">Shipping regions: {Object.values(SHIP_REGIONS).map((r) => r.label).join(", ")}.</li>
     </ul>
   );
 }

@@ -11,10 +11,10 @@ export default function LoginForm({ mode, next, error }: { mode: "supabase" | "d
   if (mode === "demo")
     return (
       <form action="/auth/demo" method="post" className="space-y-3">
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Demo mode: sign-in isn't connected yet, so any email works and no email is sent.</p>
+        <p className="rounded-xl bg-sun-50 px-4 py-3 text-sm text-ink-900">Demo mode: sign-in isn't connected yet, so any email works and no email is sent.</p>
         <input type="hidden" name="next" value={next} />
-        <input name="email" type="email" required placeholder="you@example.com" className="w-full rounded-xl border border-stone-300 px-4 py-3" />
-        <button className="w-full rounded-full bg-stone-900 px-4 py-3 font-semibold text-white">Continue</button>
+        <input name="email" type="email" required placeholder="you@example.com" className="field px-4 py-3" />
+        <button className="btn-brick btn-blue w-full px-4 py-3">Continue</button>
       </form>
     );
 
@@ -30,16 +30,16 @@ export default function LoginForm({ mode, next, error }: { mode: "supabase" | "d
     if (error) setErr(error.message);
   };
 
-  if (sent) return <p className="rounded-xl bg-green-50 px-4 py-3 text-green-800">Check your inbox: we sent a sign-in link to {email}.</p>;
+  if (sent) return <p className="rounded-xl bg-mint-50 px-4 py-3 text-mint-700">Check your inbox: we sent a sign-in link to {email}.</p>;
   return (
     <div className="space-y-4">
-      <button onClick={google} className="w-full rounded-full border border-stone-300 bg-white px-4 py-3 font-semibold hover:border-stone-500">Continue with Google</button>
-      <div className="text-center text-sm text-stone-400">or</div>
+      <button onClick={google} className="btn-ghost w-full justify-center px-4 py-3">Continue with Google</button>
+      <div className="text-center text-sm text-ink-400">or</div>
       <form onSubmit={magic} className="space-y-3">
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-stone-300 px-4 py-3" />
-        <button className="w-full rounded-full bg-stone-900 px-4 py-3 font-semibold text-white">Email me a sign-in link</button>
+        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field px-4 py-3" />
+        <button className="btn-brick btn-blue w-full px-4 py-3">Email me a sign-in link</button>
       </form>
-      {err && <p className="text-sm text-red-700">{err}</p>}
+      {err && <p className="text-sm text-coral-700">{err}</p>}
     </div>
   );
 }

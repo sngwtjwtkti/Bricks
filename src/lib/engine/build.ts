@@ -1,6 +1,6 @@
 import { BASEPLATES, COLORS, PART_BY_ID } from "./catalog";
 import { applyBlueprint, blueprintBounds, TIERS, type Blueprint, type Tier } from "./blueprint";
-import { assemble, check, indexElements, key, rng, trimStrays, type Assembled, type Baseplate, type CheckReport, type Element, type Frame, type Zone } from "./design";
+import { assemble, bridgeColors, check, makeColorsBuildable, indexElements, key, rng, trimStrays, type Assembled, type Baseplate, type CheckReport, type Element, type Frame, type Zone } from "./design";
 import { extraDef, extraParts, footprint, type Extra } from "./extras";
 
 export interface Model {
@@ -41,8 +41,14 @@ export function buildModel(bp: Blueprint, tier: Tier, restarts = 24): Model {
   const baseplate: Baseplate | null = bp.baseplate ? { size: bp.baseplate.size, color: bp.baseplate.color } : null;
   let best: { key: [number, number, number]; a: ReturnType<typeof assemble> } | null = null;
   const first = applyBlueprint(bp, tier);
+  const recolored = makeColorsBuildable(first);
+  const bridged = bridgeColors(first, !!baseplate);
   for (let seed = 0; seed < restarts; seed++) {
     const design = seed === 0 ? first : applyBlueprint(bp, tier);
+    if (seed) {
+      makeColorsBuildable(design);
+      for (const [k, col] of bridged) if (design.cells.has(k)) design.cells.set(k, col);
+    }
     const a = assemble(design, seed ? rng(seed) : null);
     if (!a.elements.length) break;
     const c = check(a, !!baseplate);
@@ -79,7 +85,7 @@ export function buildModel(bp: Blueprint, tier: Tier, restarts = 24): Model {
     baseplate,
     dims,
     pieceCount,
-    report: { ...rep, components: comps, loose, ok: comps === 1 && rep.floating === 0 && rep.onSlopes === 0 && loose === 0 },
+    report: { ...rep, components: comps, loose, recolored, ok: comps === 1 && rep.floating === 0 && rep.onSlopes === 0 && loose === 0 },
     steps: st.steps,
     overBudget: pieceCount > TIERS[tier].maxPieces,
     ...(extras.length ? { extras, frames, stepExtras: st.stepExtras, stepLabels: st.stepLabels, zones } : {}),

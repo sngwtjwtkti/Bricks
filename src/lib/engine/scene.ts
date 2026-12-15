@@ -6,8 +6,11 @@
  */
 import { z } from "zod";
 import { COLOR_NAMES } from "./catalog";
-import type { Design, Dir } from "./design";
+import type { Design } from "./design";
 import { EXTRA_KINDS, FigSchema, footprint, type Extra, type ExtraKind, type Fig } from "./extras";
+import { Frame3, addExtra, cap, opening, pick, rOf, zone } from "./scene-kit";
+
+export { rOf };
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 const int = z.number().int();
@@ -74,52 +77,6 @@ export const SceneOpSchema = z.discriminatedUnion("op", SCENE_OP_SCHEMAS);
 export type SceneOp = z.infer<typeof SceneOpSchema>;
 export const SCENE_OPS = ["building", "tower", "dragon", "figure", "army", "prop", "path", "wall", "hill", "ship"] as const;
 
-const R: Record<string, number> = { "+y": 0, "+x": 1, "-y": 2, "-x": 3 };
-export const rOf = (f: string) => R[f] ?? 0;
-/** Local frame: u across, v forward. Turn a local direction into a world one for an object facing `f`. */
-const U_OF: Record<string, Dir> = { "+y": "+x", "-y": "-x", "+x": "-y", "-x": "+y" };
-const OPP: Record<Dir, Dir> = { "+x": "-x", "-x": "+x", "+y": "-y", "-y": "+y" };
-function turnDir(local: Dir, f: string): Dir {
-  if (local === "+y") return f as Dir;
-  if (local === "-y") return OPP[f as Dir];
-  if (local === "+x") return U_OF[f];
-  return OPP[U_OF[f]];
-}
-
-/** Maps a local box (u, v, z) of an object facing `f`, anchored at (x, y) with local size W x L, to world. */
-class Frame3 {
-  constructor(
-    private x: number,
-    private y: number,
-    private W: number,
-    private vmin: number,
-    private vmax: number,
-    private f: string,
-  ) {}
-  pt(u: number, v: number): [number, number] {
-    const { x, y, W, vmin, vmax } = this;
-    switch (this.f) {
-      case "+y": return [x + u, y + (v - vmin)];
-      case "-y": return [x + (W - 1 - u), y + (vmax - v)];
-      case "+x": return [x + (v - vmin), y + (W - 1 - u)];
-      default: return [x + (vmax - v), y + u];
-    }
-  }
-  box(u0: number, u1: number, v0: number, v1: number): [number, number, number, number] {
-    const a = this.pt(u0, v0), b = this.pt(u1, v1);
-    return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])];
-  }
-  dir(local: Dir) {
-    return turnDir(local, this.f);
-  }
-  get r() {
-    return rOf(this.f);
-  }
-}
-
-/** Deterministic little variations (no randomness between runs). */
-const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length];
-
 export function applySceneOp(d: Design, op: SceneOp, counter: { n: number }) {
   const gid = (base: string) => op.g ?? `${base}${counter.n++}`;
   switch (op.op) {
@@ -175,35 +132,6 @@ export function applySceneOp(d: Design, op: SceneOp, counter: { n: number }) {
       return;
     }
   }
-}
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-function addExtra(d: Design, e: Extra) {
-  d.extras.push(e);
-}
-
-function zone(d: Design, g: string, label: string, x0: number, y0: number, x1: number, y1: number) {
-  const z = d.zones.find((zz) => zz.g === g);
-  if (z) {
-    z.x0 = Math.min(z.x0, x0); z.y0 = Math.min(z.y0, y0); z.x1 = Math.max(z.x1, x1); z.y1 = Math.max(z.y1, y1);
-  } else d.zones.push({ g, label, x0, y0, x1, y1 });
-}
-
-/** Cut a wall opening and put a window or door in it. (x, y) is the min corner, facing out along `f`. */
-function opening(d: Design, kind: "window" | "window tall" | "door", x: number, y: number, z: number, f: string, c: string, c2: string, g: string) {
-  const tmp: Extra = { t: kind, x, y, z: z * 3, r: rOf(f), c, c2, g };
-  const [w, dd] = footprint(tmp);
-  const h = kind === "door" ? 6 : kind === "window tall" ? 3 : 2;
-  for (let xx = x; xx < x + w; xx++)
-    for (let yy = y; yy < y + dd; yy++)
-      for (let zz = z; zz < z + h; zz++) {
-        const k = `${xx},${yy},${zz}`;
-        d.cells.delete(k);
-        d.voids.add(k);
-      }
-  d.frames.push({ x, y, z, w, d: dd, h });
-  d.extras.push(tmp);
 }
 
 // ---------------- building ----------------

@@ -390,9 +390,11 @@ export function toBricks(cells: Map<string, string>, rand: (() => number) | null
         const uf = placed.map((_, i) => i);
         const f3 = (i: number): number => { while (uf[i] !== i) { uf[i] = uf[uf[i]]; i = uf[i]; } return i; };
         const viaBelow = new Map<number, number>();
+        const rests = placed.map(() => false);
         placed.forEach((p, i) => p.fp.forEach(([cx, cy]) => {
           const b = owner.get(key(cx, cy, z - 1));
           if (b === undefined) return;
+          rests[i] = true;
           const g = find(b);
           if (viaBelow.has(g)) uf[f3(i)] = f3(viaBelow.get(g)!); else viaBelow.set(g, i);
         }));
@@ -401,7 +403,8 @@ export function toBricks(cells: Map<string, string>, rand: (() => number) | null
           for (const [cx, cy] of placed[i].fp) {
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
               const j = at.get(`${cx + dx},${cy + dy}`);
-              if (j === undefined || j === i || f3(i) === f3(j) || placed[j].el.color !== placed[i].el.color) continue;
+              // only for a brick that rests on nothing (a snout, a tail step): others hold on from below
+              if (j === undefined || j === i || f3(i) === f3(j) || placed[j].el.color !== placed[i].el.color || (rests[i] && rests[j])) continue;
               const col = placed[i].el.color;
               const A = new Set(placed[i].fp.map(([a, b]) => `${a},${b}`)), B = new Set(placed[j].fp.map(([a, b]) => `${a},${b}`));
               const U = [...placed[i].fp, ...placed[j].fp];

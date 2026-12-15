@@ -19,26 +19,26 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin">)
     <div>
       <div className="flex flex-wrap gap-2">
         {Object.entries(VIEWS).map(([k, v]) => (
-          <Link key={k} href={`/admin?view=${k}`} className={`rounded-full px-3 py-1 text-sm ${k === view ? "bg-stone-900 text-white" : "bg-white text-stone-700 border border-stone-200"}`}>{v.label}</Link>
+          <Link key={k} href={`/admin?view=${k}`} className={`rounded-full px-3 py-1 text-sm ${k === view ? "bg-ink-900 text-white" : "bg-white text-ink-700 border border-ink-200"}`}>{v.label}</Link>
         ))}
       </div>
       <table className="mt-4 w-full text-sm">
-        <thead className="text-left text-stone-500"><tr><th className="py-2">Order</th><th>Design</th><th>Pieces</th><th>Total</th><th>Country</th><th>Status</th><th>Paid</th></tr></thead>
+        <thead className="text-left text-ink-500"><tr><th className="py-2">Order</th><th>Design</th><th>Pieces</th><th>Total</th><th>Country</th><th>Status</th><th>Paid</th></tr></thead>
         <tbody>
           {orders.map((o) => (
-            <tr key={o.id} className="border-t border-stone-100">
-              <td className="py-2"><Link href={`/admin/orders/${o.id}`} className="font-medium text-orange-700">{o.number}</Link></td>
+            <tr key={o.id} className="border-t border-ink-100">
+              <td className="py-2"><Link href={`/admin/orders/${o.id}`} className="font-medium text-wish-700">{o.number}</Link></td>
               <td className="max-w-xs truncate">{o.title}</td>
               <td>{o.piece_count}</td>
               <td>{money(o.total_cents, o.currency)}</td>
               <td>{o.country}</td>
               <td><StatusPill status={o.status} /></td>
-              <td className="text-stone-400">{o.paid_at ? new Date(o.paid_at).toLocaleString() : "—"}</td>
+              <td className="text-ink-400">{o.paid_at ? new Date(o.paid_at).toLocaleString() : "—"}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {orders.length === 0 && <p className="mt-6 text-stone-500">Nothing here.</p>}
+      {orders.length === 0 && <p className="mt-6 text-ink-500">Nothing here.</p>}
     </div>
   );
 }

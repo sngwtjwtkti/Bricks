@@ -67,6 +67,20 @@ const ANIMAL_WORDS: [Animal, string[]][] = [
   ["dog", ["dog", "puppy", "puppies", "doggo", "pup"]],
 ];
 
+/** Every entry the prompt names, in the order it names them (a longer name hides the shorter one inside it). */
+function allOf<T>(p: string, table: [T, string[]][]): T[] {
+  const found: { k: T; at: number; end: number }[] = [];
+  for (const [k, words] of table)
+    for (const w of words) {
+      const m = new RegExp(`\\b${w}`, "i").exec(p);
+      if (!m) continue;
+      if (found.some((f) => m.index >= f.at && m.index < f.end)) continue;
+      found.push({ k, at: m.index, end: m.index + w.length });
+      break;
+    }
+  return [...new Set(found.sort((a, b) => a.at - b.at).map((f) => f.k))];
+}
+
 function firstOf<T>(p: string, table: [T, string[]][]): T | null {
   for (const [k, words] of table) if (has(p, words)) return k;
   return null;
@@ -220,12 +234,18 @@ function street(prompt: string, tier: Tier, lead?: Vehicle): Blueprint {
     return bp(p, prompted(prompt, "City Street"), "A car on a marked road with a street lamp, a traffic light and someone out for a walk.");
   }
   // shops along the back, road in the middle, park strip at the front
+  const named = allOf(prompt.toLowerCase(), VEHICLE_WORDS);
+  const main: Vehicle = lead && !named.length ? lead : named[0] ?? "bus";
+  const second: Vehicle = named[1] ?? (main === "taxi" ? "car" : "taxi");
+  // a big vehicle takes a lot of bricks: the shops stay one floor so people and the park still fit
+  const bigVehicle = ["bus", "school bus", "fire truck", "garbage truck", "truck"].includes(main);
   const shops: [number, number, string, string][] = [[1, 9, "tan", "dark red"], [11, 8, "medium azure", "dark gray"], [20, 10, "white", "dark blue"]];
-  for (const [x, w, wall, roof] of shops) p.ops.push({ op: "building", x, y: 1, w, d: 7, floors: tier === "large" ? 2 : 1, wall, trim: "white", roof, roofStyle: "flat", door: "+y", window: "white", label: "Shop", g: `shop${x}` });
+  for (const [x, w, wall, roof] of shops) p.ops.push({ op: "building", x, y: 1, w, d: 7, floors: tier === "large" && !bigVehicle ? 2 : 1, wall, trim: "white", roof, roofStyle: "flat", door: "+y", window: "white", label: "Shop", g: `shop${x}` });
   p.ops.push({ op: "road", x0: 0, y0: 15, x1: 31, y1: 15, g: "road" });
-  const main: Vehicle = lead ?? (has(prompt, ["bus"]) ? "bus" : "bus");
-  p.ops.push({ op: "vehicle", kind: main, x: 2, y: 10, facing: "+x", body: cols[0], label: titleCase(main), g: "vehicle1" });
-  if (tier === "large") p.ops.push({ op: "vehicle", kind: main === "taxi" ? "car" : "taxi", x: 18, y: 17, facing: "-x", label: "Taxi", g: "vehicle2" });
+  // the vehicles the prompt names, in its order; a bus and a taxi when it names none
+  // one lane each side of the centre line, so the line's tiles stay visible
+  p.ops.push({ op: "vehicle", kind: main, x: 2, y: 9, facing: "+x", body: cols[0], label: titleCase(main), g: "vehicle1" });
+  if (tier === "large") p.ops.push({ op: "vehicle", kind: second, x: 18, y: 17, facing: "-x", body: named[1] ? cols[1] : undefined, label: titleCase(second), g: "vehicle2" });
   p.ops.push({ op: "prop", t: "traffic light", x: 30, y: 9, g: "street" }, { op: "prop", t: "lamp", x: 1, y: 9, g: "street" });
   p.ops.push({ op: "prop", t: "bench", x: 4, y: 28, g: "park" }, { op: "prop", t: "round tree", x: 12, y: 27, g: "park" }, { op: "prop", t: "round tree", x: 26, y: 27, g: "park" });
   p.ops.push({ op: "prop", t: "flowers", x: 18, y: 28, g: "park" });
@@ -390,8 +410,9 @@ function fitBudget(b: Blueprint | null, tier: Tier): Blueprint | null {
   const max = TIERS[tier].maxPieces;
   let cur = b;
   for (let i = 0; i < 12; i++) {
-    const m = buildModel(cur, tier);
-    if (m.pieceCount <= max) return cur;
+    // one tiling pass is enough to count pieces (the full build tries more layouts later)
+    const m = buildModel(cur, tier, 1);
+    if (m.pieceCount <= max - 10) return cur;
     // a lone stadium sheds players first; a scene drops its last-added piece
     const only = cur.ops.length === 1 ? cur.ops[0] : null;
     if (only && only.op === "stadium" && (only.players ?? 0) > 0) cur = { ...cur, ops: [{ ...only, players: (only.players ?? 1) - 1 }] };

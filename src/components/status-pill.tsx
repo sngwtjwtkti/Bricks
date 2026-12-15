@@ -1,21 +1,21 @@
 const LABELS: Record<string, [string, string]> = {
-  pending_payment: ["Awaiting payment", "bg-stone-100 text-stone-600"],
-  in_review: ["Being checked", "bg-amber-100 text-amber-800"],
-  approved: ["Approved", "bg-blue-100 text-blue-800"],
-  placed: ["Being packed", "bg-blue-100 text-blue-800"],
-  shipped: ["Shipped", "bg-green-100 text-green-800"],
-  delivered: ["Delivered", "bg-green-100 text-green-800"],
-  on_hold: ["On hold", "bg-amber-100 text-amber-800"],
-  cancelled: ["Cancelled", "bg-stone-200 text-stone-600"],
-  refunded: ["Refunded", "bg-stone-200 text-stone-600"],
-  queued: ["Queued", "bg-stone-100 text-stone-600"],
-  running: ["Designing", "bg-blue-100 text-blue-800"],
-  ready: ["Ready", "bg-green-100 text-green-800"],
-  failed: ["Failed", "bg-red-100 text-red-700"],
-  blocked: ["Blocked", "bg-red-100 text-red-700"],
+  pending_payment: ["Awaiting payment", "bg-ink-100 text-ink-600"],
+  in_review: ["Being checked", "bg-sun-100 text-ink-900"],
+  approved: ["Approved", "bg-wish-100 text-wish-800"],
+  placed: ["Being packed", "bg-wish-100 text-wish-800"],
+  shipped: ["Shipped", "bg-mint-100 text-mint-700"],
+  delivered: ["Delivered", "bg-mint-100 text-mint-700"],
+  on_hold: ["On hold", "bg-sun-100 text-ink-900"],
+  cancelled: ["Cancelled", "bg-ink-200 text-ink-600"],
+  refunded: ["Refunded", "bg-ink-200 text-ink-600"],
+  queued: ["Queued", "bg-ink-100 text-ink-600"],
+  running: ["Designing", "bg-wish-100 text-wish-800"],
+  ready: ["Ready", "bg-mint-100 text-mint-700"],
+  failed: ["Failed", "bg-coral-100 text-coral-700"],
+  blocked: ["Blocked", "bg-coral-100 text-coral-700"],
 };
 
 export default function StatusPill({ status }: { status: string }) {
-  const [label, cls] = LABELS[status] ?? [status, "bg-stone-100 text-stone-600"];
+  const [label, cls] = LABELS[status] ?? [status, "bg-ink-100 text-ink-600"];
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>;
 }

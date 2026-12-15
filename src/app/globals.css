@@ -1,15 +1,243 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/nunito";
 
-@theme inline {
-  --font-sans: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/*
+ * Wishbrick design system: a toy-box feel built from our own parts. Chunky rounded type (Fredoka for
+ * headings, Nunito for text), studded plates and brick buttons, and our own palette:
+ *   wish  = cobalt blue (brand), coral = the wish-star accent and main call to action,
+ *   sun   = sunny yellow highlights, mint = success and "ready", ink = navy text and lines.
+ * No third-party brand marks, logos or figure designs are used anywhere.
+ */
+@theme {
+  --font-sans: "Nunito Variable", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fredoka Variable", "Nunito Variable", ui-rounded, system-ui, sans-serif;
+
+  --color-ink-50: #f6f7fb;
+  --color-ink-100: #eceef6;
+  --color-ink-200: #d9dded;
+  --color-ink-300: #b9bfd8;
+  --color-ink-400: #8d95b6;
+  --color-ink-500: #646d92;
+  --color-ink-600: #4a5376;
+  --color-ink-700: #353d5e;
+  --color-ink-800: #222a48;
+  --color-ink-900: #121a36;
+  --color-ink-950: #0a1024;
+
+  --color-wish-50: #eef3ff;
+  --color-wish-100: #dbe5ff;
+  --color-wish-200: #bccfff;
+  --color-wish-300: #8eacff;
+  --color-wish-400: #5a82fb;
+  --color-wish-500: #3563f0;
+  --color-wish-600: #2150dc;
+  --color-wish-700: #1a3fb4;
+  --color-wish-800: #19368f;
+  --color-wish-900: #172f70;
+
+  --color-coral-50: #fff2ef;
+  --color-coral-100: #ffe1da;
+  --color-coral-200: #ffc2b4;
+  --color-coral-300: #ff9a85;
+  --color-coral-400: #ff7158;
+  --color-coral-500: #ff5338;
+  --color-coral-600: #ec3a1f;
+  --color-coral-700: #c52b15;
+  --color-coral-800: #9f2716;
+
+  --color-sun-50: #fff9e6;
+  --color-sun-100: #fff0bf;
+  --color-sun-200: #ffe285;
+  --color-sun-300: #ffd24a;
+  --color-sun-400: #ffc21f;
+  --color-sun-500: #f5a800;
+  --color-sun-600: #cc8500;
+
+  --color-mint-50: #eafbf4;
+  --color-mint-100: #c9f4e2;
+  --color-mint-300: #6fdcb0;
+  --color-mint-500: #17b27a;
+  --color-mint-600: #0e9363;
+  --color-mint-700: #0b744f;
+
+  --color-cream: #fff8ec;
+}
+
+:root {
+  --stud: 22px;
 }
 
 body {
-  background: #fffbf5;
-  color: #1c1917;
+  background: var(--color-cream);
+  color: var(--color-ink-900);
 }
 
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* a baseplate texture: faint studs on the page background */
 .stud-bg {
-  background-image: radial-gradient(circle at 12px 12px, rgba(234, 88, 12, 0.08) 6px, transparent 7px);
-  background-size: 24px 24px;
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.9) 0 4.5px, transparent 5px),
+    radial-gradient(circle at 50% 54%, rgba(33, 80, 220, 0.09) 0 5.5px, transparent 6px);
+  background-size: var(--stud) var(--stud);
+}
+.stud-bg-blue {
+  background-color: var(--color-wish-600);
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.16) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 50% 56%, rgba(0, 0, 0, 0.16) 0 5.5px, transparent 6px);
+  background-size: var(--stud) var(--stud);
+}
+
+/* a row of studs along the top edge of a plate or brick */
+.studs-top {
+  position: relative;
+}
+.studs-top::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: -7px;
+  height: 8px;
+  border-radius: 4px 4px 0 0;
+  background-image: radial-gradient(ellipse 7px 4.5px at 50% 100%, var(--stud-color, var(--color-ink-200)) 0 6.5px, transparent 7px);
+  background-size: 24px 8px;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+
+/* plate: the standard card */
+.plate {
+  border-radius: 1.25rem;
+  border: 2px solid var(--color-ink-100);
+  background: #fff;
+  box-shadow: 0 5px 0 var(--color-ink-100);
+}
+
+/* brick buttons: chunky, with a pressed-in look */
+.btn-brick {
+  --b: var(--color-coral-500);
+  --b-dark: var(--color-coral-700);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.9rem;
+  background: var(--b);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 4px 0 var(--b-dark),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+.btn-brick:hover {
+  filter: brightness(1.05);
+}
+.btn-brick:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--b-dark),
+    inset 0 2px 0 rgba(255, 255, 255, 0.2);
+}
+.btn-brick:disabled {
+  filter: saturate(0.4);
+  opacity: 0.6;
+  transform: none;
+}
+.btn-blue {
+  --b: var(--color-wish-600);
+  --b-dark: var(--color-wish-800);
+}
+.btn-sun {
+  --b: var(--color-sun-400);
+  --b-dark: var(--color-sun-600);
+  color: var(--color-ink-900);
+}
+.btn-mint {
+  --b: var(--color-mint-500);
+  --b-dark: var(--color-mint-700);
+}
+.btn-ink {
+  --b: var(--color-ink-900);
+  --b-dark: var(--color-ink-950);
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.9rem;
+  border: 2px solid var(--color-ink-200);
+  background: #fff;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--color-ink-200);
+  transition: transform 0.08s ease;
+}
+.btn-ghost:hover {
+  border-color: var(--color-wish-400);
+}
+.btn-ghost:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-ink-200);
+}
+
+/* chips: small round tags, like 1x1 round tiles */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink-100);
+  background: #fff;
+  padding: 0.25rem 0.8rem;
+  font-weight: 600;
+}
+
+/* the multicolour brick strip under the header */
+.brick-strip {
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--color-wish-500) 0 22%,
+    var(--color-coral-500) 22% 41%,
+    var(--color-sun-400) 41% 63%,
+    var(--color-mint-500) 63% 80%,
+    var(--color-wish-800) 80% 100%
+  );
+}
+
+/* inputs */
+.field {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 2px solid var(--color-ink-200);
+  background: #fff;
+  padding: 0.6rem 0.9rem;
+  outline: none;
+}
+.field:focus {
+  border-color: var(--color-wish-500);
+  box-shadow: 0 0 0 4px var(--color-wish-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-brick,
+  .btn-ghost {
+    transition: none;
+  }
 }

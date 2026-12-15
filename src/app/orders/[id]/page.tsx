@@ -29,29 +29,29 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10">
       <div>
-        <p className="text-sm text-stone-500">Order {order.number}</p>
-        <h1 className="text-3xl font-bold text-stone-900">{order.title}</h1>
-        <div className="mt-2 flex items-center gap-3"><StatusPill status={order.status} /><Link href={`/d/${order.design_id}?v=${order.version}`} className="text-sm text-orange-700 underline">See the design (version {order.version})</Link></div>
+        <p className="text-sm text-ink-500">Order {order.number}</p>
+        <h1 className="text-3xl font-semibold text-ink-900">{order.title}</h1>
+        <div className="mt-2 flex items-center gap-3"><StatusPill status={order.status} /><Link href={`/d/${order.design_id}?v=${order.version}`} className="text-sm text-wish-700 underline">See the design (version {order.version})</Link></div>
       </div>
       <AutoRefresh active={!!paidNote} />
-      {paidNote && <p className="rounded-2xl bg-amber-50 p-4 text-amber-900">Thanks! We're confirming your payment. This page updates in a few seconds.</p>}
+      {paidNote && <p className="rounded-2xl bg-sun-50 p-4 text-ink-900">Thanks! We're confirming your payment. This page updates in a few seconds.</p>}
       {reached >= 0 && (
         <ol className="grid grid-cols-5 gap-2 text-center text-xs">
           {STEPS.map(([s, label], i) => (
-            <li key={s} className={`rounded-xl px-1 py-2 ${i <= reached ? "bg-orange-500 text-white" : "bg-stone-100 text-stone-500"}`}>{label}</li>
+            <li key={s} className={`rounded-xl px-1 py-2 ${i <= reached ? "bg-wish-500 text-white" : "bg-ink-100 text-ink-500"}`}>{label}</li>
           ))}
         </ol>
       )}
-      <div className="grid gap-4 rounded-3xl border border-stone-200 bg-white p-6 sm:grid-cols-2">
+      <div className="grid gap-4 plate p-6 sm:grid-cols-2">
         <div className="space-y-1 text-sm">
           <p>{order.piece_count} pieces · {order.tier} kit</p>
           <p>Kit {money(order.kit_cents, order.currency)} · Shipping {money(order.shipping_cents, order.currency)}{order.tax_cents ? ` · Tax ${money(order.tax_cents, order.currency)}` : ""}</p>
           <p className="font-semibold">Total {money(order.total_cents, order.currency)}</p>
         </div>
-        <div className="text-sm text-stone-600">
+        <div className="text-sm text-ink-600">
           {order.shipping_address ? (
             <>
-              <p className="font-medium text-stone-900">Ships to</p>
+              <p className="font-medium text-ink-900">Ships to</p>
               <p>{order.shipping_address.name}</p>
               <p>{[order.shipping_address.line1, order.shipping_address.line2].filter(Boolean).join(", ")}</p>
               <p>{[order.shipping_address.city, order.shipping_address.postal_code, order.shipping_address.country].filter(Boolean).join(", ")}</p>
@@ -59,18 +59,18 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           ) : (
             <p>Shipping to {order.country}</p>
           )}
-          {order.tracking_url && <a href={order.tracking_url} className="mt-2 inline-block text-orange-700 underline" rel="noreferrer" target="_blank">Track the parcel</a>}
+          {order.tracking_url && <a href={order.tracking_url} className="mt-2 inline-block text-wish-700 underline" rel="noreferrer" target="_blank">Track the parcel</a>}
         </div>
       </div>
       <section>
-        <h2 className="font-semibold text-stone-900">History</h2>
+        <h2 className="font-semibold text-ink-900">History</h2>
         <ul className="mt-2 space-y-2 text-sm">
           {events.filter((e) => e.kind !== "note").map((e) => (
-            <li key={e.id} className="flex gap-3"><span className="w-36 shrink-0 text-stone-400">{new Date(e.created_at).toLocaleString()}</span><span>{e.message}</span></li>
+            <li key={e.id} className="flex gap-3"><span className="w-36 shrink-0 text-ink-400">{new Date(e.created_at).toLocaleString()}</span><span>{e.message}</span></li>
           ))}
         </ul>
       </section>
-      <p className="text-sm text-stone-500">Every kit is checked by a person before it's packed. Questions? Write to the address in the footer and quote {order.number}.</p>
+      <p className="text-sm text-ink-500">Every kit is checked by a person before it's packed. Questions? Write to the address in the footer and quote {order.number}.</p>
     </div>
   );
 }

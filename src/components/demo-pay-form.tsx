@@ -17,7 +17,7 @@ export default function DemoPayForm({ orderId, email }: { orderId: string; email
     }
     router.push(`/orders/${orderId}`);
   }
-  const field = "w-full rounded-xl border border-stone-300 px-3 py-2";
+  const field = "field";
   return (
     <form action={submit} className="space-y-3">
       <input name="email" type="email" required defaultValue={email ?? ""} placeholder="Email for order updates" className={field} />
@@ -27,8 +27,8 @@ export default function DemoPayForm({ orderId, email }: { orderId: string; email
         <input name="city" required placeholder="City" className={field} />
         <input name="postal_code" required placeholder="Postcode" className={field} />
       </div>
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      <button disabled={busy} className="w-full rounded-full bg-orange-500 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Placing…" : "Place test order (no charge)"}</button>
+      {error && <p className="text-sm text-coral-700">{error}</p>}
+      <button disabled={busy} className="btn-brick w-full py-3 text-lg">{busy ? "Placing…" : "Place test order (no charge)"}</button>
     </form>
   );
 }

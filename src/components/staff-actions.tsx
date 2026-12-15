@@ -13,7 +13,7 @@ const BUTTONS: Record<string, { action: string; label: string; style?: string }[
 export default function StaffActions({ id, status, suppliers }: { id: string; status: string; suppliers: { id: string; label: string; ready: boolean }[] }) {
   const [state, action, pending] = useActionState(orderAction, null);
   const buttons = BUTTONS[status] ?? [];
-  const field = "w-full rounded-xl border border-stone-300 px-3 py-2 text-sm";
+  const field = "field text-sm";
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="id" value={id} />
@@ -28,15 +28,15 @@ export default function StaffActions({ id, status, suppliers }: { id: string; st
       <textarea name="note" placeholder="Note (staff only; also used as the reason for hold or cancel)" rows={2} className={field} />
       <div className="flex flex-wrap gap-2">
         {buttons.map((b) => (
-          <button key={b.action} name="action" value={b.action} disabled={pending} className={`rounded-full px-4 py-2 text-sm font-semibold ${b.style === "danger" ? "border border-red-300 text-red-700" : "bg-stone-900 text-white"}`}>{b.label}</button>
+          <button key={b.action} name="action" value={b.action} disabled={pending} className={`px-4 py-2 text-sm ${b.style === "danger" ? "btn-ghost border-coral-200 text-coral-700" : "btn-brick btn-blue"}`}>{b.label}</button>
         ))}
-        <button name="action" value="note" disabled={pending} className="rounded-full border border-stone-300 px-4 py-2 text-sm">Add note</button>
+        <button name="action" value="note" disabled={pending} className="btn-ghost px-4 py-2 text-sm">Add note</button>
         {!["pending_payment", "refunded"].includes(status) && (
-          <button name="action" value="refund" disabled={pending} className="rounded-full border border-stone-300 px-4 py-2 text-sm text-stone-600">Mark refunded</button>
+          <button name="action" value="refund" disabled={pending} className="btn-ghost px-4 py-2 text-sm text-ink-600">Mark refunded</button>
         )}
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-green-700">{state.ok}</p>}
+      {state?.error && <p className="text-sm text-coral-700">{state.error}</p>}
+      {state?.ok && <p className="text-sm text-mint-700">{state.ok}</p>}
     </form>
   );
 }

@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "stadium",
+    "prompt": "Create a soccer stadium",
+    "tier": "large",
+    "title": "Soccer Stadium",
+    "pieces": 407
+  },
+  {
+    "slug": "wizards-keep",
+    "prompt": "A magical house with spells and an army of magicians that guard it and there's the hero with his dragon that needs to defeat them",
+    "tier": "large",
+    "title": "The Wizards' Keep",
+    "pieces": 554
+  },
+  {
+    "slug": "farm",
+    "prompt": "A farm with a red barn, a tractor and cows",
+    "tier": "large",
+    "title": "Farm With A Red Barn, A Tractor And Cows",
+    "pieces": 434
+  },
+  {
+    "slug": "rocket-launch",
+    "prompt": "A space rocket launch with astronauts",
+    "tier": "large",
+    "title": "Space Rocket Launch With Astronauts",
+    "pieces": 302
+  },
+  {
+    "slug": "fire-station",
+    "prompt": "A fire station with a fire truck",
+    "tier": "medium",
+    "title": "Fire Station With A Fire Truck",
+    "pieces": 283
+  },
+  {
+    "slug": "treasure-cove",
+    "prompt": "A pirate ship anchored by a tropical island with palm trees, a treasure chest and a pirate crew",
+    "tier": "large",
+    "title": "Treasure Cove",
+    "pieces": 462
+  },
+  {
+    "slug": "city-street",
+    "prompt": "A city street with a red bus and a taxi",
+    "tier": "large",
+    "title": "City Street With A Red Bus And A Taxi",
+    "pieces": 460
+  },
+  {
+    "slug": "castle",
+    "prompt": "A knights' castle with towers, a gate, a king and knights defending it against a black knight",
+    "tier": "large",
+    "title": "Lionguard Castle",
+    "pieces": 475
+  }
+]

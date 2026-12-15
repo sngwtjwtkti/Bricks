@@ -1,10 +1,11 @@
 "use client";
-/** Product analytics (PostHog). Does nothing unless NEXT_PUBLIC_POSTHOG_KEY is set. */
+/** Product analytics (PostHog), on the project's key unless NEXT_PUBLIC_POSTHOG_KEY says otherwise ("off" switches it off). */
 import posthog from "posthog-js";
+import { POSTHOG_HOST, POSTHOG_KEY } from "@/lib/public-keys";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+const KEY = POSTHOG_KEY;
 let started = false;
 
 export function track(event: string, props: Record<string, unknown> = {}) {
@@ -16,7 +17,7 @@ export default function Analytics({ userId }: { userId: string | null }) {
   useEffect(() => {
     if (!KEY || started) return;
     posthog.init(KEY, {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+      api_host: POSTHOG_HOST,
       capture_pageview: false,
       person_profiles: "identified_only",
     });

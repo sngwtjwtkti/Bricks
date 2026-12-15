@@ -17,7 +17,7 @@ import { H, MeshBuilder, PLATE, RX, RY, RZ, T, chain, type M, type V3 } from "./
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 
-export const HATS = ["none", "wizard", "hood", "helmet", "crown", "hair", "long hair", "pirate", "space", "cap", "witch"] as const;
+export const HATS = ["none", "wizard", "hood", "helmet", "crown", "hair", "long hair", "pirate", "space", "cap", "witch", "hard hat", "fire helmet", "police hat", "chef hat"] as const;
 export const HOLDS = ["none", "wand", "staff", "sword", "sword and shield", "spear", "torch", "bow", "lantern", "book"] as const;
 export const POSES = ["stand", "cast", "attack", "wave"] as const;
 
@@ -44,6 +44,8 @@ export const EXTRA_KINDS = [
   "lamp", "torch stand", "crystal", "crystal cluster", "spell orb", "spell bolt", "flame", "campfire",
   "barrel", "chest", "flag", "fence", "cauldron", "rock",
   "wing", "cone", "eye", "fire breath", "path tile", "dragon",
+  "tile", "dot", "goal", "floodlight", "ball", "wheel", "windscreen", "seat", "steering wheel", "headlight",
+  "rotor", "traffic light", "bench", "antenna", "rock pile",
 ] as const;
 export type ExtraKind = (typeof EXTRA_KINDS)[number];
 
@@ -170,7 +172,7 @@ function drawFig(mb: MeshBuilder, f: Fig) {
   }
   // headgear
   const hat = f.hat ?? "none";
-  const hc = col(f.hatColor, hat === "helmet" ? "flat silver" : hat === "crown" ? "pearl gold" : hat === "space" ? "white" : hat === "wizard" || hat === "witch" ? "dark purple" : "reddish brown");
+  const hc = col(f.hatColor, hat === "helmet" ? "flat silver" : hat === "crown" ? "pearl gold" : hat === "space" || hat === "fire helmet" || hat === "chef hat" ? "white" : hat === "hard hat" ? "yellow" : hat === "police hat" ? "black" : hat === "wizard" || hat === "witch" ? "dark purple" : "reddish brown");
   switch (hat) {
     case "none":
       mb.cyl(skin, 1, 4.35, 0.5, 0.3, 0.17, 12);
@@ -214,6 +216,22 @@ function drawFig(mb: MeshBuilder, f: Fig) {
     case "cap":
       mb.ellipsoid(hc, [1, 4.22, 0.5], [0.6, 0.3, 0.6], 16, 6);
       mb.box(hc, 0.55, 4.2, 0.9, 1.45, 4.28, 1.45);
+      break;
+    case "hard hat":
+    case "fire helmet":
+      mb.ellipsoid(hc, [1, 4.15, 0.5], [0.66, 0.5, 0.66], 16, 7);
+      mb.cyl(hc, 1, 4.05, 0.5, hat === "fire helmet" ? 0.82 : 0.74, 0.08, 18);
+      if (hat === "fire helmet") mb.box(hc, 0.4, 3.4, -0.25, 1.6, 4.1, 0.0);
+      else mb.box(hc, 0.95, 4.3, 0.0, 1.05, 4.62, 1.0);
+      break;
+    case "police hat":
+      mb.cyl(hc, 1, 4.1, 0.5, 0.6, 0.35, 18);
+      mb.cyl(hc, 1, 4.45, 0.5, 0.7, 0.12, 18);
+      mb.box("black", 0.6, 4.08, 0.85, 1.4, 4.14, 1.3);
+      break;
+    case "chef hat":
+      mb.cyl(hc, 1, 4.1, 0.5, 0.58, 0.45, 18);
+      mb.ellipsoid(hc, [1, 4.85, 0.5], [0.72, 0.45, 0.72], 16, 7);
       break;
   }
   // held items
@@ -291,7 +309,7 @@ function figParts(f: Fig): ExtraPart[] {
   const out: ExtraPart[] = [
     P("3626c", "Minifigure Head", skin),
     P("973c01", "Minifigure Torso with Arms and Hands", col(f.torso, "blue")),
-    P("970c00", "Minifigure Legs", col(f.legs, "blue")),
+    P("970c00", "Minifigure Hips and Legs", col(f.legs, "blue")),
   ];
   const hat = f.hat ?? "none";
   const hc = (d: string) => col(f.hatColor, d);
@@ -303,9 +321,13 @@ function figParts(f: Fig): ExtraPart[] {
     crown: P("71015", "Minifigure Crown", hc("pearl gold")),
     hair: P("3901", "Minifigure Hair Short", hc("reddish brown")),
     "long hair": P("40251", "Minifigure Hair Long", hc("reddish brown")),
-    pirate: P("2528", "Minifigure Pirate Hat", hc("black")),
-    space: P("3842", "Minifigure Space Helmet", hc("white")),
+    pirate: P("2544", "Minifigure Pirate Tricorne Hat", hc("black")),
+    space: P("3842b", "Minifigure Classic Space Helmet", hc("white")),
     cap: P("4485", "Minifigure Cap", hc("red")),
+    "hard hat": P("3833", "Minifigure Construction Helmet", hc("yellow")),
+    "fire helmet": P("3834", "Minifigure Fire Helmet", hc("white")),
+    "police hat": P("3624", "Minifigure Police Hat", hc("black")),
+    "chef hat": P("3898", "Minifigure Cook's Hat", hc("white")),
   };
   if (HAT[hat]) out.push(HAT[hat]!);
   if (f.cape && isColor(f.cape)) out.push(P("4524", "Minifigure Cape", f.cape));
@@ -317,7 +339,7 @@ function figParts(f: Fig): ExtraPart[] {
       if (f.magic && isColor(f.magic)) out.push(P("4073", "Plate Round 1 x 1", f.magic));
       break;
     case "staff":
-      out.push(P("30374", "Bar 4L", hcol("reddish brown")), P("30153", "Rock 1 x 1 Jewel", col(f.magic, "trans light blue")));
+      out.push(P("30374", "Bar 4L (Lightsaber Blade)", hcol("reddish brown")), P("30153", "Rock 1 x 1 Gem Facetted", col(f.magic, "trans light blue")));
       break;
     case "sword":
       out.push(P("3847", "Minifigure Sword", hcol("flat silver")));
@@ -335,7 +357,7 @@ function figParts(f: Fig): ExtraPart[] {
       out.push(P("37776", "Minifigure Lantern", hcol("black")));
       break;
     case "book":
-      out.push(P("33009", "Minifigure Book", hcol("dark red")));
+      out.push(P("33009", "Minifigure Book (Closed)", hcol("dark red")));
       break;
     case "bow":
       out.push(P("4499", "Minifigure Bow", hcol("reddish brown")));
@@ -376,6 +398,26 @@ const roundPlate = (mb: MeshBuilder, c: string, cx: number, y: number, cz: numbe
   mb.stud(c, cx, y + PLATE, cz);
 };
 
+
+// ---------------- helpers for the newer parts ----------------
+
+const TILE_LENS = [1, 2, 3, 4, 6, 8] as const;
+function tileLen(n?: number) {
+  const v = Math.max(1, Math.round(n ?? 2));
+  let best = 1;
+  for (const l of TILE_LENS) if (l <= v) best = l;
+  return best;
+}
+const TILE_PART: Record<number, (c: string) => ExtraPart> = {
+  1: (c) => P("3070b", "Tile 1 x 1", c),
+  2: (c) => P("3069b", "Tile 1 x 2", c),
+  3: (c) => P("63864", "Tile 1 x 3", c),
+  4: (c) => P("2431", "Tile 1 x 4", c),
+  6: (c) => P("6636", "Tile 1 x 6", c),
+  8: (c) => P("4162", "Tile 1 x 8", c),
+};
+const floodH = (e: Extra) => Math.max(3, Math.min(10, e.n ?? 6));
+
 // ---------------- definitions ----------------
 
 const DEFS: Record<ExtraKind, Def> = {
@@ -410,7 +452,7 @@ const DEFS: Record<ExtraKind, Def> = {
     studTop: true,
     fp: () => [4, 1],
     plates: () => 18,
-    parts: (e) => [P("60596", "Door Frame 1 x 4 x 6", col(e.c, "white")), P("60616", "Door 1 x 4 x 6 with Stud Handle", col(e.c2, "reddish brown"))],
+    parts: (e) => [P("60596", "Door Frame 1 x 4 x 6", col(e.c, "white")), P("60616", "Door 1 x 4 x 6 Smooth with Handle", col(e.c2, "reddish brown"))],
     draw: (mb, e) => {
       const fc = col(e.c, "white"), dc = col(e.c2, "reddish brown");
       const h = 6 * H;
@@ -479,21 +521,22 @@ const DEFS: Record<ExtraKind, Def> = {
     },
   },
   flowers: {
-    label: "flowers",
+    label: "flower",
     fp: () => [1, 1],
-    plates: () => 4,
-    parts: (e) => [P("3741", "Plant Flower Stem", "green"), P("3742", "Plant Flower Small", col(e.c, "red"), 3)],
+    plates: () => 2,
+    parts: (e) => [P("32607", "Plate 1 x 1 Round with 3 Leaves", "bright green"), P("24866", "Plate 1 x 1 with 5 Petals", col(e.c, "red"))],
     draw: (mb, e) => {
       const c = col(e.c, "red");
-      mb.cyl("green", 0.5, 0, 0.5, 0.2, 0.4, 8);
-      for (const [dx, dz, h] of [[0, 0, 1.4], [0.3, 0.15, 1.0], [-0.25, 0.25, 1.1]]) {
-        limb(mb, "green", [0.5, 0.35, 0.5], [0.5 + dx, h, 0.5 + dz], 0.05, 0.04, 5);
-        for (let p = 0; p < 5; p++) {
-          const a = (p / 5) * Math.PI * 2;
-          mb.ellipsoid(c, [0.5 + dx + Math.cos(a) * 0.16, h + 0.05, 0.5 + dz + Math.sin(a) * 0.16], [0.13, 0.06, 0.13], 6, 3);
-        }
-        mb.ellipsoid("yellow", [0.5 + dx, h + 0.09, 0.5 + dz], [0.08, 0.05, 0.08], 6, 3);
+      mb.cyl("bright green", 0.5, 0, 0.5, 0.42, PLATE, 10);
+      for (let l = 0; l < 3; l++) {
+        const a = (l / 3) * Math.PI * 2;
+        mb.ellipsoid("bright green", [0.5 + Math.cos(a) * 0.45, PLATE * 0.6, 0.5 + Math.sin(a) * 0.45], [0.3, 0.06, 0.18], 6, 3);
       }
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        mb.cyl(c, 0.5 + Math.cos(a) * 0.27, PLATE, 0.5 + Math.sin(a) * 0.27, 0.22, PLATE, 8);
+      }
+      mb.cyl("yellow", 0.5, PLATE * 2, 0.5, 0.15, 0.12, 8);
     },
   },
   mushroom: {
@@ -536,7 +579,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "crystal",
     fp: () => [1, 1],
     plates: () => 5,
-    parts: (e) => [P("4073", "Plate Round 1 x 1", "trans clear"), P("30153", "Rock 1 x 1 Jewel", col(e.c, "trans purple"))],
+    parts: (e) => [P("4073", "Plate Round 1 x 1", "trans clear"), P("30153", "Rock 1 x 1 Gem Facetted", col(e.c, "trans purple"))],
     draw: (mb, e) => {
       roundPlate(mb, "trans clear", 0.5, 0, 0.5);
       crystalShape(mb, 0.5, PLATE, 0.5, col(e.c, "trans purple"), 1.3);
@@ -546,7 +589,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "crystals",
     fp: () => [2, 2],
     plates: () => 6,
-    parts: (e) => [P("3022", "Plate 2 x 2", "dark gray"), P("30153", "Rock 1 x 1 Jewel", col(e.c, "trans purple"), 2), P("30153", "Rock 1 x 1 Jewel", col(e.c2, "trans light blue"))],
+    parts: (e) => [P("3022", "Plate 2 x 2", "dark gray"), P("30153", "Rock 1 x 1 Gem Facetted", col(e.c, "trans purple"), 2), P("30153", "Rock 1 x 1 Gem Facetted", col(e.c2, "trans light blue"))],
     draw: (mb, e) => {
       mb.block("dark gray", 0, 0, 0, 2, 2, 1, false);
       crystalShape(mb, 0.6, PLATE, 0.6, col(e.c, "trans purple"), 1.6, 0.15);
@@ -558,7 +601,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "floating spell",
     fp: () => [1, 1],
     plates: () => 15,
-    parts: (e) => [P("4073", "Plate Round 1 x 1", "trans clear"), P("30374", "Bar 4L", "trans clear"), P("30153", "Rock 1 x 1 Jewel", col(e.c, "trans light blue")), P("4073", "Plate Round 1 x 1", col(e.c2 ?? e.c, "trans light blue"), 2)],
+    parts: (e) => [P("85861", "Plate Round 1 x 1 with Open Stud", "trans clear"), P("30374", "Bar 4L (Lightsaber Blade)", "trans clear"), P("30153", "Rock 1 x 1 Gem Facetted", col(e.c, "trans light blue")), P("4073", "Plate Round 1 x 1", col(e.c2 ?? e.c, "trans light blue"), 2)],
     draw: (mb, e) => {
       const c = col(e.c, "trans light blue");
       roundPlate(mb, "trans clear", 0.5, 0, 0.5);
@@ -577,7 +620,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "spell",
     fp: () => [1, 1],
     plates: () => 12,
-    parts: (e) => [P("4073", "Plate Round 1 x 1", "trans clear"), P("30374", "Bar 4L", "trans clear"), P("59233", "Lightning Bolt", col(e.c, "trans light blue"), 2)],
+    parts: (e) => [P("85861", "Plate Round 1 x 1 with Open Stud", "trans clear"), P("30374", "Bar 4L (Lightsaber Blade)", "trans clear"), P("59233", "Lightning Bolt", col(e.c, "trans light blue"), 2)],
     draw: (mb, e) => {
       const c = col(e.c, "trans light blue");
       roundPlate(mb, "trans clear", 0.5, 0, 0.5);
@@ -601,7 +644,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "campfire",
     fp: () => [2, 2],
     plates: () => 5,
-    parts: () => [P("4032", "Plate Round 2 x 2", "dark gray"), P("30374", "Bar 4L", "reddish brown", 2), P("64647", "Flame", "trans orange", 3)],
+    parts: () => [P("4032", "Plate Round 2 x 2", "dark gray"), P("30374", "Bar 4L (Lightsaber Blade)", "reddish brown", 2), P("64647", "Flame", "trans orange", 3)],
     draw: (mb) => {
       mb.cyl("dark gray", 1, 0, 1, 0.98, PLATE, 16);
       limb(mb, "reddish brown", [0.2, PLATE + 0.15, 0.6], [1.8, PLATE + 0.15, 1.4], 0.13, 0.13, 8);
@@ -627,7 +670,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "treasure chest",
     fp: () => [2, 2],
     plates: () => 6,
-    parts: (e) => [P("4738a", "Container Treasure Chest Bottom", col(e.c, "reddish brown")), P("4739a", "Container Treasure Chest Lid", col(e.c, "reddish brown")), P("30153", "Rock 1 x 1 Jewel", "trans red"), P("98138", "Tile Round 1 x 1", "pearl gold", 3)],
+    parts: (e) => [P("4738a", "Container Treasure Chest Bottom", col(e.c, "reddish brown")), P("4739a", "Container Treasure Chest Lid", col(e.c, "reddish brown")), P("30153", "Rock 1 x 1 Gem Facetted", "trans red"), P("98138", "Tile Round 1 x 1", "pearl gold", 3)],
     draw: (mb, e) => {
       const c = col(e.c, "reddish brown");
       mb.box(c, 0.1, 0, 0.25, 1.9, 1.1, 1.75);
@@ -645,7 +688,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "flag",
     fp: () => [1, 1],
     plates: () => 15,
-    parts: (e) => [P("4073", "Plate Round 1 x 1", "dark gray"), P("30374", "Bar 4L", "dark gray"), P("2335", "Flag 2 x 2 Square", col(e.c, "red"))],
+    parts: (e) => [P("85861", "Plate Round 1 x 1 with Open Stud", "dark gray"), P("30374", "Bar 4L (Lightsaber Blade)", "dark gray"), P("2335", "Flag 2 x 2 Square", col(e.c, "red"))],
     draw: (mb, e) => {
       const c = col(e.c, "red");
       roundPlate(mb, "dark gray", 0.5, 0, 0.5);
@@ -689,7 +732,7 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "rock",
     fp: () => [2, 2],
     plates: () => 5,
-    parts: (e) => [P("30293", "Rock Panel 4 x 4 x 2", col(e.c, "dark gray"))],
+    parts: (e) => [P("3003", "Brick 2 x 2", col(e.c, "dark gray")), P("3039", "Slope 45 2 x 2", col(e.c, "dark gray"))],
     draw: (mb, e) => {
       const c = col(e.c, "dark gray");
       mb.ellipsoid(c, [1, 0.7, 1], [1.0, 0.9, 0.95], 7, 4);
@@ -759,12 +802,212 @@ const DEFS: Record<ExtraKind, Def> = {
     label: "fire breath",
     fp: () => [1, 1],
     plates: () => 3,
-    parts: () => [P("87087", "Brick 1 x 1 with Stud on Side", "dark gray"), P("64647", "Flame", "trans orange", 2), P("64647", "Flame", "trans yellow"), P("30153", "Rock 1 x 1 Jewel", "trans orange")],
+    parts: () => [P("87087", "Brick 1 x 1 with Stud on Side", "dark gray"), P("64647", "Flame", "trans orange", 2), P("64647", "Flame", "trans yellow"), P("30153", "Rock 1 x 1 Gem Facetted", "trans orange")],
     draw: (mb) => {
       glowing(mb, () => {
         const pts: [V3, number, string][] = [[[0.5, 0.55, 0.2], 0.3, "trans yellow"], [[0.5, 0.65, 0.9], 0.48, "trans orange"], [[0.45, 0.85, 1.8], 0.66, "trans orange"], [[0.55, 1.1, 2.7], 0.58, "trans red"], [[0.5, 1.3, 3.4], 0.4, "trans orange"]];
         for (const [c, r, colr] of pts) mb.ellipsoid(colr, c, [r, r * 0.85, r * 1.1], 10, 6);
       });
+    },
+  },
+
+  // ---- flat tiles (pitch lines, roads, floors): n studs long, 1 wide ----
+  tile: {
+    label: "tile",
+    fp: (e) => [tileLen(e.n), 1],
+    plates: () => 1,
+    studTop: false,
+    parts: (e) => [TILE_PART[tileLen(e.n)](col(e.c, "white"))],
+    draw: (mb, e) => mb.box(col(e.c, "white"), 0.02, 0, 0.02, tileLen(e.n) - 0.02, PLATE, 0.98),
+  },
+  dot: {
+    label: "round tile",
+    fp: () => [1, 1],
+    plates: () => 1,
+    parts: (e) => [P("98138", "Tile Round 1 x 1", col(e.c, "white"))],
+    draw: (mb, e) => mb.cyl(col(e.c, "white"), 0.5, 0, 0.5, 0.48, PLATE, 14),
+  },
+  // ---- football goal: two posts of round bricks, a 1x6 crossbar plate and a fence for the net ----
+  goal: {
+    label: "goal",
+    fp: () => [6, 2],
+    plates: () => 10,
+    parts: (e) => [P("3062b", "Brick Round 1 x 1", col(e.c, "white"), 6), P("3666", "Plate 1 x 6", col(e.c, "white")), P("3633", "Fence Lattice 1 x 4 x 1", col(e.c2, "white"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "white"), n = col(e.c2, "white");
+      for (const u of [0.5, 5.5]) for (let i = 0; i < 3; i++) mb.cyl(c, u, i * H, 1.5, 0.46, H, 12);
+      mb.block(c, 0, 3 * H, 1, 6, 1, 1);
+      // net: the fence at the back plus strings to the crossbar
+      mb.box(n, 1, 0, 0.35, 5, 0.12, 0.65);
+      for (let i = 0; i <= 8; i++) mb.box(n, 1 + i * 0.5 - 0.04, 0, 0.45, 1 + i * 0.5 + 0.04, H, 0.55);
+      mb.box(n, 1, H - 0.15, 0.4, 5, H, 0.6);
+      for (let i = 0; i <= 6; i++) {
+        const u = i;
+        limb(mb, n, [Math.min(5.5, Math.max(0.5, u)), H, 0.5], [Math.min(5.5, Math.max(0.5, u)), 3 * H, 1.5], 0.03, 0.03, 4);
+      }
+      for (const yy of [1.6, 2.4, 3.2]) limb(mb, n, [0.5, yy, 0.5 + (yy - H) / (2 * H)], [5.5, yy, 0.5 + (yy - H) / (2 * H)], 0.03, 0.03, 4);
+    },
+  },
+  // ---- floodlight mast: 2x2 round bricks, a 2x4 plate and four headlight bricks with clear lenses ----
+  floodlight: {
+    label: "floodlight",
+    fp: () => [4, 2],
+    plates: (e) => 3 * floodH(e) + 4,
+    parts: (e) => [P("3941", "Brick Round 2 x 2", col(e.c, "light gray"), floodH(e)), P("3020", "Plate 2 x 4", col(e.c, "light gray")), P("4070", "Brick 1 x 1 with Headlight", col(e.c, "light gray"), 4), P("98138", "Tile Round 1 x 1", "trans clear", 4)],
+    draw: (mb, e) => {
+      const c = col(e.c, "light gray"), h = floodH(e);
+      for (let i = 0; i < h; i++) mb.cyl(c, 2, i * H, 1, 0.95, H, 16);
+      mb.block(c, 0, h * H, 0, 4, 2, 1, false);
+      for (let i = 0; i < 4; i++) {
+        mb.block(c, i, h * H + PLATE, 1, 1, 1, 3);
+        glowing(mb, () => mb.with(chain(T(i + 0.5, h * H + PLATE + 0.6, 2), RX(Math.PI / 2)), () => mb.cyl("trans clear", 0, 0, 0, 0.42, 0.12, 12)));
+      }
+      mb.box(c, 0.02, h * H + PLATE, 0.02, 3.98, h * H + PLATE + H, 0.98);
+    },
+  },
+  ball: {
+    label: "ball",
+    fp: () => [1, 1],
+    plates: () => 3,
+    parts: (e) => [P("3062b", "Brick Round 1 x 1", col(e.c, "white"))],
+    draw: (mb, e) => {
+      mb.ellipsoid(col(e.c, "white"), [0.5, 0.5, 0.5], [0.46, 0.46, 0.46], 12, 8);
+      for (const [a, b] of [[0, 0.5], [2.1, 0.7], [4.2, 0.4], [1.2, 1.1]]) mb.ellipsoid("black", [0.5 + Math.cos(a) * 0.38 * Math.cos(b), 0.5 + Math.sin(b) * 0.38, 0.5 + Math.sin(a) * 0.38 * Math.cos(b)], [0.12, 0.12, 0.12], 6, 4);
+    },
+  },
+  // ---- vehicle parts. A wheel set fills the bottom brick under the chassis (plate with pins up top). ----
+  wheel: {
+    label: "wheels",
+    insert: true,
+    studTop: true,
+    fp: () => [2, 2],
+    plates: () => 3,
+    parts: (e) => [P("4600", "Plate 2 x 2 with 2 Wheel Pins", col(e.c2, "black")), P("4624", "Wheel Rim 6.4 x 8", col(e.c, "light gray"), 2), P("3641", "Tyre 6/50 x 8 Offset Tread", "black", 2)],
+    draw: (mb, e) => {
+      const rim = col(e.c, "light gray"), pl = col(e.c2, "black");
+      mb.block(pl, 0, 2 * PLATE, 0, 2, 2, 1);
+      // Rim 6.4 x 8 with tyre 6/50 x 8: each wheel is 8 mm wide (one stud) beside the 2-wide holder plate
+      for (const [x0, x1] of [[-0.98, -0.02], [2.02, 2.98]]) {
+        mb.with(chain(T(x0, 0.82, 1), RZ(-Math.PI / 2)), () => {
+          mb.cyl("black", 0, 0, 0, 0.8, x1 - x0, 18);
+          mb.cyl(rim, 0, x0 < 0 ? -0.02 : 0, 0, 0.45, x1 - x0 + 0.04, 12);
+        });
+      }
+    },
+  },
+  windscreen: {
+    label: "windscreen",
+    insert: true,
+    studTop: true,
+    fp: () => [4, 2],
+    plates: () => 6,
+    parts: (e) => [P("3823", "Windscreen 2 x 4 x 2", col(e.c, "trans clear"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "trans clear");
+      mb.box(c, 0, 0, 1.4, 4, 0.3, 2);
+      mb.quad(c, [0, 0.3, 1.95], [4, 0.3, 1.95], [4, 2 * H, 0.6], [0, 2 * H, 0.6]);
+      mb.quad(c, [4, 0.3, 1.8], [0, 0.3, 1.8], [0, 2 * H, 0.45], [4, 2 * H, 0.45]);
+      mb.box(c, 0, 2 * H - 0.25, 0, 4, 2 * H, 1);
+      mb.box(c, 0, 0, 0, 0.12, 2 * H, 2);
+      mb.box(c, 3.88, 0, 0, 4, 2 * H, 2);
+      mb.studs(c, 0, 2 * H, 0, 4, 1);
+    },
+  },
+  seat: {
+    label: "seat",
+    fp: () => [2, 2],
+    plates: () => 4,
+    parts: (e) => [P("4079", "Minifigure Seat 2 x 2", col(e.c, "black"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "black");
+      mb.box(c, 0.05, 0, 0.05, 1.95, PLATE * 1.2, 1.95);
+      mb.box(c, 0.05, 0, 0.05, 1.95, PLATE * 4, 0.4);
+    },
+  },
+  "steering wheel": {
+    label: "steering wheel",
+    fp: () => [2, 1],
+    plates: () => 4,
+    parts: () => [P("3829c01", "Steering Stand and Wheel", "black")],
+    draw: (mb) => {
+      mb.box("black", 0.1, 0, 0.1, 1.9, PLATE, 0.9);
+      limb(mb, "black", [1, PLATE, 0.4], [1, 1.2, 0.75], 0.1, 0.1, 6);
+      mb.with(chain(T(1, 1.3, 0.75), RX(-0.9)), () => mb.cyl("black", 0, -0.05, 0, 0.42, 0.1, 14));
+    },
+  },
+  // a 1x1 brick with a headlight hole and a round lens: sits in the body like a brick
+  headlight: {
+    label: "light",
+    insert: true,
+    studTop: true,
+    fp: () => [1, 1],
+    plates: () => 3,
+    parts: (e) => [P("4070", "Brick 1 x 1 with Headlight", col(e.c, "white")), P("98138", "Tile Round 1 x 1", col(e.c2, "trans clear"))],
+    draw: (mb, e) => {
+      mb.block(col(e.c, "white"), 0, 0, 0, 1, 1, 3);
+      glowing(mb, () => mb.with(chain(T(0.5, 0.6, 1), RX(Math.PI / 2)), () => mb.cyl(col(e.c2, "trans clear"), 0, 0, 0, 0.42, 0.12, 12)));
+    },
+  },
+  // helicopter rotor: a round brick hub and two crossed 1x8 plates
+  rotor: {
+    label: "rotor",
+    fp: () => [1, 1],
+    plates: () => 5,
+    parts: (e) => [P("3062b", "Brick Round 1 x 1", col(e.c2, "dark gray")), P("3460", "Plate 1 x 8", col(e.c, "dark gray"), 2)],
+    draw: (mb, e) => {
+      const c = col(e.c, "dark gray");
+      mb.cyl(col(e.c2, "dark gray"), 0.5, 0, 0.5, 0.46, H, 12);
+      mb.block(c, -3, H, 0, 8, 1, 1);
+      mb.block(c, 0, H + PLATE, -3, 1, 8, 1);
+    },
+  },
+  "traffic light": {
+    label: "traffic light",
+    fp: () => [1, 1],
+    plates: () => 16,
+    parts: (e) => [P("3062b", "Brick Round 1 x 1", col(e.c, "black"), 2), P("3062b", "Brick Round 1 x 1", "trans green"), P("3062b", "Brick Round 1 x 1", "trans yellow"), P("3062b", "Brick Round 1 x 1", "trans red"), P("4589", "Cone 1 x 1", col(e.c, "black"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "black");
+      for (let i = 0; i < 2; i++) mb.cyl(c, 0.5, i * H, 0.5, 0.3, H, 10);
+      ["trans green", "trans yellow", "trans red"].forEach((tc, i) => glowing(mb, () => mb.cyl(tc, 0.5, (2 + i) * H, 0.5, 0.46, H, 12)));
+      mb.frustum(c, 0.5, 5 * H, 0.5, 0.48, 0.2, H * 0.9, 12);
+    },
+  },
+  bench: {
+    label: "bench",
+    fp: () => [4, 1],
+    plates: () => 5,
+    parts: (e) => [P("3005", "Brick 1 x 1", col(e.c2, "dark gray"), 2), P("3710", "Plate 1 x 4", col(e.c, "reddish brown")), P("2431", "Tile 1 x 4", col(e.c, "reddish brown"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "reddish brown"), l = col(e.c2, "dark gray");
+      mb.block(l, 0, 0, 0, 1, 1, 3);
+      mb.block(l, 3, 0, 0, 1, 1, 3);
+      mb.box(c, 0, H, 0, 4, H + 2 * PLATE, 1);
+    },
+  },
+  antenna: {
+    label: "antenna",
+    fp: () => [1, 1],
+    plates: () => 12,
+    parts: (e) => [P("3957a", "Antenna 4H with Rounded Top", col(e.c, "black"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "black");
+      mb.cyl(c, 0.5, 0, 0.5, 0.4, PLATE, 10);
+      mb.cyl(c, 0.5, PLATE, 0.5, 0.08, 4 * H - PLATE, 6);
+      mb.ellipsoid(c, [0.5, 4 * H, 0.5], [0.14, 0.14, 0.14], 6, 4);
+    },
+  },
+  "rock pile": {
+    label: "rocks",
+    fp: () => [2, 2],
+    plates: () => 6,
+    parts: (e) => [P("3003", "Brick 2 x 2", col(e.c, "dark gray")), P("3039", "Slope 45 2 x 2", col(e.c, "dark gray"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "dark gray");
+      mb.block(c, 0, 0, 0, 2, 2, 3);
+      mb.prism(c, [[0, 0], [2, 0], [2, 1], [0, 1]], H, 0.2);
+      mb.quad(c, [0, H, 2], [2, H, 2], [2, 2 * H, 1], [0, 2 * H, 1]);
+      mb.box(c, 0, H, 0, 2, 2 * H, 1);
     },
   },
 };

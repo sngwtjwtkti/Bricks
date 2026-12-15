@@ -8,6 +8,7 @@ import { COLOR_NAMES } from "./catalog";
 import { Design, type Dir } from "./design";
 import { footprint } from "./extras";
 import { applySceneOp, SCENE_OP_SCHEMAS, type SceneOp } from "./scene";
+import { applyMoreOp, MORE_OP_SCHEMAS, MORE_OPS, type MoreOp } from "./scene-more";
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 const int = z.number().int();
@@ -28,7 +29,7 @@ const SHAPE_OPS = [
 ] as const;
 
 /** Shape ops (voxels and slopes) plus scene builders (houses, towers, dragons, minifigures, props). */
-export const OpSchema = z.discriminatedUnion("op", [...SHAPE_OPS, ...SCENE_OP_SCHEMAS]);
+export const OpSchema = z.discriminatedUnion("op", [...SHAPE_OPS, ...SCENE_OP_SCHEMAS, ...MORE_OP_SCHEMAS]);
 
 export const BlueprintSchema = z.object({
   title: z.string().min(1).max(80),
@@ -54,8 +55,11 @@ const LAYER = 1.2; // a brick layer is 1.2 studs tall
 /** Run the blueprint ops on a fresh Design. Cells outside the tier's volume are clipped. */
 export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
   const lim = TIERS[tier];
-  const maxX = bp.baseplate ? Math.min(lim.maxX, bp.baseplate.size) : lim.maxX;
-  const maxY = bp.baseplate ? Math.min(lim.maxY, bp.baseplate.size) : lim.maxY;
+  // A scene on a baseplate may use the whole plate (a medium kit can ship on a 32-stud plate);
+  // the piece budget still keeps it to the tier. Small kits stay on a 16-stud plate.
+  const plate = bp.baseplate ? (tier === "small" ? Math.min(16, bp.baseplate.size) : bp.baseplate.size) : 0;
+  const maxX = plate || lim.maxX;
+  const maxY = plate || lim.maxY;
   const inside = (x: number, y: number, zz: number) => x >= 0 && y >= 0 && zz >= 0 && x < maxX && y < maxY && zz < lim.maxZ;
   const d = new Design();
   const set = (x: number, y: number, zz: number, c: string) => {
@@ -124,7 +128,8 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
         d.smooth(op.colors.length ? op.colors : null, op.curved, Math.max(0, op.minZ));
         break;
       default:
-        applySceneOp(d, op as SceneOp, counter);
+        if ((MORE_OPS as readonly string[]).includes(op.op)) applyMoreOp(d, op as MoreOp, counter);
+        else applySceneOp(d, op as SceneOp, counter);
     }
   }
   // Scene builders write cells directly: clip everything to the build volume.

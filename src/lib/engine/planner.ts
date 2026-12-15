@@ -16,6 +16,8 @@ import { MAGIC_HOUSE, MAGIC_HOUSE_PROMPT } from "./showcase";
 import { BlueprintSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
 import { buildModel, type Model } from "./build";
 import { templateBlueprint } from "./templates";
+import { composeBlueprint } from "./composer";
+import { ANIMALS, AIRCRAFT, VEHICLE_KINDS } from "./scene-more";
 import { mockEdit } from "./edit";
 
 export type Quality = "standard" | "premium";
@@ -77,6 +79,13 @@ SCENE OPERATIONS (use these for anything with buildings, characters, creatures o
   fig = {torso,legs,trim?,skin?,hat? (${HATS.join(", ")}),hatColor?,cape?,beard?,hold? (${HOLDS.join(", ")}),holdColor?,magic? glowing colour for wand or staff,pose? (${POSES.join(", ")})}.
 - prop {t,x,y,facing?,color?,color2?}: a placed detail. t is one of: ${PROPS.join(", ")}. Spell effects (spell bolt, spell orb, crystal, flame, campfire, torch stand, lamp, cauldron) glow; use trans colours for them.
 - path {x0,y0,x1,y1,color}: smooth 2x2 tiles for a road or path.
+- stadium {size 16|32,sport? football|basketball,teamA,teamB,stand?,roof?,players 0-11?,covered?}: a whole sports ground filling the baseplate: stepped stands in team colours with stairs, end stands, a roof on pillars, pitch markings in white tiles, goals, corner flags, floodlights, both teams in formation, keepers, referee and ball. Use it alone on a green baseplate of the same size.
+- vehicle {kind (${VEHICLE_KINDS.join(", ")}),x,y,facing,body?,trim?,rims?,driver? fig}: a 6-wide minifigure-scale road vehicle with real wheel sets, open wheel arches, head and tail lights, windscreen, seats and steering wheel. Length: cars, vans and ambulances 12, trucks 16, buses 18, tractor 10. (x,y) is its corner.
+- aircraft {kind (${AIRCRAFT.join(", ")}),x,y,facing,body?,trim?}: plane or jet 16 x 16, airliner 22 x 22, helicopter 14 x 4 with rotor.
+- rocket {cx,cy,height 8-22,body?,trim?,pad?}: a round rocket with fins, nose cone, flames and a launch pad.
+- animal {species (${ANIMALS.join(", ")}),x,y,facing,color?,color2?,scale 1|2?}: a brick-built animal with legs, head, ears, eyes, tail and coat pattern. Scale 1 is about 14 x 6 studs, scale 2 about twice that.
+- road {x0,y0,x1,y1,lines?}: dashed road markings in flat tiles on a dark gray baseplate.
+- voxels {x,y,z,layers,key}: any custom shape, drawn layer by layer from the bottom: each layer is a list of rows (rows go along y), each character one stud along x, "." empty; key maps characters to colours. Use it for logos made of bricks, custom furniture, statues and anything no other operation covers.
 - g (optional on every scene operation) groups parts into one sub-assembly in the instructions, like "house", "army", "dragon".
 
 SHAPE OPERATIONS (for vehicles, animals, objects, and custom parts of a scene)
@@ -86,7 +95,11 @@ SHAPE OPERATIONS (for vehicles, animals, objects, and custom parts of a scene)
 - curve: like slope but curved, length 2 or 4 deep.
 - ridge: a roof ridge 2 deep along axis, "width" long.
 - smooth: turn the exposed top edges of the listed colours into slopes from layer minZ up (animals, rounded shapes). Put it after the shapes it smooths.
-- baseplate: 16 or 32 studs square, or null. Use one for every scene; not for a single vehicle, animal or object.
+- baseplate: 16 or 32 studs square, or null. Use one for every scene; not for a single vehicle, animal or object. A medium kit may use a 32 baseplate (the piece budget still holds).
+
+REAL PARTS ONLY
+- Every part the builder places is a real part from the LDraw parts library, in a colour it is made in. Basic bricks and slopes come in all the colours above; long bricks (2x6, 2x8, 1x6, 1x8) and big slopes only in common colours; trans colours only as 1x1, 1x2 and 1x4 bricks and small slopes; pearl gold and flat silver only as 1x1 and 1x2. The builder swaps anything else to the nearest real colour, so prefer common colours for big areas.
+- Bricks hold by studs only: a cell needs a cell under it or over it (overlapping by at least one stud) all the way down to the ground or the baseplate.
 
 COLOURS (only these names): ${COLOR_NAMES.join(", ")}.
 
@@ -174,6 +187,8 @@ function problems(m: Model, tier: Tier): string[] {
   if (m.pieceCount === 0) out.push("The build came out empty: shapes may be outside the grid.");
   if (m.report.trimmed > 0) out.push(`${m.report.trimmed} parts were not connected to the main build and were removed.`);
   if (m.report.onSlopes > 0) out.push(`${m.report.onSlopes} cells sit on top of sloped parts, which has no studs.`);
+  if ((m.report.weakJoints ?? 0) > 0) out.push(`${m.report.weakJoints} parts hang on a single stud and would break off.`);
+  if ((m.report.recolored ?? 0) > 0) out.push(`${m.report.recolored} cells used a colour that part is not made in and were recoloured.`);
   if (m.overBudget) out.push(`The build uses ${m.pieceCount} pieces; the limit for this size is ${TIERS[tier].maxPieces}.`);
   return out;
 }
@@ -236,7 +251,11 @@ export async function planDesign(prompt: string, tier: Tier, quality: Quality = 
     const remote = await runRemote({ prompt, tier, quality }, tier, notes);
     if (remote) return remote;
     if (aiEnabled()) {
-      const r = await runClaude(tier, quality, `Design this as a ${TIERS[tier].label.toLowerCase()} kit: ${prompt}`, notes);
+      // the rule-based draft (when it knows the subject) gives Claude a sound starting point
+      const draft = composeBlueprint(prompt, tier);
+      const ask = `Design this as a ${TIERS[tier].label.toLowerCase()} kit: ${prompt}`;
+      const first = draft ? `${ask}\n\nA rule-based draft for the same description, which you may improve or replace:\n${JSON.stringify(draft)}` : ask;
+      const r = await runClaude(tier, quality, first, notes);
       if (r) return r;
     }
   } catch (err) {

@@ -1,0 +1,1859 @@
+{
+  "checked": "2026-12-15",
+  "source": "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/complete/ldraw (LDraw library mirror; LDConfig.ldr for colours)",
+  "notChecked": "Whether every part is produced in every colour listed (needs BrickLink or Rebrickable data, which could not be reached). The engine limits colours per part with the hand-made rules in catalog.ts (brickAvailable, slopeAvailable).",
+  "summary": {
+    "parts": 121,
+    "partsOk": 121,
+    "colors": 41,
+    "colorsOk": 41
+  },
+  "problems": [],
+  "parts": [
+    {
+      "part": "11477",
+      "ldraw": "11477.dat",
+      "engineName": "Slope Curved 2 x 1",
+      "ldrawTitle": "Slope Brick Curved  2 x  1",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "14417",
+      "ldraw": "14417.dat",
+      "engineName": "Plate 1 x 2 with Ball Joint",
+      "ldrawTitle": "Plate  1 x  2 with Ball Joint-8 on Side",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "14704",
+      "ldraw": "14704.dat",
+      "engineName": "Plate 1 x 2 with Ball Socket",
+      "ldrawTitle": "Plate  1 x  2 with Socket Joint-8 with Friction Centre",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "15068",
+      "ldraw": "15068.dat",
+      "engineName": "Slope Curved 2 x 2",
+      "ldrawTitle": "Slope Brick Curved  2 x  2 x  0.667",
+      "colors": [
+        "dark orange",
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2335",
+      "ldraw": "2335.dat",
+      "engineName": "Flag 2 x 2 Square",
+      "ldrawTitle": "Flag  2 x  2",
+      "colors": [
+        "black",
+        "dark blue",
+        "red",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2417",
+      "ldraw": "2417.dat",
+      "engineName": "Plant Leaves 6 x 5",
+      "ldrawTitle": "Plant Leaves  6 x  5",
+      "colors": [
+        "bright green",
+        "green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2429",
+      "ldraw": "2429.dat",
+      "engineName": "Hinge Plate 1 x 4 Swivel Base",
+      "ldrawTitle": "Hinge Plate  1 x  4 Base",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2431",
+      "ldraw": "2431.dat",
+      "engineName": "Tile 1 x 4",
+      "ldrawTitle": "Tile  1 x  4 with Groove",
+      "colors": [
+        "reddish brown",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2456",
+      "ldraw": "2456.dat",
+      "engineName": "Brick 2 x 6",
+      "ldrawTitle": "Brick  2 x  6",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark red",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "24866",
+      "ldraw": "24866.dat",
+      "engineName": "Plate 1 x 1 with 5 Petals",
+      "ldrawTitle": "Plate  1 x  1 with  5 Petals",
+      "colors": [
+        "medium lavender",
+        "red",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2489",
+      "ldraw": "2489.dat",
+      "engineName": "Barrel 2 x 2 x 2",
+      "ldrawTitle": "Barrel  2 x  2 x  1.667",
+      "colors": [
+        "red",
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "2544",
+      "ldraw": "2544.dat",
+      "engineName": "Minifigure Pirate Tricorne Hat",
+      "ldrawTitle": "Minifig Hat Tricorne",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3001",
+      "ldraw": "3001.dat",
+      "engineName": "Brick 2 x 4",
+      "ldrawTitle": "Brick  2 x  4",
+      "colors": [
+        "black",
+        "blue",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark purple",
+        "dark red",
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3002",
+      "ldraw": "3002.dat",
+      "engineName": "Brick 2 x 3",
+      "ldrawTitle": "Brick  2 x  3",
+      "colors": [
+        "black",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3003",
+      "ldraw": "3003.dat",
+      "engineName": "Brick 2 x 2",
+      "ldrawTitle": "Brick  2 x  2",
+      "colors": [
+        "black",
+        "bright pink",
+        "dark blue",
+        "dark gray",
+        "dark orange",
+        "dark purple",
+        "dark red",
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3004",
+      "ldraw": "3004.dat",
+      "engineName": "Brick 1 x 2",
+      "ldrawTitle": "Brick  1 x  2",
+      "colors": [
+        "black",
+        "blue",
+        "bright green",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark purple",
+        "dark red",
+        "dark tan",
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3005",
+      "ldraw": "3005.dat",
+      "engineName": "Brick 1 x 1",
+      "ldrawTitle": "Brick  1 x  1",
+      "colors": [
+        "black",
+        "blue",
+        "bright green",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark purple",
+        "dark red",
+        "dark tan",
+        "green",
+        "light gray",
+        "medium azure",
+        "olive green",
+        "orange",
+        "red",
+        "reddish brown",
+        "tan",
+        "trans clear",
+        "trans light blue",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3006",
+      "ldraw": "3006.dat",
+      "engineName": "Brick 2 x 10",
+      "ldrawTitle": "Brick  2 x 10",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3007",
+      "ldraw": "3007.dat",
+      "engineName": "Brick 2 x 8",
+      "ldrawTitle": "Brick  2 x  8",
+      "colors": [
+        "black",
+        "blue",
+        "bright green",
+        "dark blue",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3008",
+      "ldraw": "3008.dat",
+      "engineName": "Brick 1 x 8",
+      "ldrawTitle": "Brick  1 x  8",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "dark tan",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3009",
+      "ldraw": "3009.dat",
+      "engineName": "Brick 1 x 6",
+      "ldrawTitle": "Brick  1 x  6",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "green",
+        "light gray",
+        "medium azure",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3010",
+      "ldraw": "3010.dat",
+      "engineName": "Brick 1 x 4",
+      "ldrawTitle": "Brick  1 x  4",
+      "colors": [
+        "black",
+        "blue",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark purple",
+        "dark red",
+        "dark tan",
+        "green",
+        "light gray",
+        "medium azure",
+        "olive green",
+        "orange",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "30153",
+      "ldraw": "30153.dat",
+      "engineName": "Rock 1 x 1 Gem Facetted",
+      "ldrawTitle": "Rock  1 x  1 Gem Facetted",
+      "colors": [
+        "trans dark pink",
+        "trans light blue",
+        "trans orange",
+        "trans purple",
+        "trans red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "30165",
+      "ldraw": "30165.dat",
+      "engineName": "Slope Curved 2 x 2 with Lip",
+      "ldrawTitle": "Brick  2 x  2 with Curved Top and  2 Studs on Top",
+      "colors": [
+        "black",
+        "blue",
+        "bright green",
+        "dark orange",
+        "dark tan",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3020",
+      "ldraw": "3020.dat",
+      "engineName": "Plate 2 x 4",
+      "ldrawTitle": "Plate  2 x  4",
+      "colors": [
+        "dark red",
+        "light gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3021",
+      "ldraw": "3021.dat",
+      "engineName": "Plate 2 x 3",
+      "ldrawTitle": "Plate  2 x  3",
+      "colors": [
+        "dark orange",
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3022",
+      "ldraw": "3022.dat",
+      "engineName": "Plate 2 x 2",
+      "ldrawTitle": "Plate  2 x  2",
+      "colors": [
+        "dark gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3023",
+      "ldraw": "3023.dat",
+      "engineName": "Plate 1 x 2",
+      "ldrawTitle": "Plate  1 x  2",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3032",
+      "ldraw": "3032.dat",
+      "engineName": "Plate 4 x 6",
+      "ldrawTitle": "Plate  4 x  6",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3037",
+      "ldraw": "3037.dat",
+      "engineName": "Slope 45 2 x 4",
+      "ldrawTitle": "Slope Brick 45  2 x  4",
+      "colors": [
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark red",
+        "green",
+        "light gray",
+        "red",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "30374",
+      "ldraw": "30374.dat",
+      "engineName": "Bar 4L (Lightsaber Blade)",
+      "ldrawTitle": "Bar  4L Lightsaber Blade",
+      "colors": [
+        "dark gray",
+        "dark red",
+        "reddish brown",
+        "trans clear"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3038",
+      "ldraw": "3038.dat",
+      "engineName": "Slope 45 2 x 3",
+      "ldrawTitle": "Slope Brick 45  2 x  3",
+      "colors": [
+        "red",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "30381",
+      "ldraw": "30381.dat",
+      "engineName": "Minifigure Hood",
+      "ldrawTitle": "Minifig Hood",
+      "colors": [
+        "dark green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3039",
+      "ldraw": "3039.dat",
+      "engineName": "Slope 45 2 x 2",
+      "ldrawTitle": "Slope Brick 45  2 x  2",
+      "colors": [
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark red",
+        "green",
+        "light gray",
+        "red",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3040",
+      "ldraw": "3040b.dat",
+      "engineName": "Slope 45 2 x 1",
+      "ldrawTitle": "Slope Brick 45  2 x  1",
+      "colors": [
+        "black",
+        "bright green",
+        "bright pink",
+        "dark orange",
+        "dark purple",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3043",
+      "ldraw": "3043.dat",
+      "engineName": "Slope 45 2 x 2 Double",
+      "ldrawTitle": "Slope Brick 45  2 x  2 Double",
+      "colors": [
+        "dark blue",
+        "dark gray",
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3062b",
+      "ldraw": "3062b.dat",
+      "engineName": "Brick Round 1 x 1",
+      "ldrawTitle": "Brick  1 x  1 Round with Hollow Stud",
+      "colors": [
+        "black",
+        "dark gray",
+        "reddish brown",
+        "trans green",
+        "trans red",
+        "trans yellow",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3065",
+      "ldraw": "3065.dat",
+      "engineName": "Brick 1 x 2 without Bottom Tube",
+      "ldrawTitle": "Brick  1 x  2 without Centre Stud",
+      "colors": [
+        "trans clear",
+        "trans light blue"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3066",
+      "ldraw": "3066.dat",
+      "engineName": "Brick 1 x 4 without Bottom Tubes",
+      "ldrawTitle": "Brick  1 x  4 without Centre Studs",
+      "colors": [
+        "trans clear",
+        "trans light blue"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3068b",
+      "ldraw": "3068b.dat",
+      "engineName": "Tile 2 x 2",
+      "ldrawTitle": "Tile  2 x  2 with Groove",
+      "colors": [
+        "dark tan",
+        "tan"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3069b",
+      "ldraw": "3069b.dat",
+      "engineName": "Tile 1 x 2",
+      "ldrawTitle": "Tile  1 x  2 with Groove",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3070b",
+      "ldraw": "3070b.dat",
+      "engineName": "Tile 1 x 1",
+      "ldrawTitle": "Tile  1 x  1 with Groove",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "32607",
+      "ldraw": "32607.dat",
+      "engineName": "Plate 1 x 1 Round with 3 Leaves",
+      "ldrawTitle": "Plate  1 x  1 Round with  3 Leaves",
+      "colors": [
+        "bright green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "33009",
+      "ldraw": "33009-f1.dat",
+      "engineName": "Minifigure Book (Closed)",
+      "ldrawTitle": "Minifig Book (Closed)",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3460",
+      "ldraw": "3460.dat",
+      "engineName": "Plate 1 x 8",
+      "ldrawTitle": "Plate  1 x  8",
+      "colors": [
+        "dark gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3470",
+      "ldraw": "3470.dat",
+      "engineName": "Plant Tree Fruit 4 x 4 x 6 2/3",
+      "ldrawTitle": "Plant Tree Oval  4 x  4 x  6",
+      "colors": [
+        "bright green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3471",
+      "ldraw": "3471.dat",
+      "engineName": "Plant Tree Pine Large 4 x 4 x 6 2/3",
+      "ldrawTitle": "Plant Tree Pyramidal  4 x  4 x  6.667 Type 1",
+      "colors": [
+        "dark green",
+        "green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3622",
+      "ldraw": "3622.dat",
+      "engineName": "Brick 1 x 3",
+      "ldrawTitle": "Brick  1 x  3",
+      "colors": [
+        "black",
+        "blue",
+        "bright green",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "green",
+        "light gray",
+        "medium azure",
+        "olive green",
+        "red",
+        "reddish brown",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3624",
+      "ldraw": "3624.dat",
+      "engineName": "Minifigure Police Hat",
+      "ldrawTitle": "Minifig Police Hat",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3626c",
+      "ldraw": "3626c.dat",
+      "engineName": "Minifigure Head",
+      "ldrawTitle": "Minifig Head with Hollow Stud",
+      "colors": [
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3633",
+      "ldraw": "3633.dat",
+      "engineName": "Fence Lattice 1 x 4 x 1",
+      "ldrawTitle": "Fence Lattice  1 x  4 x  1",
+      "colors": [
+        "reddish brown",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3641",
+      "ldraw": "3641.dat",
+      "engineName": "Tyre 6/50 x 8 Offset Tread",
+      "ldrawTitle": "Tyre  6/ 50 x  8 Offset Tread",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3666",
+      "ldraw": "3666.dat",
+      "engineName": "Plate 1 x 6",
+      "ldrawTitle": "Plate  1 x  6",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3710",
+      "ldraw": "3710.dat",
+      "engineName": "Plate 1 x 4",
+      "ldrawTitle": "Plate  1 x  4",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "37776",
+      "ldraw": "37776.dat",
+      "engineName": "Minifigure Lantern",
+      "ldrawTitle": "Minifig Lantern",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3795",
+      "ldraw": "3795.dat",
+      "engineName": "Plate 2 x 6",
+      "ldrawTitle": "Plate  2 x  6",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3811",
+      "ldraw": "3811.dat",
+      "engineName": "Baseplate 32 x 32",
+      "ldrawTitle": "Baseplate 32 x 32",
+      "colors": [
+        "dark gray",
+        "green",
+        "medium blue"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3823",
+      "ldraw": "3823.dat",
+      "engineName": "Windscreen 2 x 4 x 2",
+      "ldrawTitle": "Windscreen  2 x  4 x  2",
+      "colors": [
+        "trans clear"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3829c01",
+      "ldraw": "3829c01.dat",
+      "engineName": "Steering Stand and Wheel",
+      "ldrawTitle": "Car Steering Stand and Wheel (Complete)",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3832",
+      "ldraw": "3832.dat",
+      "engineName": "Plate 2 x 10",
+      "ldrawTitle": "Plate  2 x 10",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3833",
+      "ldraw": "3833.dat",
+      "engineName": "Minifigure Construction Helmet",
+      "ldrawTitle": "Minifig Construction Helmet",
+      "colors": [
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3834",
+      "ldraw": "3834.dat",
+      "engineName": "Minifigure Fire Helmet",
+      "ldrawTitle": "Minifig Fire Helmet",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3842b",
+      "ldraw": "3842b.dat",
+      "engineName": "Minifigure Classic Space Helmet",
+      "ldrawTitle": "Minifig Helmet Classic with Thick Chin Guard and Visor Dimples",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3844",
+      "ldraw": "3844.dat",
+      "engineName": "Minifigure Castle Helmet",
+      "ldrawTitle": "Minifig Helmet Castle with Neck Protector",
+      "colors": [
+        "black",
+        "flat silver",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3846",
+      "ldraw": "3846.dat",
+      "engineName": "Minifigure Shield Triangular",
+      "ldrawTitle": "Minifig Shield Triangular",
+      "colors": [
+        "blue",
+        "dark blue",
+        "dark red",
+        "red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3847",
+      "ldraw": "3847.dat",
+      "engineName": "Minifigure Sword",
+      "ldrawTitle": "Minifig Sword Shortsword",
+      "colors": [
+        "flat silver"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3898",
+      "ldraw": "3898.dat",
+      "engineName": "Minifigure Cook's Hat",
+      "ldrawTitle": "Minifig Cook's Hat",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3901",
+      "ldraw": "3901.dat",
+      "engineName": "Minifigure Hair Short",
+      "ldrawTitle": "Minifig Hair Male",
+      "colors": [
+        "black",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "reddish brown",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3937",
+      "ldraw": "3937.dat",
+      "engineName": "Hinge Brick 1 x 2 Base",
+      "ldrawTitle": "Hinge  1 x  2 Base",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3941",
+      "ldraw": "3941.dat",
+      "engineName": "Brick Round 2 x 2",
+      "ldrawTitle": "Brick  2 x  2 Round without Reinforcement",
+      "colors": [
+        "light gray",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3957a",
+      "ldraw": "3957a.dat",
+      "engineName": "Antenna 4H with Rounded Top",
+      "ldrawTitle": "Antenna  4H with Rounded Top",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3959",
+      "ldraw": "3959.dat",
+      "engineName": "Minifigure Torch",
+      "ldrawTitle": "Minifig Torch",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "40251",
+      "ldraw": "40251.dat",
+      "engineName": "Minifigure Hair Long",
+      "ldrawTitle": "Minifig Hair Long Wavy",
+      "colors": [
+        "black",
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4032",
+      "ldraw": "4032a.dat",
+      "engineName": "Plate Round 2 x 2",
+      "ldrawTitle": "Plate  2 x  2 Round with Axlehole",
+      "colors": [
+        "dark gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4070",
+      "ldraw": "4070.dat",
+      "engineName": "Brick 1 x 1 with Headlight",
+      "ldrawTitle": "Brick  1 x  1 with Headlight",
+      "colors": [
+        "blue",
+        "bright pink",
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4073",
+      "ldraw": "6141.dat",
+      "engineName": "Plate Round 1 x 1",
+      "ldrawTitle": "Plate  1 x  1 Round",
+      "colors": [
+        "dark red",
+        "trans dark pink",
+        "trans light blue",
+        "trans neon green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4079",
+      "ldraw": "4079.dat",
+      "engineName": "Minifigure Seat 2 x 2",
+      "ldrawTitle": "Minifig Seat  2 x  2",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4162",
+      "ldraw": "4162.dat",
+      "engineName": "Tile 1 x 8",
+      "ldrawTitle": "Tile  1 x  8",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "41769",
+      "ldraw": "41769.dat",
+      "engineName": "Wedge Plate 4 x 2 Right",
+      "ldrawTitle": "Wing  2 x  4 Right",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "41770",
+      "ldraw": "41770.dat",
+      "engineName": "Wedge Plate 4 x 2 Left",
+      "ldrawTitle": "Wing  2 x  4 Left",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4485",
+      "ldraw": "4485.dat",
+      "engineName": "Minifigure Cap",
+      "ldrawTitle": "Minifig Cap with Long Flat Peak",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark green",
+        "red",
+        "tan"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4497",
+      "ldraw": "4497.dat",
+      "engineName": "Minifigure Spear",
+      "ldrawTitle": "Minifig Spear with Round End",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4499",
+      "ldraw": "4499.dat",
+      "engineName": "Minifigure Bow",
+      "ldrawTitle": "Minifig Bow with Arrow",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4524",
+      "ldraw": "4524.dat",
+      "engineName": "Minifigure Cape",
+      "ldrawTitle": "Minifig Cape",
+      "colors": [
+        "black",
+        "dark blue",
+        "dark brown",
+        "dark purple",
+        "dark red",
+        "red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4589",
+      "ldraw": "4589.dat",
+      "engineName": "Cone 1 x 1",
+      "ldrawTitle": "Cone  1 x  1",
+      "colors": [
+        "black",
+        "pearl gold",
+        "trans yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4600",
+      "ldraw": "4600.dat",
+      "engineName": "Plate 2 x 2 with 2 Wheel Pins",
+      "ldrawTitle": "Plate  2 x  2 with 2 Wheel Pins",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4624",
+      "ldraw": "4624.dat",
+      "engineName": "Wheel Rim 6.4 x 8",
+      "ldrawTitle": "Wheel Rim  6.4 x  8",
+      "colors": [
+        "light gray",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4738a",
+      "ldraw": "4738a.dat",
+      "engineName": "Container Treasure Chest Bottom",
+      "ldrawTitle": "Container Treasure Chest with Slots",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4739a",
+      "ldraw": "4739a.dat",
+      "engineName": "Container Treasure Chest Lid",
+      "ldrawTitle": "Container Treasure Chest with Slots Lid",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "4740",
+      "ldraw": "4740.dat",
+      "engineName": "Dish 2 x 2 Inverted",
+      "ldrawTitle": "Dish  2 x  2 Inverted",
+      "colors": [
+        "red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "49668",
+      "ldraw": "49668.dat",
+      "engineName": "Plate 1 x 1 with Tooth",
+      "ldrawTitle": "Plate  1 x  1 with Tooth In-line",
+      "colors": [
+        "pearl gold",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "50304",
+      "ldraw": "50304.dat",
+      "engineName": "Wedge Plate 8 x 3 Right",
+      "ldrawTitle": "Wing  3 x  8 Right",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "50305",
+      "ldraw": "50305.dat",
+      "engineName": "Wedge Plate 8 x 3 Left",
+      "ldrawTitle": "Wing  3 x  8 Left",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "53451",
+      "ldraw": "53451.dat",
+      "engineName": "Barb / Claw",
+      "ldrawTitle": "Minifig Helmet Viking Horn",
+      "colors": [
+        "pearl gold"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "54383",
+      "ldraw": "54383.dat",
+      "engineName": "Wedge Plate 6 x 3 Right",
+      "ldrawTitle": "Wing  3 x  6 Right",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "54384",
+      "ldraw": "54384.dat",
+      "engineName": "Wedge Plate 6 x 3 Left",
+      "ldrawTitle": "Wing  3 x  6 Left",
+      "colors": [
+        "dark orange"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "59233",
+      "ldraw": "59233.dat",
+      "engineName": "Lightning Bolt",
+      "ldrawTitle": "Minifig Lightning",
+      "colors": [
+        "trans light blue",
+        "trans neon green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60592",
+      "ldraw": "60592.dat",
+      "engineName": "Window 1 x 2 x 2 Flat Front",
+      "ldrawTitle": "Window  1 x  2 x  2 without Sill",
+      "colors": [
+        "dark blue",
+        "dark brown",
+        "dark green",
+        "dark purple",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60593",
+      "ldraw": "60593.dat",
+      "engineName": "Window 1 x 2 x 3 Flat Front",
+      "ldrawTitle": "Window  1 x  2 x  3 without Sill",
+      "colors": [
+        "black",
+        "dark blue",
+        "dark brown",
+        "dark green",
+        "dark purple",
+        "trans light blue",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60596",
+      "ldraw": "60596.dat",
+      "engineName": "Door Frame 1 x 4 x 6",
+      "ldrawTitle": "Door  1 x  4 x  6 Frame",
+      "colors": [
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark tan",
+        "red",
+        "tan",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60601",
+      "ldraw": "60601.dat",
+      "engineName": "Glass for Window 1 x 2 x 2 Flat Front",
+      "ldrawTitle": "Glass for Window  1 x  2 x  2 without Sill",
+      "colors": [
+        "trans light blue",
+        "trans purple",
+        "trans yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60602",
+      "ldraw": "60602.dat",
+      "engineName": "Glass for Window 1 x 2 x 3 Flat Front",
+      "ldrawTitle": "Glass for Window  1 x  2 x  3",
+      "colors": [
+        "trans light blue",
+        "trans yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "60616",
+      "ldraw": "60616a.dat",
+      "engineName": "Door 1 x 4 x 6 Smooth with Handle",
+      "ldrawTitle": "Door  1 x  4 x  6 Smooth with Square Handle Plinth",
+      "colors": [
+        "dark blue",
+        "dark red",
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6064",
+      "ldraw": "6064.dat",
+      "engineName": "Plant Bush 2 x 2 x 4",
+      "ldrawTitle": "Plant Bush",
+      "colors": [
+        "green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6124",
+      "ldraw": "6124.dat",
+      "engineName": "Minifigure Magic Wand",
+      "ldrawTitle": "Minifig Magic Wand",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6131",
+      "ldraw": "6131.dat",
+      "engineName": "Minifigure Wizard Hat",
+      "ldrawTitle": "Minifig Wizards Hat",
+      "colors": [
+        "black",
+        "dark blue",
+        "dark green",
+        "dark purple",
+        "dark red",
+        "medium lavender"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6132",
+      "ldraw": "6132.dat",
+      "engineName": "Minifigure Beard",
+      "ldrawTitle": "Minifig Hair Beard",
+      "colors": [
+        "black",
+        "dark brown",
+        "light gray",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6134",
+      "ldraw": "6134.dat",
+      "engineName": "Hinge Brick 2 x 2 Top",
+      "ldrawTitle": "Hinge  2 x  2 Top",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "63864",
+      "ldraw": "63864.dat",
+      "engineName": "Tile 1 x 3",
+      "ldrawTitle": "Tile  1 x  3",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "64647",
+      "ldraw": "64647.dat",
+      "engineName": "Flame",
+      "ldrawTitle": "Minifig Plume/Flame Triple",
+      "colors": [
+        "trans orange",
+        "trans red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "6636",
+      "ldraw": "6636.dat",
+      "engineName": "Tile 1 x 6",
+      "ldrawTitle": "Tile  1 x  6",
+      "colors": [
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "71015",
+      "ldraw": "71015.dat",
+      "engineName": "Minifigure Crown",
+      "ldrawTitle": "Minifig Hat Crown",
+      "colors": [
+        "pearl gold"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "85861",
+      "ldraw": "85861.dat",
+      "engineName": "Plate Round 1 x 1 with Open Stud",
+      "ldrawTitle": "Plate  1 x  1 Round with Open Stud",
+      "colors": [
+        "dark gray",
+        "trans clear"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "87087",
+      "ldraw": "87087.dat",
+      "engineName": "Brick 1 x 1 with Stud on Side",
+      "ldrawTitle": "Brick  1 x  1 with Stud on 1 Side",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "87994",
+      "ldraw": "87994.dat",
+      "engineName": "Bar 3L",
+      "ldrawTitle": "Bar  3L",
+      "colors": [
+        "dark red"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "91405",
+      "ldraw": "91405.dat",
+      "engineName": "Plate 16 x 16",
+      "ldrawTitle": "Plate 16 x 16 with Underside Ribs",
+      "colors": [
+        "dark gray",
+        "green",
+        "light gray",
+        "medium blue"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "93606",
+      "ldraw": "93606.dat",
+      "engineName": "Slope Curved 4 x 2",
+      "ldrawTitle": "Slope Brick Curved  4 x  2",
+      "colors": [
+        "black",
+        "blue",
+        "dark red",
+        "green",
+        "red",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "970c00",
+      "ldraw": "3815c01.dat",
+      "engineName": "Minifigure Hips and Legs",
+      "ldrawTitle": "~Minifig Hips and Legs (Obsolete)",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark green",
+        "dark purple",
+        "tan",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "973c01",
+      "ldraw": "973c01.dat",
+      "engineName": "Minifigure Torso with Arms and Hands",
+      "ldrawTitle": "Minifig Torso with Arms and Yellow Hands",
+      "colors": [
+        "black",
+        "blue",
+        "dark blue",
+        "dark green",
+        "dark purple",
+        "dark red",
+        "flat silver",
+        "lime",
+        "medium azure",
+        "medium lavender",
+        "orange",
+        "red",
+        "tan",
+        "white",
+        "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "98138",
+      "ldraw": "98138.dat",
+      "engineName": "Tile Round 1 x 1",
+      "ldrawTitle": "Tile  1 x  1 Round with Groove",
+      "colors": [
+        "bright pink",
+        "pearl gold",
+        "trans clear",
+        "trans dark blue",
+        "trans red",
+        "trans yellow",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "98374",
+      "ldraw": "98374.dat",
+      "engineName": "Minifigure Cauldron",
+      "ldrawTitle": "Minifig Pot Small with Handle Holders",
+      "colors": [
+        "black"
+      ],
+      "status": "ok"
+    }
+  ],
+  "colors": [
+    {
+      "name": "red",
+      "ldraw": 4,
+      "ldconfig": "Red #B40000",
+      "rgb": "#B40000",
+      "status": "ok"
+    },
+    {
+      "name": "dark red",
+      "ldraw": 320,
+      "ldconfig": "Dark_Red #720012",
+      "rgb": "#720012",
+      "status": "ok"
+    },
+    {
+      "name": "orange",
+      "ldraw": 25,
+      "ldconfig": "Orange #D67923",
+      "rgb": "#D67923",
+      "status": "ok"
+    },
+    {
+      "name": "yellow",
+      "ldraw": 14,
+      "ldconfig": "Yellow #FAC80A",
+      "rgb": "#FAC80A",
+      "status": "ok"
+    },
+    {
+      "name": "tan",
+      "ldraw": 19,
+      "ldconfig": "Tan #B0A06F",
+      "rgb": "#B0A06F",
+      "status": "ok"
+    },
+    {
+      "name": "dark tan",
+      "ldraw": 28,
+      "ldconfig": "Dark_Tan #897D62",
+      "rgb": "#897D62",
+      "status": "ok"
+    },
+    {
+      "name": "reddish brown",
+      "ldraw": 70,
+      "ldconfig": "Reddish_Brown #5F3109",
+      "rgb": "#5F3109",
+      "status": "ok"
+    },
+    {
+      "name": "lime",
+      "ldraw": 27,
+      "ldconfig": "Lime #A5CA18",
+      "rgb": "#A5CA18",
+      "status": "ok"
+    },
+    {
+      "name": "bright green",
+      "ldraw": 10,
+      "ldconfig": "Bright_Green #58AB41",
+      "rgb": "#58AB41",
+      "status": "ok"
+    },
+    {
+      "name": "green",
+      "ldraw": 2,
+      "ldconfig": "Green #00852B",
+      "rgb": "#00852B",
+      "status": "ok"
+    },
+    {
+      "name": "trans light blue",
+      "ldraw": 43,
+      "ldconfig": "Trans_Light_Blue #AEE9EF",
+      "rgb": "#AEE9EF",
+      "status": "ok"
+    },
+    {
+      "name": "medium azure",
+      "ldraw": 322,
+      "ldconfig": "Medium_Azure #68C3E2",
+      "rgb": "#68C3E2",
+      "status": "ok"
+    },
+    {
+      "name": "blue",
+      "ldraw": 1,
+      "ldconfig": "Blue #1E5AA8",
+      "rgb": "#1E5AA8",
+      "status": "ok"
+    },
+    {
+      "name": "dark blue",
+      "ldraw": 272,
+      "ldconfig": "Dark_Blue #19325A",
+      "rgb": "#19325A",
+      "status": "ok"
+    },
+    {
+      "name": "bright pink",
+      "ldraw": 29,
+      "ldconfig": "Bright_Pink #FF9ECD",
+      "rgb": "#FF9ECD",
+      "status": "ok"
+    },
+    {
+      "name": "white",
+      "ldraw": 15,
+      "ldconfig": "White #F4F4F4",
+      "rgb": "#F4F4F4",
+      "status": "ok"
+    },
+    {
+      "name": "light gray",
+      "ldraw": 71,
+      "ldconfig": "Light_Bluish_Grey #969696",
+      "rgb": "#969696",
+      "status": "ok"
+    },
+    {
+      "name": "dark gray",
+      "ldraw": 72,
+      "ldconfig": "Dark_Bluish_Grey #646464",
+      "rgb": "#646464",
+      "status": "ok"
+    },
+    {
+      "name": "black",
+      "ldraw": 0,
+      "ldconfig": "Black #1B2A34",
+      "rgb": "#1B2A34",
+      "status": "ok"
+    },
+    {
+      "name": "dark purple",
+      "ldraw": 85,
+      "ldconfig": "Medium_Lilac #441A91",
+      "rgb": "#441A91",
+      "status": "ok"
+    },
+    {
+      "name": "medium lavender",
+      "ldraw": 30,
+      "ldconfig": "Medium_Lavender #A06EB9",
+      "rgb": "#A06EB9",
+      "status": "ok"
+    },
+    {
+      "name": "dark azure",
+      "ldraw": 321,
+      "ldconfig": "Dark_Azure #469BC3",
+      "rgb": "#469BC3",
+      "status": "ok"
+    },
+    {
+      "name": "medium blue",
+      "ldraw": 73,
+      "ldconfig": "Medium_Blue #7396C8",
+      "rgb": "#7396C8",
+      "status": "ok"
+    },
+    {
+      "name": "dark green",
+      "ldraw": 288,
+      "ldconfig": "Dark_Green #00451A",
+      "rgb": "#00451A",
+      "status": "ok"
+    },
+    {
+      "name": "sand green",
+      "ldraw": 378,
+      "ldconfig": "Sand_Green #708E7C",
+      "rgb": "#708E7C",
+      "status": "ok"
+    },
+    {
+      "name": "olive green",
+      "ldraw": 330,
+      "ldconfig": "Olive_Green #77774E",
+      "rgb": "#77774E",
+      "status": "ok"
+    },
+    {
+      "name": "dark orange",
+      "ldraw": 484,
+      "ldconfig": "Dark_Orange #91501C",
+      "rgb": "#91501C",
+      "status": "ok"
+    },
+    {
+      "name": "dark brown",
+      "ldraw": 308,
+      "ldconfig": "Dark_Brown #352100",
+      "rgb": "#352100",
+      "status": "ok"
+    },
+    {
+      "name": "nougat",
+      "ldraw": 92,
+      "ldconfig": "Nougat #BB805A",
+      "rgb": "#BB805A",
+      "status": "ok"
+    },
+    {
+      "name": "light nougat",
+      "ldraw": 78,
+      "ldconfig": "Light_Nougat #FFC995",
+      "rgb": "#FFC995",
+      "status": "ok"
+    },
+    {
+      "name": "pearl gold",
+      "ldraw": 297,
+      "ldconfig": "Pearl_Gold #AA7F2E",
+      "rgb": "#AA7F2E",
+      "status": "ok"
+    },
+    {
+      "name": "flat silver",
+      "ldraw": 179,
+      "ldconfig": "Flat_Silver #898788",
+      "rgb": "#898788",
+      "status": "ok"
+    },
+    {
+      "name": "trans clear",
+      "ldraw": 47,
+      "ldconfig": "Trans_Clear #FCFCFC",
+      "rgb": "#FCFCFC",
+      "status": "ok"
+    },
+    {
+      "name": "trans red",
+      "ldraw": 36,
+      "ldconfig": "Trans_Red #C91A09",
+      "rgb": "#C91A09",
+      "status": "ok"
+    },
+    {
+      "name": "trans orange",
+      "ldraw": 57,
+      "ldconfig": "Trans_Orange #F08F1C",
+      "rgb": "#F08F1C",
+      "status": "ok"
+    },
+    {
+      "name": "trans yellow",
+      "ldraw": 46,
+      "ldconfig": "Trans_Yellow #F5CD2F",
+      "rgb": "#F5CD2F",
+      "status": "ok"
+    },
+    {
+      "name": "trans neon green",
+      "ldraw": 42,
+      "ldconfig": "Trans_Neon_Green #C0FF00",
+      "rgb": "#C0FF00",
+      "status": "ok"
+    },
+    {
+      "name": "trans green",
+      "ldraw": 34,
+      "ldconfig": "Trans_Green #237841",
+      "rgb": "#237841",
+      "status": "ok"
+    },
+    {
+      "name": "trans dark blue",
+      "ldraw": 33,
+      "ldconfig": "Trans_Dark_Blue #0020A0",
+      "rgb": "#0020A0",
+      "status": "ok"
+    },
+    {
+      "name": "trans purple",
+      "ldraw": 52,
+      "ldconfig": "Trans_Purple #A5A5CB",
+      "rgb": "#A5A5CB",
+      "status": "ok"
+    },
+    {
+      "name": "trans dark pink",
+      "ldraw": 37,
+      "ldconfig": "Trans_Dark_Pink #DF6695",
+      "rgb": "#DF6695",
+      "status": "ok"
+    }
+  ]
+}

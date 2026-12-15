@@ -3,7 +3,7 @@
  * Grid: x and y in studs, z in brick layers (1 layer = 1 brick height = 1.2 studs).
  * Ported from the free proof builder (bricklib2.py) and kept behaviour-compatible.
  */
-import { BRICKS, BRICK_SIZES, CURVE, RIDGE, SLOPE45, type PartKind } from "./catalog";
+import { BRICKS, BRICK_SIZES, CURVE, RIDGE, SLOPE45, TRANS_BRICKS, brickAvailable, buildableBrickColor, buildableSlopeColor, isTrans, type PartKind } from "./catalog";
 import type { Extra } from "./extras";
 
 export type Dir = "+x" | "-x" | "+y" | "-y";
@@ -196,11 +196,12 @@ export class Design {
   }
 
   /** Turn exposed top edges into slopes so organic shapes look rounder. */
-  smooth(colors: string[] | null, curved = false, minZ = 1) {
+  smooth(colors: string[] | null, curved = false, minZ = 1, region?: [number, number, number, number]) {
     const occupied = (k: string) => this.cells.has(k) || this.ecells.has(k);
+    const inRegion = (x: number, y: number) => !region || (x >= region[0] && x <= region[1] && y >= region[2] && y <= region[3]);
     const top = (x: number, y: number, z: number) => {
       const k = key(x, y, z);
-      return this.cells.has(k) && !occupied(key(x, y, z + 1)) && z >= minZ;
+      return this.cells.has(k) && !occupied(key(x, y, z + 1)) && z >= minZ && inRegion(x, y);
     };
     for (const dir of Object.keys(DIRS) as Dir[]) {
       const [dx, dy] = DIRS[dir];
@@ -276,6 +277,8 @@ export function toBricks(cells: Map<string, string>, rand: (() => number) | null
       const col = cells.get(key(x, y, z))!;
       let best: { score: [number, number]; w: number; d: number; fp: [number, number][] } | null = null;
       for (const [s, l] of BRICK_SIZES) {
+        // only sizes really made in this colour (long bricks and trans/metallic colours are limited)
+        if (!brickAvailable(`${s}x${l}`, col)) continue;
         const flip = rand ? rand() < 0.3 : false;
         const orients: [number, number][] = (z % 2 === 0) !== flip ? [[l, s], [s, l]] : [[s, l], [l, s]];
         for (const [w, d] of orients) {
@@ -293,7 +296,8 @@ export function toBricks(cells: Map<string, string>, rand: (() => number) | null
         }
       }
       const { w, d, fp } = best!;
-      const def = BRICKS[`${Math.min(w, d)}x${Math.max(w, d)}`];
+      const size = `${Math.min(w, d)}x${Math.max(w, d)}`;
+      const def = isTrans(col) ? TRANS_BRICKS[size] : BRICKS[size];
       const id = bricks.length;
       bricks.push({ part: def.part, name: def.name, kind: "brick", color: col, x, y, z, w, d, dir: null });
       for (const [cx, cy] of fp) {
@@ -310,6 +314,23 @@ export interface Assembled {
   owner: Map<string, number>; // cell -> element index
   info: Map<string, CellInfo>; // cells of sloped elements
   frames?: Frame[];
+}
+
+/**
+ * Swap any colour a part isn't made in for the nearest colour it is made in.
+ * Returns how many cells / parts changed colour (reported to staff).
+ */
+export function makeColorsBuildable(design: Design): number {
+  let changed = 0;
+  for (const [k, c] of design.cells) {
+    const ok = buildableBrickColor(c);
+    if (ok !== c) { design.cells.set(k, ok); changed++; }
+  }
+  for (const e of design.elements) {
+    const ok = buildableSlopeColor(e.part, e.color);
+    if (ok !== e.color) { e.color = ok; changed++; }
+  }
+  return changed;
 }
 
 export function assemble(design: Design, rand: (() => number) | null = null): Assembled {
@@ -370,6 +391,10 @@ export interface CheckReport {
   trimmed: number;
   /** Placed parts (minifigures, props) with no studs under them. */
   loose?: number;
+  /** Parts of 2+ studs held by a single stud with nothing on top clamping them (they can swivel). */
+  weakJoints?: number;
+  /** Cells / parts moved to the nearest colour that part is really made in. */
+  recolored?: number;
   ok: boolean;
 }
 
@@ -438,8 +463,23 @@ export function check(a: Assembled, baseplate: boolean): CheckReport & { stray: 
         if (owner.has(key(x + dx, y + dy, z - 1))) { supported = true; break; }
     if (!supported) overhangs++;
   }
+  // Weak joints: a part of 2+ cells connected by exactly one stud in total (below and above).
+  const contacts = new Array(n).fill(0);
+  for (const [k, b] of owner) {
+    const [x, y, z] = unkey(k);
+    const above = owner.get(key(x, y, z + 1));
+    if (above === undefined || above === b) continue;
+    const inf = info.get(k);
+    if (inf && !inf.stud) continue;
+    contacts[b]++;
+    contacts[above]++;
+  }
+  let weakJoints = 0;
+  elements.forEach((e, i) => {
+    if (e.w * e.d >= 2 && e.z > 0 && contacts[i] === 1) weakJoints++;
+  });
   const components = counts.size;
-  return { components, floating, onSlopes, overhangs, trimmed: 0, stray, ok: components === 1 && floating === 0 && onSlopes === 0 };
+  return { components, floating, onSlopes, overhangs, trimmed: 0, weakJoints, stray, ok: components === 1 && floating === 0 && onSlopes === 0 };
 }
 
 /** Drop parts that aren't attached to the main build (repeat until stable). */

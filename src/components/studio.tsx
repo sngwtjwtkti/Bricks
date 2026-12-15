@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { drawingToSvg, renderModel } from "@/lib/engine/render";
 import { hexOf } from "@/lib/engine/catalog";
 import { extraParts } from "@/lib/engine/extras";
 import type { Model, PartLine } from "@/lib/engine/build";
@@ -228,7 +229,9 @@ function ModelArea({ d, tab }: { d: DesignData; tab: Tab }) {
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="min-h-0 flex-1">
-        <BrickViewer elements={model.elements} baseplate={model.baseplate} extras={model.extras} visible={visible} highlight={highlight} visibleExtras={visibleExtras} highlightExtras={highlightExtras} autoRotate={!showSteps} />
+        <ViewerBoundary fallback={<FlatView model={model} visible={visible} highlight={highlight} />}>
+          <BrickViewer elements={model.elements} baseplate={model.baseplate} extras={model.extras} visible={visible} highlight={highlight} visibleExtras={visibleExtras} highlightExtras={highlightExtras} autoRotate={!showSteps} />
+        </ViewerBoundary>
       </div>
       {showSteps && (
         <div className="border-t-2 border-ink-100 bg-white/95 px-4 py-3">
@@ -448,5 +451,41 @@ function Files({ d }: { d: DesignData }) {
       ))}
       <li className="pt-1 text-xs text-ink-400">Shipping regions: {Object.values(SHIP_REGIONS).map((r) => r.label).join(", ")}.</li>
     </ul>
+  );
+}
+
+/** Keeps the page alive when the 3D view can't start (no WebGL, old device): shows a flat drawing instead. */
+class ViewerBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.warn("3D view failed, showing the flat drawing", err);
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function FlatView({ model, visible, highlight }: { model: Model; visible: number[] | null; highlight: number[] | null }) {
+  const svg = useMemo(
+    () =>
+      drawingToSvg(
+        renderModel(model.elements, {
+          scale: 14,
+          baseplate: model.baseplate,
+          visible: visible ? new Set(visible) : undefined,
+          highlight: highlight ? new Set(highlight) : undefined,
+        }),
+        { strokeWidth: 0.7 },
+      ),
+    [model, visible, highlight],
+  );
+  return (
+    <div className="flex h-full flex-col items-center justify-center p-4">
+      <div className="h-full max-h-[520px] w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <p className="mt-2 text-xs text-ink-400">3D view isn't available in this browser, so here is a drawing.</p>
+    </div>
   );
 }

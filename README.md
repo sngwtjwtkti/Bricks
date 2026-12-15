@@ -49,16 +49,21 @@ The designer plans whole play scenes (buildings, towers, walls, ships, islands, 
 
 | Quality | Model | Per design | Worst case (one repair) | Test batch of 10 |
 | --- | --- | --- | --- | --- |
-| Standard | Claude Haiku | ~$0.004 | ~$0.008 | $0.04 to $0.08 |
-| Premium | Claude Opus | ~$0.21 | ~$0.45 | $2.09 to $4.47 |
+| Standard | Claude Haiku | ~$0.004 | ~$0.009 | $0.04 to $0.09 |
+| Premium | Claude Opus | ~$0.23 | ~$0.49 | $2.30 to $4.90 |
 
-Without a key, a free keyword scene planner (`scene-templates.ts`) builds the scene from the same parts, and prompts that match a showcase scene (`showcase.ts`) get the hand-designed version.
+Without a key, the free designer still builds a full scene: showcase prompts (`showcase.ts`) get the hand-designed version, fantasy prompts go to the scene planner (`scene-templates.ts`), and stadiums, farms, streets, fire and police stations, airports, space launches, race tracks, zoos, 18 vehicles, aircraft and 14 animals go to the composer (`composer.ts`, builders in `scene-more.ts`). Anything else gets a town scene, and the AI designer designs the exact subject once its key is set.
 
-Part numbers and colour codes follow LDraw naming but were written from memory, since LDraw's library couldn't be reached from the build machine. Check them against LDraw or BrickLink before the first real order.
+## Real parts, real builds
+
+- `npm run verify:parts` builds 36 prompts at every size, then checks every part number against the official LDraw library (GitHub mirror) and every colour against LDraw's colour table. Latest result is in `docs/parts-check.json`: 121 of 121 parts and 41 of 41 colours found. It can't check that a part is sold in a given colour, or BrickLink's own part numbers.
+- Colours a part isn't made in are swapped for the nearest colour it is, and staff see how many were swapped.
+- Every brick has to lock into the model: the tiler staggers joints, turns bricks per layer and re-cuts joints so a brick crosses them, a two-tone seam gets a one-stud colour bridge where that is what holds a part on, slopes only go where studs hold them, and anything still loose is left out and counted for staff.
+- `npx tsx scripts/gallery.mts` re-renders the landing page gallery from the free designer.
 
 ## Going live
 
-1. Import the repo in Vercel and set the variables in `.env.example`.
+1. Import the repo in Vercel and set the variables in `.env.example`. The Supabase URL, the Supabase publishable key and the PostHog project key are public and already built in; `SUPABASE_SECRET_KEY` is what switches the live database on.
 2. In Supabase > Authentication > URL configuration, set the site URL and add `https://your-domain.com/auth/callback`. Turn on the Google provider if wanted.
 3. Make yourself staff: add your email to `ADMIN_EMAILS`.
 4. Stripe: add test keys, then a webhook to `https://your-domain.com/api/stripe/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`.

@@ -38,6 +38,8 @@ export interface DesignData {
   parts?: PartLine[];
   canEdit: boolean;
   versions: VersionInfo[];
+  /** Kept in the browser only (demo mode with no database): changes, files and checkout are off. */
+  local?: boolean;
 }
 
 type Tab = "order" | "steps" | "parts" | "edit" | "files";
@@ -65,10 +67,11 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
 
   const load = useCallback(
     async (v?: number | null) => {
+      if (d.local) return;
       const res = await fetch(`/api/designs/${d.id}?model=1${v ? `&v=${v}` : ""}`, { cache: "no-store" });
       if (res.ok) setD(await res.json());
     },
-    [d.id],
+    [d.id, d.local],
   );
 
   useEffect(() => {
@@ -131,6 +134,11 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
                 </button>
               ))}
             </nav>
+            {d.local && (
+              <p className="rounded-xl border-2 border-sun-300 bg-sun-50 px-3 py-2 text-sm text-ink-700">
+                Preview only: this site has no database connected yet, so this design isn't saved. Ordering, changes and downloads work once the database key is set.
+              </p>
+            )}
             <div className="plate p-4">
               {tab === "order" && <OrderPanel d={d} signedIn={signedIn} email={email} />}
               {tab === "steps" && <StepsInfo />}

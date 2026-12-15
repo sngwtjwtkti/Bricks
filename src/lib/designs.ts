@@ -3,7 +3,7 @@
  * Jobs run right after the request (Next's after()), and a cron sweep picks up anything left queued.
  */
 import { after } from "next/server";
-import { limits } from "./config";
+import { ephemeralStore, limits } from "./config";
 import { TIERS, type Tier } from "./engine/blueprint";
 import { partsList } from "./engine/build";
 import { COST_CAP_USD, planDesign, planEdit } from "./engine/planner";
@@ -63,6 +63,11 @@ export async function startDesign(input: { prompt: string; tier?: Tier; quality?
     source: input.source ?? "web",
   });
   const job = await store.createJob({ kind: "design", design_id: design.id, payload: {} });
+  if (ephemeralStore()) {
+    // No shared database: finish the design in this request so the answer can carry it.
+    await runJob(job.id);
+    return (await store.getDesign(design.id)) ?? design;
+  }
   schedule(job.id);
   return design;
 }
@@ -127,6 +132,7 @@ export async function runJob(jobId: string) {
       error: null,
     });
     await store.updateJob(job.id, { status: "done", finished_at: new Date().toISOString() });
+    console.log("[design job]", job.id, `engine=${result.engine} pieces=${result.model.pieceCount} cost=$${result.costUsd.toFixed(5)}`, result.notes.join(" | "));
   } catch (err) {
     const message = err instanceof Error ? err.message : "Design failed";
     console.error("[design job]", job.id, message);

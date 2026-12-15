@@ -23,6 +23,13 @@ export const config = {
 /** Demo mode: no database. Data lives in memory (and a local file in development). */
 export const demoMode = () => !config.supabaseAdmin;
 
+/**
+ * Demo mode on a serverless host (Vercel): each server instance has its own memory, so a design made
+ * by one request is invisible to the next. Designs then run inside the request that starts them, and
+ * the browser keeps the finished design to show it.
+ */
+export const ephemeralStore = () => demoMode() && !!process.env.VERCEL;
+
 export const adminEmails = () =>
   (process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 

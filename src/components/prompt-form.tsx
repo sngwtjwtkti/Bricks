@@ -26,6 +26,14 @@ export default function PromptForm() {
       return;
     }
     track("design_started", { tier });
+    if (data.design) {
+      // Demo mode without a database: keep the finished design in this tab so its page can show it.
+      try {
+        sessionStorage.setItem(`wb:design:${data.id}`, JSON.stringify(data.design));
+      } catch {
+        /* storage full or blocked */
+      }
+    }
     router.push(`/d/${data.id}`);
   };
 

@@ -142,14 +142,23 @@ export function estimateDesignCost(tier: Tier, quality: Quality = "standard", pr
  * Read Claude's blueprint without throwing it all away for one bad operation: the title, summary and
  * baseplate are tidied, and operations that don't match the schema are dropped (and counted).
  */
-export function readBlueprint(raw: unknown): { bp: Blueprint | null; dropped: number; why?: string } {
+export interface BadOp {
+  op: unknown;
+  error: string;
+}
+
+export function readBlueprint(raw: unknown): { bp: Blueprint | null; dropped: number; bad: BadOp[]; why?: string } {
   const whole = BlueprintSchema.safeParse(raw);
-  if (whole.success) return { bp: whole.data, dropped: 0 };
-  if (!raw || typeof raw !== "object") return { bp: null, dropped: 0, why: "not an object" };
+  if (whole.success) return { bp: whole.data, dropped: 0, bad: [] };
+  if (!raw || typeof raw !== "object") return { bp: null, dropped: 0, bad: [], why: "not an object" };
   const o = raw as Record<string, unknown>;
   const ops = Array.isArray(o.ops) ? o.ops : [];
-  const good = ops.map((op) => OpSchema.safeParse(op)).filter((r) => r.success).map((r) => r.data);
-  if (!good.length) return { bp: null, dropped: ops.length, why: ops.length ? whole.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : "no ops" };
+  const parsed = ops.map((op) => ({ op, r: OpSchema.safeParse(op) }));
+  const good = parsed.flatMap((x) => (x.r.success ? [x.r.data] : []));
+  const bad: BadOp[] = parsed.flatMap((x) =>
+    x.r.success ? [] : [{ op: x.op, error: x.r.error.issues.slice(0, 3).map((i) => `${i.path.join(".") || "op"}: ${i.message.slice(0, 160)}`).join("; ") }],
+  );
+  if (!good.length) return { bp: null, dropped: ops.length, bad, why: ops.length ? whole.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : "no ops" };
   const plate = BlueprintSchema.shape.baseplate.safeParse(o.baseplate ?? null);
   const bp = BlueprintSchema.safeParse({
     title: String(o.title ?? "Your model").slice(0, 80) || "Your model",
@@ -157,7 +166,23 @@ export function readBlueprint(raw: unknown): { bp: Blueprint | null; dropped: nu
     baseplate: plate.success ? plate.data : null,
     ops: good.slice(0, 400),
   });
-  return bp.success ? { bp: bp.data, dropped: ops.length - good.length } : { bp: null, dropped: ops.length, why: bp.error.issues[0]?.message };
+  return bp.success ? { bp: bp.data, dropped: ops.length - good.length, bad } : { bp: null, dropped: ops.length, bad, why: bp.error.issues[0]?.message };
+}
+
+/** The exact JSON format of one operation, so Claude can fix a step it got wrong. */
+export function opFormat(name: unknown): string {
+  const options = (OpSchema as unknown as { options: { shape: { op: { value?: unknown } } }[] }).options;
+  const match = options.find((o) => o.shape.op.value === name);
+  if (!match) return `"op" must be one of: ${options.map((o) => String(o.shape.op.value)).join(", ")}`;
+  return JSON.stringify(z.toJSONSchema(match as unknown as z.ZodType));
+}
+
+/** Builder-style report lines for steps that were left out, with the format each one needs. */
+export function badOpIssues(bad: BadOp[]): string[] {
+  return bad.slice(0, 6).map((b) => {
+    const name = b.op && typeof b.op === "object" ? (b.op as Record<string, unknown>).op : undefined;
+    return `This step was invalid and left out: ${JSON.stringify(b.op).slice(0, 400)}\n  Problem: ${b.error}\n  Exact format for it: ${opFormat(name)}`;
+  });
 }
 
 let client: Anthropic | null = null;
@@ -166,7 +191,7 @@ function anthropic() {
   return client;
 }
 
-async function askForBlueprint(model: string, tier: Tier, user: string): Promise<{ bp: Blueprint | null; cost: number; note?: string }> {
+async function askForBlueprint(model: string, tier: Tier, user: string): Promise<{ bp: Blueprint | null; cost: number; note?: string; bad?: BadOp[] }> {
   const c = anthropic();
   const params = {
     model,
@@ -176,7 +201,10 @@ async function askForBlueprint(model: string, tier: Tier, user: string): Promise
   };
   const readOut = (raw: unknown, cost: number, how: string) => {
     const r = readBlueprint(raw);
-    if (r.bp) return { bp: r.bp, cost, note: r.dropped ? `${r.dropped} of Claude's steps didn't fit the format and were left out.` : undefined };
+    if (r.bp) {
+      if (r.bad.length) console.warn(`[planner] ${how} answer: left out ${r.bad.length} step(s): ${r.bad.map((b) => b.error).join(" | ").slice(0, 600)}`);
+      return { bp: r.bp, cost, bad: r.bad };
+    }
     console.warn(`[planner] ${how} answer unusable: ${r.why ?? "unknown"}`);
     return null;
   };
@@ -240,24 +268,27 @@ async function runClaude(tier: Tier, quality: Quality, first: string, notes: str
   if (!a.bp) return null;
   let bp = a.bp;
   let built = buildModel(bp, tier);
-  const issues = problems(built, tier);
+  const badIssues = badOpIssues(a.bad ?? []);
+  const issues = [...badIssues, ...problems(built, tier)];
   if (issues.length && cost < COST_CAP_USD) {
     const fix = await askForBlueprint(
       model,
       tier,
-      `${first}\n\nYour previous blueprint:\n${JSON.stringify(bp)}\n\nThe builder reported:\n- ${issues.join("\n- ")}\nReturn a corrected full blueprint.`,
+      `${first}\n\nYour previous blueprint${badIssues.length ? " (with the invalid steps left out)" : ""}:\n${JSON.stringify(bp)}\n\nThe builder reported:\n- ${issues.join("\n- ")}\nReturn a corrected full blueprint that includes every step, written in the exact formats above.`,
     );
     cost += fix.cost;
     spent.usd += fix.cost;
     if (fix.bp) {
       const second = buildModel(fix.bp, tier);
-      if (problems(second, tier).length <= issues.length && second.pieceCount > 0) {
+      const secondIssues = badOpIssues(fix.bad ?? []).length + problems(second, tier).length;
+      if (secondIssues <= issues.length && second.pieceCount > 0) {
         bp = fix.bp;
         built = second;
-        notes.push("Claude repaired the first draft after the stability check.");
-      }
-    }
-  }
+        notes.push(badIssues.length ? "Claude fixed steps that didn't fit the format on a second pass." : "Claude repaired the first draft after the stability check.");
+        if (fix.bad?.length) notes.push(`${fix.bad.length} of Claude's steps still didn't fit the format and were left out.`);
+      } else if (badIssues.length) notes.push(`${badIssues.length} of Claude's steps didn't fit the format and were left out.`);
+    } else if (badIssues.length) notes.push(`${badIssues.length} of Claude's steps didn't fit the format and were left out.`);
+  } else if (badIssues.length) notes.push(`${badIssues.length} of Claude's steps didn't fit the format and were left out.`);
   if (built.pieceCount === 0) return null;
   return { blueprint: bp, model: built, engine: "claude", costUsd: cost, notes };
 }

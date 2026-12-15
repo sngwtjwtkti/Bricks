@@ -13,7 +13,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { COLOR_NAMES } from "./catalog";
 import { EXTRA_KINDS, HATS, HOLDS, POSES } from "./extras";
 import { MAGIC_HOUSE, MAGIC_HOUSE_PROMPT } from "./showcase";
-import { BlueprintSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
+import { BlueprintSchema, OpSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
 import { buildModel, type Model } from "./build";
 import { templateBlueprint } from "./templates";
 import { composeBlueprint } from "./composer";
@@ -138,6 +138,28 @@ export function estimateDesignCost(tier: Tier, quality: Quality = "standard", pr
   return { model, inputTokens: input, outputTokens: output, typicalUsd: one, worstUsd: withRepair, batchOf10Usd: [one * 10, withRepair * 10] as [number, number] };
 }
 
+/**
+ * Read Claude's blueprint without throwing it all away for one bad operation: the title, summary and
+ * baseplate are tidied, and operations that don't match the schema are dropped (and counted).
+ */
+export function readBlueprint(raw: unknown): { bp: Blueprint | null; dropped: number; why?: string } {
+  const whole = BlueprintSchema.safeParse(raw);
+  if (whole.success) return { bp: whole.data, dropped: 0 };
+  if (!raw || typeof raw !== "object") return { bp: null, dropped: 0, why: "not an object" };
+  const o = raw as Record<string, unknown>;
+  const ops = Array.isArray(o.ops) ? o.ops : [];
+  const good = ops.map((op) => OpSchema.safeParse(op)).filter((r) => r.success).map((r) => r.data);
+  if (!good.length) return { bp: null, dropped: ops.length, why: ops.length ? whole.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : "no ops" };
+  const plate = BlueprintSchema.shape.baseplate.safeParse(o.baseplate ?? null);
+  const bp = BlueprintSchema.safeParse({
+    title: String(o.title ?? "Your model").slice(0, 80) || "Your model",
+    summary: String(o.summary ?? "").slice(0, 400),
+    baseplate: plate.success ? plate.data : null,
+    ops: good.slice(0, 400),
+  });
+  return bp.success ? { bp: bp.data, dropped: ops.length - good.length } : { bp: null, dropped: ops.length, why: bp.error.issues[0]?.message };
+}
+
 let client: Anthropic | null = null;
 function anthropic() {
   if (!client) client = new Anthropic();
@@ -152,31 +174,46 @@ async function askForBlueprint(model: string, tier: Tier, user: string): Promise
     system: SYSTEM(tier),
     messages: [{ role: "user" as const, content: user }],
   };
+  const readOut = (raw: unknown, cost: number, how: string) => {
+    const r = readBlueprint(raw);
+    if (r.bp) return { bp: r.bp, cost, note: r.dropped ? `${r.dropped} of Claude's steps didn't fit the format and were left out.` : undefined };
+    console.warn(`[planner] ${how} answer unusable: ${r.why ?? "unknown"}`);
+    return null;
+  };
   try {
     const res = await c.messages.parse({ ...params, output_config: { format: zodOutputFormat(BlueprintSchema) } });
     const cost = costOf(model, res.usage);
     if (res.stop_reason === "refusal") return { bp: null, cost, note: "Claude declined this request." };
-    if (res.parsed_output) {
-      const ok = BlueprintSchema.safeParse(res.parsed_output);
-      if (ok.success) return { bp: ok.data, cost };
-    }
+    if (res.stop_reason === "max_tokens") console.warn("[planner] structured answer hit max_tokens");
+    const got = res.parsed_output ? readOut(res.parsed_output, cost, "structured") : null;
+    if (got) return got;
     return { bp: null, cost, note: "Claude's answer did not match the blueprint format." };
   } catch (err) {
-    // Structured outputs can reject very large schemas; fall back to plain JSON in the text.
-    if (!(err instanceof Anthropic.BadRequestError)) throw err;
+    // Structured outputs can reject very large schemas, and a long answer can fail to parse;
+    // fall back to plain JSON in the text and read it leniently.
+    if (
+      err instanceof Anthropic.AuthenticationError ||
+      err instanceof Anthropic.PermissionDeniedError ||
+      err instanceof Anthropic.RateLimitError ||
+      err instanceof Anthropic.InternalServerError ||
+      err instanceof Anthropic.APIConnectionError
+    )
+      throw err;
+    console.warn(`[planner] structured output unavailable (${err instanceof Error ? err.message.slice(0, 200) : "error"}), asking for plain JSON`);
     const res = await c.messages.create({
       ...params,
-      messages: [{ role: "user", content: `${user}\n\nAnswer with only the blueprint as one JSON object with keys title, summary, baseplate, ops.` }],
+      messages: [{ role: "user", content: `${user}\n\nAnswer with only the blueprint as one JSON object with keys title, summary, baseplate, ops. No other text.` }],
     });
     const cost = costOf(model, res.usage);
     if (res.stop_reason === "refusal") return { bp: null, cost, note: "Claude declined this request." };
+    if (res.stop_reason === "max_tokens") console.warn("[planner] plain answer hit max_tokens");
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
     try {
-      const ok = BlueprintSchema.safeParse(JSON.parse(json));
-      if (ok.success) return { bp: ok.data, cost };
-    } catch {
-      /* fall through */
+      const got = readOut(JSON.parse(json), cost, "plain");
+      if (got) return got;
+    } catch (e) {
+      console.warn(`[planner] plain answer is not JSON (${e instanceof Error ? e.message.slice(0, 120) : "error"}), ${text.length} chars, stop=${res.stop_reason}`);
     }
     return { bp: null, cost, note: "Claude's answer could not be read." };
   }
@@ -193,15 +230,14 @@ function problems(m: Model, tier: Tier): string[] {
   return out;
 }
 
-async function runClaude(tier: Tier, quality: Quality, first: string, notes: string[]): Promise<PlanResult | null> {
+async function runClaude(tier: Tier, quality: Quality, first: string, notes: string[], spent: { usd: number }): Promise<PlanResult | null> {
   const model = plannerModel(quality);
   let cost = 0;
   const a = await askForBlueprint(model, tier, first);
   cost += a.cost;
-  if (!a.bp) {
-    if (a.note) notes.push(a.note);
-    return null;
-  }
+  spent.usd += a.cost;
+  if (a.note) notes.push(a.note);
+  if (!a.bp) return null;
   let bp = a.bp;
   let built = buildModel(bp, tier);
   const issues = problems(built, tier);
@@ -212,6 +248,7 @@ async function runClaude(tier: Tier, quality: Quality, first: string, notes: str
       `${first}\n\nYour previous blueprint:\n${JSON.stringify(bp)}\n\nThe builder reported:\n- ${issues.join("\n- ")}\nReturn a corrected full blueprint.`,
     );
     cost += fix.cost;
+    spent.usd += fix.cost;
     if (fix.bp) {
       const second = buildModel(fix.bp, tier);
       if (problems(second, tier).length <= issues.length && second.pieceCount > 0) {
@@ -247,6 +284,7 @@ async function runRemote(body: Record<string, unknown>, tier: Tier, notes: strin
 
 export async function planDesign(prompt: string, tier: Tier, quality: Quality = "standard"): Promise<PlanResult> {
   const notes: string[] = [];
+  const spent = { usd: 0 };
   try {
     const remote = await runRemote({ prompt, tier, quality }, tier, notes);
     if (remote) return remote;
@@ -255,19 +293,22 @@ export async function planDesign(prompt: string, tier: Tier, quality: Quality = 
       const draft = composeBlueprint(prompt, tier);
       const ask = `Design this as a ${TIERS[tier].label.toLowerCase()} kit: ${prompt}`;
       const first = draft ? `${ask}\n\nA rule-based draft for the same description, which you may improve or replace:\n${JSON.stringify(draft)}` : ask;
-      const r = await runClaude(tier, quality, first, notes);
+      const r = await runClaude(tier, quality, first, notes, spent);
       if (r) return r;
     }
   } catch (err) {
+    console.error("[planner] AI designer failed", err);
     notes.push(`The AI designer failed (${err instanceof Error ? err.message.slice(0, 120) : "error"}), so a template was used.`);
   }
   const blueprint = templateBlueprint(prompt, tier);
   if (!aiEnabled()) notes.push("Designed with the built-in templates (no AI key is set).");
-  return { blueprint, model: buildModel(blueprint, tier), engine: "template", costUsd: 0, notes };
+  // what Claude cost before the fallback still counts toward the design's budget
+  return { blueprint, model: buildModel(blueprint, tier), engine: "template", costUsd: spent.usd, notes };
 }
 
 export async function planEdit(prev: Blueprint, instruction: string, tier: Tier, originalPrompt: string, quality: Quality = "standard"): Promise<PlanResult> {
   const notes: string[] = [];
+  const spent = { usd: 0 };
   try {
     const remote = await runRemote({ prompt: originalPrompt, tier, quality, edit: instruction, blueprint: prev }, tier, notes);
     if (remote) return remote;
@@ -277,6 +318,7 @@ export async function planEdit(prev: Blueprint, instruction: string, tier: Tier,
         quality,
         `The customer asked for: ${originalPrompt}\nCurrent blueprint:\n${JSON.stringify(prev)}\n\nChange it like this: ${instruction}\nKeep everything else the same. Return the full new blueprint.`,
         notes,
+        spent,
       );
       if (r) return r;
     }
@@ -285,5 +327,5 @@ export async function planEdit(prev: Blueprint, instruction: string, tier: Tier,
   }
   const { blueprint, note } = mockEdit(prev, instruction, tier, originalPrompt);
   notes.push(note);
-  return { blueprint, model: buildModel(blueprint, tier), engine: "template", costUsd: 0, notes };
+  return { blueprint, model: buildModel(blueprint, tier), engine: "template", costUsd: spent.usd, notes };
 }

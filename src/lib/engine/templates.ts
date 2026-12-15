@@ -307,19 +307,6 @@ const heart: Gen = (s, c) => {
   return { ops };
 };
 
-const statue: Gen = (s, c) => {
-  const main = c.hasMain ? c.main : "medium azure";
-  const k = s(10) / 10;
-  return {
-    ops: [
-      box(0, Math.round(11 * k), 0, Math.round(11 * k), 0, 1, "dark gray"),
-      { op: "cone", cx: 6 * k, cy: 6 * k, r0: 4.5 * k, r1: 2 * k, z0: 2, z1: Math.round(7 * k), color: main },
-      { op: "ellipsoid", cx: 6 * k, cy: 6 * k, cz: 9 * k, rx: 3.2 * k, ry: 3.2 * k, rz: 2.4 * k, color: c.second === main ? "white" : c.second },
-      { op: "smooth", colors: [], curved: false, minZ: 3 },
-    ],
-  };
-};
-
 const FAMILIES: { words: string[]; gen: Gen; title: string }[] = [
   { words: ["truck", "lorry", "fire engine", "firetruck", "fire truck", "bus", "van", "tractor"], gen: truck, title: "Truck" },
   { words: ["car", "racer", "race car", "taxi", "jeep", "convertible", "vehicle", "buggy"], gen: car, title: "Car" },

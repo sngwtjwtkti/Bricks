@@ -5,9 +5,20 @@
  * from the stadium / vehicle / aircraft / rocket / animal builders plus the scene builders.
  * Returns null when the prompt names nothing it knows, so the older planners can try.
  */
-import type { Blueprint, Op, Tier } from "./blueprint";
+import { TIERS, type Blueprint, type Op, type Tier } from "./blueprint";
+import { buildModel } from "./build";
 import type { Fig } from "./extras";
-import { ANIMALS, AIRCRAFT, VEHICLE_KINDS } from "./scene-more";
+import { Design } from "./design";
+import { ANIMALS, AIRCRAFT, VEHICLE_KINDS, applyMoreOp } from "./scene-more";
+
+/** Where an animal really reaches, relative to its x/y, so pens never overlap. */
+function animalBox(species: Animal, facing: "+x" | "-x"): { x0: number; x1: number; y0: number; y1: number } {
+  const d = new Design();
+  applyMoreOp(d, { op: "animal", species, x: 0, y: 0, facing } as never, { n: 1 });
+  const pts = [...d.cells.keys()].map((k) => k.split(",").map(Number));
+  for (const e of d.elements) pts.push([e.x, e.y], [e.x + e.w - 1, e.y + e.d - 1]);
+  return { x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), y1: Math.max(...pts.map((p) => p[1])) };
+}
 
 type Vehicle = (typeof VEHICLE_KINDS)[number];
 type Animal = (typeof ANIMALS)[number];
@@ -313,17 +324,32 @@ function zoo(prompt: string, tier: Tier): Blueprint {
     p.ops.push({ op: "figure", x: 13, y: 13, facing: "-x", fig: FIGS.keeper, label: "Keeper", g: "keeper" });
     return bp(p, prompted(prompt, titleCase(pool[0])), `A ${pool[0]} and its keeper.`);
   }
-  const spots: [number, number][] = [[1, 1], [17, 1], [1, 15], [17, 15]];
+  // pens above and below the path: the first animal in a row starts at the left edge, a second one
+  // faces it from the right edge when there is room; animals that fit nowhere are left out
   const n = tier === "large" ? 4 : 2;
+  const rows = [{ y: 1, end: -1 }, { y: 15, end: -1 }];
+  const kept: Animal[] = [];
   for (let i = 0; i < n; i++) {
     const a = pool[i % pool.length];
-    p.ops.push({ op: "animal", species: a, x: spots[i][0], y: spots[i][1], facing: i % 2 ? "-x" : "+x", label: titleCase(a), g: `pen${i}` });
+    for (const row of rows) {
+      const first = row.end < 0;
+      if (!first && tier !== "large") continue;
+      const facing = first ? "+x" : "-x";
+      const box = animalBox(a, facing);
+      if (box.y1 - box.y0 > 11) break;
+      const x = first ? 1 - box.x0 : 30 - box.x1;
+      if (!first && x + box.x0 <= row.end + 1) continue;
+      p.ops.push({ op: "animal", species: a, x, y: row.y - box.y0, facing, label: titleCase(a), g: `pen${i}` });
+      row.end = first ? x + box.x1 : 99;
+      kept.push(a);
+      break;
+    }
   }
   p.ops.push({ op: "path", x0: 0, y0: 13, x1: 31, y1: 14, color: "tan", g: "path" });
   p.ops.push({ op: "figure", x: 15, y: 28, facing: "-y", fig: FIGS.keeper, label: "Keeper", g: "people" }, { op: "figure", x: 20, y: 28, facing: "-y", fig: FIGS.walker[0], label: "Visitor", g: "people" });
   p.ops.push({ op: "prop", t: "palm tree", x: 27, y: 27, g: "trees" }, { op: "prop", t: "round tree", x: 2, y: 28, g: "trees" });
   if (tier === "large") p.ops.push({ op: "vehicle", kind: "jeep", x: 4, y: 24, facing: "+x", label: "Safari jeep", g: "jeep" });
-  return bp(p, prompted(prompt, "Zoo"), `A zoo with ${pool.slice(0, n).join(", ")}, a path, a keeper and visitors.`);
+  return bp(p, prompted(prompt, "Zoo"), `A zoo with ${[...new Set(kept)].join(", ")}, a path, a keeper and visitors.`);
 }
 
 // ---- single subjects ----
@@ -355,8 +381,32 @@ function oneAnimal(prompt: string, tier: Tier, a: Animal): Blueprint {
   return zoo(prompt, tier);
 }
 
+/**
+ * Keep a composed scene inside the kit's piece budget: drop the last-added details (people, props,
+ * second vehicles) one at a time until it fits. The first operation, the main build, always stays.
+ */
+function fitBudget(b: Blueprint | null, tier: Tier): Blueprint | null {
+  if (!b) return b;
+  const max = TIERS[tier].maxPieces;
+  let cur = b;
+  for (let i = 0; i < 12; i++) {
+    const m = buildModel(cur, tier);
+    if (m.pieceCount <= max) return cur;
+    // a lone stadium sheds players first; a scene drops its last-added piece
+    const only = cur.ops.length === 1 ? cur.ops[0] : null;
+    if (only && only.op === "stadium" && (only.players ?? 0) > 0) cur = { ...cur, ops: [{ ...only, players: (only.players ?? 1) - 1 }] };
+    else if (cur.ops.length > 1) cur = { ...cur, ops: cur.ops.slice(0, -1) };
+    else break;
+  }
+  return cur;
+}
+
 /** The composer's entry point: a blueprint for the prompt, or null when it knows nothing in it. */
 export function composeBlueprint(prompt: string, tier: Tier): Blueprint | null {
+  return fitBudget(composeRaw(prompt, tier), tier);
+}
+
+function composeRaw(prompt: string, tier: Tier): Blueprint | null {
   const p = prompt.toLowerCase();
   if (has(p, ["stadium", "soccer", "football", "arena", "pitch", "world cup", "basketball court"])) return stadium(prompt, tier);
   if (has(p, ["farm", "barn", "ranch", "farmyard"])) return farm(prompt, tier);
@@ -379,6 +429,6 @@ export function composeBlueprint(prompt: string, tier: Tier): Blueprint | null {
 
 /** When nothing at all matches: a small town scene rather than an abstract shape. */
 export function fallbackBlueprint(prompt: string, tier: Tier): Blueprint {
-  const b = street(prompt, tier);
+  const b = fitBudget(street(prompt, tier), tier)!;
   return { ...b, title: prompted(prompt, "Brick Town"), summary: "The free designer does not know this subject yet, so it built a town scene. With the AI designer switched on it designs the exact subject." };
 }

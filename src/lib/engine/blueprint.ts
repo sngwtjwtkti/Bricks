@@ -128,7 +128,17 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
         d.smooth(op.colors.length ? op.colors : null, op.curved, Math.max(0, op.minZ));
         break;
       default:
-        if ((MORE_OPS as readonly string[]).includes(op.op)) applyMoreOp(d, op as MoreOp, counter);
+        if ((MORE_OPS as readonly string[]).includes(op.op)) {
+          let mo = op as MoreOp;
+          // a big animal that would not fit under the tier's height is built at normal size instead
+          if (mo.op === "animal" && (mo.scale ?? 1) > 1) {
+            const probe = new Design();
+            applyMoreOp(probe, mo, { n: 1 });
+            const top = Math.max(0, ...[...probe.cells.keys()].map((k) => Number(k.split(",")[2])), ...probe.elements.map((e) => e.z));
+            if (top >= lim.maxZ) mo = { ...mo, scale: 1 };
+          }
+          applyMoreOp(d, mo, counter);
+        }
         else applySceneOp(d, op as SceneOp, counter);
     }
   }
@@ -142,6 +152,17 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
     return e.x >= 0 && e.y >= 0 && e.x + w <= maxX && e.y + dd <= maxY;
   });
   // Drop sloped elements that ended up outside the volume (e.g. a slope placed at the edge).
+  const keep = d.elements.filter((e) => inside(e.x, e.y, e.z) && inside(e.x + e.w - 1, e.y + e.d - 1, e.z));
+  if (keep.length !== d.elements.length) {
+    const idx = new Map(keep.map((e, i) => [e, i]));
+    const old = d.elements;
+    d.elements = keep;
+    for (const [k, v] of [...d.ecells]) {
+      const ni = idx.get(old[v.i]);
+      if (ni === undefined) d.ecells.delete(k);
+      else d.ecells.set(k, { i: ni, info: v.info });
+    }
+  }
   return d;
 }
 

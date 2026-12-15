@@ -779,7 +779,7 @@ function animal(d: Design, op: Op<"animal">, g: string) {
     fill(off + 1, off + W - 2, v0, v1 - 1, bz0, bz0, c2); // belly
     for (const u of [off, off + W - 1]) fill(u, u, v1 - 1, v1, bz0 - 1, bz0 - 1, c); // little arms
     // tail
-    for (let i = 1; i <= back; i++) fill(off + 1, off + W - 2, v0 - i, v0 - i, bz0 + Math.floor((i - 1) / 3), bz0 + Math.floor((i - 1) / 3) + (i < back / 2 ? 1 : 0), c);
+    for (let i = 1; i <= back; i++) fill(off + 1, off + W - 2, v0 - i, v0 - i, bz0 + Math.floor((i - 1) / 3), bz0 + Math.floor((i - 1) / 3) + 1, c);
   } else {
     // legs at the four corners
     for (const u of [off, off + W - lw]) for (const v of [v0, v1 - lw + 1]) fill(u, u + lw - 1, v, v + lw - 1, 0, leg - 1, legC);
@@ -792,7 +792,10 @@ function animal(d: Design, op: Op<"animal">, g: string) {
     switch (b.tail) {
       case "up": fill(off + Math.floor(W / 2) - 1, off + Math.floor(W / 2) - 1, v0 - 1, v0 - 1, tz, tz + 2 * k, c); break;
       case "down": fill(off + Math.floor(W / 2) - 1, off + Math.floor(W / 2), v0 - 1, v0 - 1, Math.max(1, tz - 2 * k), tz, b.mane ? c2 : op.species === "elephant" ? c : c2); break;
-      case "long": for (let i = 1; i <= back; i++) put(off + Math.floor(W / 2) - 1, v0 - i, tz + Math.floor(i / 2), i > back - 2 ? c2 : c); break;
+      case "long":
+        // each step overlaps the next by a layer, so the bricks can lock along the whole tail
+        for (let i = 1; i <= back; i++) for (const zz of new Set([tz + Math.floor(i / 2), tz + Math.floor((i + 1) / 2)])) put(off + Math.floor(W / 2) - 1, v0 - i, zz, i > back - 2 ? c2 : c);
+        break;
       case "curl": fill(off + Math.floor(W / 2) - 1, off + Math.floor(W / 2) - 1, v0 - 1, v0 - 1, tz, tz + 1, c); break;
       case "tuft": fill(off + Math.floor(W / 2) - 1, off + Math.floor(W / 2) - 1, v0 - 1, v0 - 1, tz - 2, tz, c); put(off + Math.floor(W / 2) - 1, v0 - 1, tz - 3, c2); break;
       case "short": put(off + Math.floor(W / 2) - 1, v0 - 1, tz, c); break;
@@ -823,7 +826,8 @@ function animal(d: Design, op: Op<"animal">, g: string) {
   // snout / muzzle
   if (snout) fill(hu0 + Math.floor(hw / 2) - 1, hu0 + Math.floor(hw / 2), hv1 + 1, hv1 + snout, hz0, hz0 + Math.max(0, Math.floor(hh / 2) - 1), op.species === "cow" || op.species === "pig" ? b.nose ?? c : c);
   if (b.nose) {
-    const nv = hv1 + snout + (snout ? 0 : 1);
+    // with no muzzle the nose sits in the face itself, held by the head above it
+    const nv = hv1 + snout;
     if (!snout) fill(hu0 + Math.floor(hw / 2) - 1, hu0 + Math.floor(hw / 2), nv, nv, hz0, hz0, b.nose);
     else fill(hu0 + Math.floor(hw / 2) - 1, hu0 + Math.floor(hw / 2), nv, nv, hz0 + Math.max(0, Math.floor(hh / 2) - 1), hz0 + Math.max(0, Math.floor(hh / 2) - 1), b.nose);
   }
@@ -866,7 +870,9 @@ function animal(d: Design, op: Op<"animal">, g: string) {
   }
   // round off the back and the head a little
   const [bx0, bx1, by0, by1] = f.box(0, Wt - 1, 0, L - 1);
-  d.smooth(b.spots ? [c, c2] : [c], true, Math.max(1, bz1), [bx0, bx1, by0, by1]);
+  // round off the body and head, but not the tail (its steps must stay bricks to hold together)
+  const [sx0, sx1, sy0, sy1] = f.box(0, Wt - 1, v0, L - 1);
+  d.smooth(b.spots ? [c, c2] : [c], true, Math.max(1, bz1), [sx0, sx1, sy0, sy1]);
   zone(d, g, op.label ?? cap(op.species), bx0, by0, bx1, by1);
 }
 

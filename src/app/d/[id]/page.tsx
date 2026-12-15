@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Studio, { type DesignData } from "@/components/studio";
+import LocalDesign from "@/components/local-design";
 import { getViewer } from "@/lib/auth";
+import { ephemeralStore } from "@/lib/config";
 import { canEdit, canView, loadDesign, presentDesign } from "@/lib/designs";
 import { getStore } from "@/lib/store";
 
@@ -14,6 +16,7 @@ export default async function DesignPage({ params }: PageProps<"/d/[id]">) {
   const { id } = await params;
   const viewer = await getViewer();
   const found = await loadDesign(id);
+  if (!found && ephemeralStore()) return <LocalDesign id={id} signedIn={!!viewer.userId} email={viewer.email} />;
   if (!found || !canView(found.design, viewer)) notFound();
   const versions = await getStore().listVersions(id);
   const initial = {

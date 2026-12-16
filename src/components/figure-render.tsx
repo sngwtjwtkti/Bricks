@@ -185,6 +185,7 @@ export default function FigureRender({ spec, size = 320 }: { spec: FigureSpec; s
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [why, setWhy] = useState("");
   const key = useMemo(() => JSON.stringify(spec), [spec]);
   const stage = useRef<ReturnType<typeof makeStudio> | null>(null);
 
@@ -193,8 +194,8 @@ export default function FigureRender({ spec, size = 320 }: { spec: FigureSpec; s
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    } catch {
-      queueMicrotask(() => setFailed(true));
+    } catch (e) {
+      queueMicrotask(() => { setFailed(true); setWhy(`webgl: ${e instanceof Error ? e.message : String(e)}`.slice(0, 120)); });
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -229,14 +230,14 @@ export default function FigureRender({ spec, size = 320 }: { spec: FigureSpec; s
         s.render();
         setReady(true);
       })
-      .catch(() => { if (live) setFailed(true); });
+      .catch((e) => { if (live) { setFailed(true); setWhy(`build: ${e instanceof Error ? e.message : String(e)}`.slice(0, 120)); } });
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="relative mx-auto" style={{ width: size, height: size * 1.25 }}>
+    <div className="relative mx-auto" style={{ width: size, height: size * 1.25 }} data-figure-3d={failed ? `failed ${why}` : ready ? "ready" : "loading"}>
       <div ref={host} className={ready && !failed ? "cursor-grab active:cursor-grabbing" : "invisible absolute inset-0"} aria-label={`3D figure of ${spec.name}: drag to turn`} role="img" />
-      {(!ready || failed) && <div className="absolute inset-0 flex items-center justify-center"><FigurePreview spec={spec} size={size * 0.75} /></div>}
+      {(!ready || failed) && <div className="absolute inset-0 flex items-center justify-center" title={failed ? `3D view unavailable (${why})` : "Loading 3D view"}><FigurePreview spec={spec} size={size * 0.75} /></div>}
     </div>
   );
 }

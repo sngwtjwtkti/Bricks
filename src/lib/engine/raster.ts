@@ -25,6 +25,10 @@ export interface RasterOptions {
   highlightExtras?: Set<number> | null;
   background?: [number, number, number, number] | "studio";
   shadows?: boolean;
+  /** Ambient occlusion (default on). */
+  ao?: boolean;
+  /** How dark the silhouette line is (1 = none, default 0.72). Instruction pages use a stronger line. */
+  outline?: number;
 }
 
 export interface Image {
@@ -180,10 +184,10 @@ export function renderImage(model: Pick<Model, "elements" | "baseplate" | "extra
     const fill = Math.max(0, dot(n, FILL));
     const sky = 0.5 + 0.5 * n[1];
     const sh = diff > 0 ? shadowAt([p[0] + n[0] * 0.05, p[1] + n[1] * 0.05, p[2] + n[2] * 0.05]) : 0;
-    const amb = 0.34 + 0.16 * sky;
+    const amb = 0.4 + 0.16 * sky;
     const lightAmt = amb + 0.62 * diff * (0.35 + 0.65 * sh) + 0.14 * fill;
     const half = norm([LIGHT[0] + toCam[0], LIGHT[1] + toCam[1], LIGHT[2] + toCam[2]]);
-    const spec = Math.pow(Math.max(0, dot(n, half)), 40) * 0.35 * sh;
+    const spec = Math.pow(Math.max(0, dot(n, half)), 60) * 0.45 * sh + Math.pow(Math.max(0, dot(n, half)), 8) * 0.06;
     let c = [base[0] * lightAmt + 255 * spec, base[1] * lightAmt + 255 * spec, base[2] * lightAmt + 255 * spec] as [number, number, number];
     if (b.glow) c = [base[0] * 0.75 + 70, base[1] * 0.75 + 70, base[2] * 0.75 + 70];
     if (faded(b)) {
@@ -264,32 +268,62 @@ export function renderImage(model: Pick<Model, "elements" | "baseplate" | "extra
     });
   }
 
-  // ---- outlines between parts and at silhouettes (before trans, so glass stays clean) ----
+  // ---- ambient occlusion (screen space): crevices, seams and the ground under parts get darker ----
+  const pxPerStud = scale / dist;
+  if (opts.ao !== false) {
+    const R = Math.max(2, pxPerStud * 0.32);
+    const SAMPLES = 12;
+    const offs: [number, number, number][] = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      const a = (i / SAMPLES) * Math.PI * 2 + 0.4;
+      const rr = R * (0.35 + 0.65 * ((i * 7) % SAMPLES) / SAMPLES);
+      offs.push([Math.round(Math.cos(a) * rr), Math.round(Math.sin(a) * rr), rr]);
+    }
+    const range = 0.9; // studs: occluders further in front than this don't count (no halos)
+    const occ = new Float32Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const k = y * w + x;
+        if (ids[k] < 0) continue;
+        const z = zbuf[k];
+        let o = 0;
+        for (const [dx, dy] of offs) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const dz = z - zbuf[yy * w + xx];
+          if (dz > 0.03 && dz < range) o += 1 - dz / range;
+        }
+        occ[k] = o / SAMPLES;
+      }
+    for (let k = 0; k < w * h; k++)
+      if (occ[k] > 0) {
+        const f = 1 - Math.min(0.3, occ[k] * 0.6);
+        const k3 = k * 3;
+        col[k3] *= f; col[k3 + 1] *= f; col[k3 + 2] *= f;
+      }
+  }
+
+  // ---- soft outline at the silhouette and at big depth steps only (seams come from the geometry) ----
   const edge = new Float32Array(w * h);
-  const rr = Math.max(1, Math.round(ss * 0.75));
+  const rr = Math.max(1, Math.round(ss * 0.6));
   for (let y = rr; y < h - rr; y++)
     for (let x = rr; x < w - rr; x++) {
       const k = y * w + x;
-      const id = ids[k];
-      if (id < 0) continue;
+      if (ids[k] < 0) continue;
       const z = zbuf[k];
       for (const [dx, dy] of [[rr, 0], [0, rr], [-rr, 0], [0, -rr]]) {
         const k2 = (y + dy) * w + x + dx;
-        const id2 = ids[k2];
-        if (id2 !== id && (id2 < 0 || zbuf[k2] > z - 0.02 || Math.abs(zbuf[k2] - z) > 0.3)) {
-          edge[k] = 1;
-          break;
-        }
-        if (Math.abs(zbuf[k2] - z) > Math.max(0.6, z * 0.02)) {
+        if (ids[k2] < 0 || zbuf[k2] - z > Math.max(1.2, z * 0.03)) {
           edge[k] = 1;
           break;
         }
       }
     }
+  const ink = opts.outline ?? 0.72;
   for (let k = 0; k < w * h; k++)
     if (edge[k]) {
       const k3 = k * 3;
-      col[k3] *= 0.42; col[k3 + 1] *= 0.42; col[k3 + 2] *= 0.42;
+      col[k3] *= ink; col[k3 + 1] *= ink; col[k3 + 2] *= ink;
     }
 
   // ---- see-through parts, back to front ----
@@ -301,7 +335,7 @@ export function renderImage(model: Pick<Model, "elements" | "baseplate" | "extra
   for (let i = 0; i < glow.length; i++) if (glow[i]) { any = true; break; }
   if (any) {
     const blurred = blur(glow, w, h, Math.round(7 * ss), 3);
-    for (let i = 0; i < col.length; i++) col[i] += blurred[i] * 0.85 + glow[i] * 0.12;
+    for (let i = 0; i < col.length; i++) col[i] += Math.min(90, blurred[i] * 0.55) + glow[i] * 0.1;
   }
 
   // ---- downsample ----
@@ -316,9 +350,15 @@ export function renderImage(model: Pick<Model, "elements" | "baseplate" | "extra
         }
       const n = ss * ss;
       const o = (y * W + x) * 4;
-      out[o] = r0 / n; out[o + 1] = g0 / n; out[o + 2] = b0 / n; out[o + 3] = 255;
+      out[o] = tone(r0 / n); out[o + 1] = tone(g0 / n); out[o + 2] = tone(b0 / n); out[o + 3] = 255;
     }
   return { width: W, height: Hh, data: out };
+}
+
+/** Soft filmic curve: lifts the mid tones (whites stay white on the shaded side, like a studio photo) and rolls off highlights. */
+const TONE_K = 1.5, TONE_N = 1 - Math.exp(-TONE_K);
+function tone(v: number) {
+  return (255 * (1 - Math.exp((-TONE_K * Math.max(0, v)) / 255))) / TONE_N;
 }
 
 /** Scanline-free triangle fill with barycentric weights (pixel centres). */

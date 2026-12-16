@@ -172,7 +172,7 @@ export async function makeBooklet(model: Model, opts: { prompt: string; brand: s
     for (const i of newIds) visible.add(i);
     for (const i of newX) visibleX.add(i);
     if (scene) {
-      const img = await picture(pdf, model, { width: 520, height: 360, ss: 1, shadows: false, visible, visibleExtras: visibleX, highlight: new Set(newIds), highlightExtras: new Set(newX) });
+      const img = await picture(pdf, model, { width: 520, height: 360, ss: 1, shadows: false, ao: false, outline: 0.5, visible, visibleExtras: visibleX, highlight: new Set(newIds), highlightExtras: new Set(newX) });
       drawPicture(page, img, 40, top - 72, W - 80, half - 86);
     } else {
       const d = renderModel(model.elements, { visible, highlight: new Set(newIds), baseplate: model.baseplate, showBaseplate: showBase });

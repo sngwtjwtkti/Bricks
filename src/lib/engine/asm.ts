@@ -39,7 +39,7 @@ const BRICKS: Record<string, string> = {
   "1x1": "3005", "1x2": "3004", "1x3": "3622", "1x4": "3010", "1x6": "3009", "1x8": "3008",
   "2x2": "3003", "2x3": "3002", "2x4": "3001", "2x6": "2456", "2x8": "3007", "2x10": "3006",
 };
-const TILES: Record<string, string> = { "1x1": "3070b", "1x2": "3069b", "1x4": "2431", "2x2": "3068b", "2x4": "87079" };
+const TILES: Record<string, string> = { "1x1": "3070b", "1x2": "3069b", "1x3": "63864", "1x4": "2431", "1x6": "6636", "1x8": "4162", "2x2": "3068b", "2x4": "87079" };
 const dims = (w: number, d: number) => `${Math.min(w, d)}x${Math.max(w, d)}`;
 
 export class Asm {

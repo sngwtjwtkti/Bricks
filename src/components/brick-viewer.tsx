@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { isTrans, rgbOf } from "@/lib/engine/catalog";
 import type { Baseplate, Element } from "@/lib/engine/design";
 import type { Extra } from "@/lib/engine/extras";
@@ -50,10 +51,14 @@ function buildScene(group: THREE.Group, props: ViewerProps) {
     if (!m) {
       const trans = isTrans(color);
       const c = colorOf(color);
-      m = new THREE.MeshStandardMaterial({
+      // moulded ABS: a glossy clear coat over a slightly soft base, like product photos
+      m = new THREE.MeshPhysicalMaterial({
         color: c,
-        roughness: trans ? 0.15 : 0.38,
-        metalness: color === "pearl gold" || color === "flat silver" ? 0.45 : 0,
+        roughness: trans ? 0.08 : 0.3,
+        metalness: color === "pearl gold" || color === "flat silver" ? 0.55 : 0,
+        clearcoat: trans ? 0.6 : 0.35,
+        clearcoatRoughness: 0.18,
+        transmission: 0,
         side: THREE.DoubleSide,
         transparent: trans || faded,
         opacity: faded ? 0.16 : trans ? 0.62 : 1,
@@ -65,7 +70,6 @@ function buildScene(group: THREE.Group, props: ViewerProps) {
     }
     return m;
   };
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x1d1a17, transparent: true, opacity: 0.32 });
 
   for (const b of batches) {
     if (!b.pos.length) continue;
@@ -79,8 +83,6 @@ function buildScene(group: THREE.Group, props: ViewerProps) {
     mesh.receiveShadow = !trans;
     if (trans) mesh.renderOrder = 2;
     group.add(mesh);
-    // outlines on bricks only (the look of an instruction booklet), not on round organic parts
-    if (!faded && b.owner === "e") group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edgeMat));
   }
 }
 
@@ -103,12 +105,17 @@ export default function BrickViewer(props: ViewerProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58d, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff6e8, 2.2);
+    // soft studio reflections on the plastic
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.55;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a58d, 0.9));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0005;
@@ -124,6 +131,11 @@ export default function BrickViewer(props: ViewerProps) {
     controls.maxPolarAngle = Math.PI * 0.52;
     const group = new THREE.Group();
     scene.add(group);
+    // a soft shadow on the "table" under the model, so it stands on something
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.18 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
 
     const fit = () => {
       const box = new THREE.Box3().setFromObject(group);
@@ -137,6 +149,8 @@ export default function BrickViewer(props: ViewerProps) {
       camera.updateProjectionMatrix();
       controls.target.copy(c);
       controls.update();
+      ground.position.set(c.x, box.min.y - 0.01, c.z);
+      ground.scale.set(r * 6, r * 6, 1);
       // shadow camera covers the model
       sun.position.set(c.x - r * 0.9, c.y + r * 2.2, c.z + r * 1.1);
       sun.target.position.copy(c);
@@ -171,6 +185,8 @@ export default function BrickViewer(props: ViewerProps) {
       ro.disconnect();
       controls.dispose();
       disposeGroup(group);
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       el.removeChild(renderer.domElement);
       state.current = null;

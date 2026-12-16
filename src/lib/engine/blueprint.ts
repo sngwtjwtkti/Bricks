@@ -63,6 +63,7 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
   const maxY = plate || lim.maxY;
   const inside = (x: number, y: number, zz: number) => x >= 0 && y >= 0 && zz >= 0 && x < maxX && y < maxY && zz < lim.maxZ;
   const d = new Design();
+  d.maxZ = lim.maxZ;
   const set = (x: number, y: number, zz: number, c: string) => {
     if (inside(x, y, zz)) d.set(x, y, zz, c);
   };

@@ -447,10 +447,10 @@ function vehicle(d: Design, op: Op<"vehicle">, g: string) {
       // flat rear deck
       fill(0, Wd - 1, 0, cab0, 3, 3, body);
       if (low) {
-        // rear wing on two posts
+        // rear wing: a thin 1x6 plate on two posts
         fill(1, 1, 0, 0, 4, 4, trim);
         fill(4, 4, 0, 0, 4, 4, trim);
-        fill(0, Wd - 1, 0, 0, 5, 5, trim);
+        place("plate", 0, Wd - 1, 0, 0, 5, f.r % 2 === 0 ? 0 : 1, { c: trim, n: 106 });
         // racing stripe down the middle
         bonnet(3, 0, 1);
         bonnet(3, 2, 3, trim);
@@ -555,7 +555,7 @@ function vehicle(d: Design, op: Op<"vehicle">, g: string) {
     if (x >= 0 && y >= 0) d.extras.push({ t: "minifig", x, y, z: -1, r: f.r, fig: op.driver, g });
   }
   const [bx0, bx1, by0, by1] = f.box(0, Wd - 1, 0, L - 1);
-  zone(d, g, op.label ?? cap(op.kind), bx0, by0, bx1, by1);
+  zone(d, g, op.label ?? cap(op.kind), bx0, by0, bx1, by1, "smooth");
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -614,7 +614,7 @@ function aircraft(d: Design, op: Op<"aircraft">, g: string) {
   for (let zz = 4; zz <= (big ? 7 : 6); zz++) for (let v = 0; v <= 2 - Math.floor((zz - 4) / 2); v++) for (const u of [c0 + 1, c0 + 2]) put(u, v, zz, trim);
   for (let u = c0 - 3; u <= c1 + 3; u++) for (const v of [0, 1]) put(u, v, 3, u < c0 || u > c1 ? body : body);
   const [bx0, bx1, by0, by1] = f.box(0, W - 1, 0, L - 1);
-  zone(d, g, op.label ?? (big ? "Airliner" : "Plane"), bx0, by0, bx1, by1);
+  zone(d, g, op.label ?? (big ? "Airliner" : "Plane"), bx0, by0, bx1, by1, "smooth");
 }
 
 function helicopter(d: Design, op: Op<"aircraft">, g: string) {
@@ -650,7 +650,7 @@ function helicopter(d: Design, op: Op<"aircraft">, g: string) {
   const [rx, ry] = f.pt(1, 9);
   d.extras.push({ t: "rotor", x: rx, y: ry, z: -1, r: 0, c: "dark gray", c2: "black", g });
   const [bx0, bx1, by0, by1] = f.box(0, W - 1, 0, L - 1);
-  zone(d, g, op.label ?? "Helicopter", bx0, by0, bx1, by1);
+  zone(d, g, op.label ?? "Helicopter", bx0, by0, bx1, by1, "smooth");
 }
 
 // ------------------------------------------------------------------------------------------

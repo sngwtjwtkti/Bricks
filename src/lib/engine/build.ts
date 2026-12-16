@@ -2,6 +2,7 @@ import { BASEPLATES, COLORS, PART_BY_ID } from "./catalog";
 import { applyBlueprint, blueprintBounds, TIERS, type Blueprint, type Tier } from "./blueprint";
 import { assemble, bridgeColors, check, makeColorsBuildable, indexElements, key, rng, trimStrays, type Assembled, type Baseplate, type CheckReport, type Element, type Frame, type Zone } from "./design";
 import { extraDef, extraParts, footprint, type Extra } from "./extras";
+import { dressModel } from "./dress";
 
 export interface Model {
   version: 1;
@@ -37,7 +38,7 @@ export interface PartLine {
 const MAX_PER_STEP = 10;
 
 /** Turn a blueprint into a checked, buildable model. Deterministic for the same input. */
-export function buildModel(bp: Blueprint, tier: Tier, restarts = 24): Model {
+export function buildModel(bp: Blueprint, tier: Tier, restarts = 24, opts: { dress?: boolean } = {}): Model {
   const baseplate: Baseplate | null = bp.baseplate ? { size: bp.baseplate.size, color: bp.baseplate.color } : null;
   let best: { key: [number, number, number]; a: ReturnType<typeof assemble> } | null = null;
   const first = applyBlueprint(bp, tier);
@@ -71,12 +72,35 @@ export function buildModel(bp: Blueprint, tier: Tier, restarts = 24): Model {
   const { stray: _stray, ...rep } = report;
   void _stray;
   const frames = assembled.frames ?? [];
-  const { extras, loose } = placeExtras(first.extras, assembled, frames, !!baseplate);
-  const dims = boundsOf(elements, baseplate, extras);
-  const extraPieces = extras.reduce((s, e) => s + extraParts(e).reduce((t, p) => t + p.qty, 0), 0);
-  const pieceCount = elements.length + (baseplate ? 1 : 0) + extraPieces;
+  const placed = placeExtras(first.extras, assembled, frames, !!baseplate);
+  const loose = placed.loose;
+  let extras = placed.extras;
+  const countPieces = (xs: Extra[]) => elements.length + (baseplate ? 1 : 0) + xs.reduce((s, e) => s + extraParts(e).reduce((t, p) => t + p.qty, 0), 0);
+  // over the size budget: leave out optional garnish (window-box flowers, door lamps), last first
+  for (let i = extras.length - 1; i >= 0 && countPieces(extras) > TIERS[tier].maxPieces; i--) if (extras[i].opt) extras = extras.filter((_, j) => j !== i);
   const zones = first.zones;
-  const st = zones.length || extras.length ? makeSceneSteps(elements, extras, zones) : { steps: makeSteps(elements), stepExtras: undefined, stepLabels: undefined };
+  const st: { steps: number[][]; stepExtras?: number[][]; stepLabels?: string[] } =
+    zones.length || extras.length ? makeSceneSteps(elements, extras, zones) : { steps: makeSteps(elements), stepExtras: undefined, stepLabels: undefined };
+  // set dressing: tiles on wall tops, a landscaped base (only with the pieces left in the size budget)
+  if (opts.dress !== false && elements.length) {
+    const left = TIERS[tier].maxPieces - countPieces(extras);
+    const seed = [...bp.title].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, elements.length);
+    const dressed = dressModel(elements, extras, frames, baseplate, left, seed, zones);
+    if (dressed.extras.length) {
+      const off = extras.length;
+      extras = [...extras, ...dressed.extras];
+      st.stepExtras ??= st.steps.map(() => []);
+      st.stepLabels ??= st.steps.map(() => bp.title);
+      for (const grp of dressed.steps)
+        for (let c = 0; c < grp.ids.length; c += 12) {
+          st.steps.push([]);
+          st.stepExtras.push(grp.ids.slice(c, c + 12).map((i) => i + off));
+          st.stepLabels.push(grp.label);
+        }
+    }
+  }
+  const dims = boundsOf(elements, baseplate, extras);
+  const pieceCount = countPieces(extras);
   const comps = elements.length ? rep.components : 1;
   return {
     version: 1,

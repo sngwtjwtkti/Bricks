@@ -12,6 +12,7 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { COLOR_NAMES } from "./catalog";
 import { EXTRA_KINDS, HATS, HOLDS, POSES } from "./extras";
+import { MONSTER_KINDS } from "./creature";
 import { MAGIC_HOUSE, MAGIC_HOUSE_PROMPT } from "./showcase";
 import { BlueprintSchema, OpSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
 import { buildModel, type Model } from "./build";
@@ -57,7 +58,7 @@ function costOf(model: string, usage: { input_tokens: number; output_tokens: num
   return (usage.input_tokens * i + usage.output_tokens * o) / 1e6;
 }
 
-const PROPS = EXTRA_KINDS.filter((k) => !["minifig", "window", "window tall", "door", "wing", "cone", "eye", "fire breath", "path tile", "dragon"].includes(k));
+const PROPS = EXTRA_KINDS.filter((k) => !["minifig", "window", "window tall", "door", "wing", "cone", "eye", "fire breath", "path tile", "dragon", "monster", "plate", "cheese", "round plate"].includes(k));
 
 const SYSTEM = (tier: Tier) => {
   const t = TIERS[tier];
@@ -72,11 +73,12 @@ GRID
 
 SCENE OPERATIONS (use these for anything with buildings, characters, creatures or a story; they place real sub-assemblies)
 - building {x,y,w,d,floors 1-3,wall,trim?,roof,roofStyle? gable|flat,door facing,window? frame colour,glass? colour,label?,g?}: a house with hollow walls, corner trim, a door, windows on every side and a sloped roof with overhang. (x,y) is its corner; w,d at least 6 (even numbers). A floor is 6 layers.
-- tower {cx,cy,r 1.5-5,height layers,wall,roof,top? cone|battlements,window?,glass?,face?,flag? colour}: a round tower; a cone roof gets a glowing orb on top.
+- tower {cx,cy,r 1.5-5,height layers,wall,roof,top? cone|battlements,window?,glass?,face?,flag? colour}: a round stone tower on a plinth, with windows, arrow slits, a jutting top floor and a cone roof (with a spire, a flag, or a glowing orb when the windows or roof are purple) or battlements. The builder keeps the roof inside the height limit.
 - wall {x0,y0,x1,y1,height 3-16,color,top?,gate? offset along the wall,gateColor?}: a 2-stud-thick castle wall with battlements along x or along y; with gate, a 4-wide gateway.
 - hill {cx,cy,rx,ry,height 1-10,color,top?}: rounded ground, an island, a hill or rocks, smoothed with slopes; top colours the surface (grass on earth, for example).
 - ship {x,y,facing,hull,trim?,deck?,sail?,mark?,flag?}: a sailing ship 7 wide and 18 long with a stern castle, gun ports, mast and two sails.
 - dragon {x,y,facing,body,belly?,wings?,horns?,eyes?,fire? true|false}: a brick-built dragon (about 10 x 16 studs) with legs, spiked back, hinged neck, open jaw, horns, wings on ball joints, tail and fire breath.
+- monster {x,y,facing,kind (${MONSTER_KINDS.join(", ")}),body?,belly?,eyes?,horns?,weapon? colour or "none",label?}: a brick-built creature on two legs (about 10 x 8 studs, twice a minifigure's height) with a sculpted head, eyes, teeth, horns, clawed arms on ball joints and a club or tool. Use it for any monster, ogre, troll, beast, giant, golem, yeti, robot, alien or other big character.
 - figure {x,y,facing,fig,label?}: one minifigure. army {x,y,facing,count 1-12,perRow?,fig,vary? list of changes per figure,label?}: a squad, 3 studs apart, rows across the facing direction.
   fig = {torso,legs,trim?,skin?,hat? (${HATS.join(", ")}),hatColor?,cape?,beard?,hold? (${HOLDS.join(", ")}),holdColor?,magic? glowing colour for wand or staff,pose? (${POSES.join(", ")})}.
 - prop {t,x,y,facing?,color?,color2?}: a placed detail. t is one of: ${PROPS.join(", ")}. Spell effects (spell bolt, spell orb, crystal, flame, campfire, torch stand, lamp, cauldron) glow; use trans colours for them.
@@ -107,6 +109,8 @@ REAL PARTS ONLY
 COLOURS (only these names): ${COLOR_NAMES.join(", ")}.
 
 HOW TO DESIGN
+- Every character or creature gets its real builder: people are figures, monsters and robots are monster, dragons are dragon, animals are animal. Never draw a character or creature with voxels, boxes or ellipsoids: it comes out as a block.
+- Compose like a boxed retail set: a compact scene where the builds sit close together (2-3 studs apart), the main build toward the back, characters in action in front, and every sub-assembly facing the front-left camera so nothing hides behind a building. On a medium kit prefer a 16 baseplate unless the scene needs more room. Leave about 15% of the piece budget unused: the builder spends it on finishing (tiled wall tops, a landscaped base with a path, grass, flowers and stones).
 - Read the description for every noun that matters (places, characters, creatures, magic, numbers like "an army") and give each one a sub-assembly. An army means at least 5 figures. A hero gets a cape or armour and stands apart, facing the enemy.
 - Compose the scene on the baseplate like a real set: the main building toward the back, characters and action in front, so the view from the front-left shows everything. Leave 2 studs of room around figures. Do not overlap sub-assemblies.
 - Make it recognisable: silhouette first, then 2-4 main colours, then small details (windows, torches, plants, spell effects).

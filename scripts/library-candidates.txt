@@ -225,6 +225,17 @@
 82766 hair
 95225 hair
 98726 hair
+53981 hair
+30608 hair
+98371 hair
+21778 hair
+87995 hair
+29634 hair
+11255 hair
+20595 hair
+92756 hair
+41334 headgear
+61506 headgear
 3624 headgear
 3833 headgear
 3834 headgear

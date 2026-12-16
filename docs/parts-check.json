@@ -3,10 +3,10 @@
   "source": "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/complete/ldraw (LDraw library mirror; LDConfig.ldr for colours)",
   "notChecked": "Whether every part is produced in every colour listed (needs BrickLink or Rebrickable data, which could not be reached). The engine limits colours per part with the hand-made rules in catalog.ts (brickAvailable, slopeAvailable).",
   "summary": {
-    "parts": 302,
-    "partsOk": 302,
-    "colors": 41,
-    "colorsOk": 41
+    "parts": 313,
+    "partsOk": 313,
+    "colors": 44,
+    "colorsOk": 44
   },
   "problems": [],
   "parts": [
@@ -27,6 +27,16 @@
       "ldrawTitle": "Plant Leaves  6 x  5 Swordleaf with C-Clip",
       "colors": [
         "green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "11255",
+      "ldraw": "11255.dat",
+      "engineName": "Minifigure Hair Long with Curls",
+      "ldrawTitle": "Minifig Hair Long with Curls",
+      "colors": [
+        "reddish brown"
       ],
       "status": "ok"
     },
@@ -246,6 +256,16 @@
       "status": "ok"
     },
     {
+      "part": "20595",
+      "ldraw": "20595.dat",
+      "engineName": "Minifigure Hair Long Tousled with Centre Parting",
+      "ldrawTitle": "Minifig Hair Long Tousled with Centre Parting",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "20877",
       "ldraw": "20877.dat",
       "engineName": "Minifigure Hair Female Short Swept Sideways",
@@ -260,6 +280,16 @@
       "ldraw": "21268.dat",
       "engineName": "Minifigure Hair Short Swept Back with Sideburns and Widow's Peak",
       "ldrawTitle": "Minifig Hair Short Swept Back with Sideburns and Widow's Peak",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "21778",
+      "ldraw": "21778.dat",
+      "engineName": "Minifigure Hair Coiled",
+      "ldrawTitle": "Minifig Hair Coiled",
       "colors": [
         "reddish brown"
       ],
@@ -338,7 +368,6 @@
       "engineName": "Plant Leaves 4 x 3",
       "ldrawTitle": "Plant Leaves  4 x  3",
       "colors": [
-        "bright green",
         "green"
       ],
       "status": "ok"
@@ -583,6 +612,16 @@
       "ldrawTitle": "Brick  1 x  2 with Grille",
       "colors": [
         "light gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "29634",
+      "ldraw": "29634.dat",
+      "engineName": "Minifigure Hair Female Very Curly - Parted in Middle",
+      "ldrawTitle": "Minifig Hair Female Very Curly - Parted in Middle",
+      "colors": [
+        "reddish brown"
       ],
       "status": "ok"
     },
@@ -1429,6 +1468,16 @@
       "status": "ok"
     },
     {
+      "part": "30608",
+      "ldraw": "30608.dat",
+      "engineName": "Minifigure Hair Flat Top",
+      "ldrawTitle": "Minifig Hair Flat Top",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "3062b",
       "ldraw": "3062b.dat",
       "engineName": "Brick Round 1 x 1",
@@ -1713,6 +1762,7 @@
       "engineName": "Plant Tree Oval 4 x 4 x 6",
       "ldrawTitle": "Plant Tree Oval  4 x  4 x  6",
       "colors": [
+        "bright green",
         "green"
       ],
       "status": "ok"
@@ -2363,6 +2413,16 @@
       "status": "ok"
     },
     {
+      "part": "41334",
+      "ldraw": "41334.dat",
+      "engineName": "Minifigure Hat Knit Cap",
+      "ldrawTitle": "Minifig Hat Knit Cap",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "41612",
       "ldraw": "41612.dat",
       "engineName": "Minifigure Hair Long and Straight Parted in the Middle",
@@ -2775,6 +2835,16 @@
       "status": "ok"
     },
     {
+      "part": "53981",
+      "ldraw": "53981.dat",
+      "engineName": "Minifigure Hair Spiky Short",
+      "ldrawTitle": "Minifig Hair Spiky Short",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "53982",
       "ldraw": "53982.dat",
       "engineName": "Minifigure Hair Spiky Long",
@@ -3134,6 +3204,16 @@
       "status": "ok"
     },
     {
+      "part": "61506",
+      "ldraw": "61506.dat",
+      "engineName": "Minifigure Hat Fedora",
+      "ldrawTitle": "Minifig Hat Fedora",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "61678",
       "ldraw": "61678.dat",
       "engineName": "Slope Brick Curved 4 x 1",
@@ -3229,7 +3309,6 @@
       "engineName": "Minifigure Hair Short, Tousled with Side Parting",
       "ldrawTitle": "Minifig Hair Short, Tousled with Side Parting",
       "colors": [
-        "pearl gold",
         "reddish brown"
       ],
       "status": "ok"
@@ -3434,6 +3513,16 @@
       "status": "ok"
     },
     {
+      "part": "87995",
+      "ldraw": "87995.dat",
+      "engineName": "Minifigure Hair Bubble Style (Afro)",
+      "ldrawTitle": "Minifig Hair Bubble Style (Afro)",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "87998",
       "ldraw": "87998.dat",
       "engineName": "Minifigure Helmet Army",
@@ -3494,6 +3583,16 @@
       "ldraw": "92746.dat",
       "engineName": "Minifigure Hair Tousled and Layered",
       "ldrawTitle": "Minifig Hair Tousled and Layered",
+      "colors": [
+        "reddish brown"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "92756",
+      "ldraw": "92756.dat",
+      "engineName": "Minifigure Hair Pulled Back",
+      "ldrawTitle": "Minifig Hair Pulled Back",
       "colors": [
         "reddish brown"
       ],
@@ -3642,6 +3741,16 @@
       "ldrawTitle": "Brick  1 x  2 with Embossed Bricks",
       "colors": [
         "light gray"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "98371",
+      "ldraw": "98371.dat",
+      "engineName": "Minifigure Hair Rocker with Sideburns",
+      "ldrawTitle": "Minifig Hair Rocker with Sideburns",
+      "colors": [
+        "reddish brown"
       ],
       "status": "ok"
     },
@@ -3982,6 +4091,27 @@
       "ldraw": 37,
       "ldconfig": "Trans_Dark_Pink #DF6695",
       "rgb": "#DF6695",
+      "status": "ok"
+    },
+    {
+      "name": "medium nougat",
+      "ldraw": 84,
+      "ldconfig": "Medium_Nougat #AA7D55",
+      "rgb": "#AA7D55",
+      "status": "ok"
+    },
+    {
+      "name": "medium brown",
+      "ldraw": 86,
+      "ldconfig": "Medium_Brown #7B5D41",
+      "rgb": "#7B5D41",
+      "status": "ok"
+    },
+    {
+      "name": "bright light yellow",
+      "ldraw": 226,
+      "ldconfig": "Bright_Light_Yellow #FFEC6C",
+      "rgb": "#FFEC6C",
       "status": "ok"
     }
   ]

@@ -148,8 +148,10 @@ export class MeshBuilder {
     }
   }
 
+  /** A stud: a short cylinder with a softly rounded top edge, as moulded. */
   stud(color: string, cx: number, y: number, cz: number) {
-    this.cyl(color, cx, y, cz, STUD_R, STUD_H, 12, [false, true]);
+    this.cyl(color, cx, y, cz, STUD_R, STUD_H * 0.78, 16, [false, false]);
+    this.frustum(color, cx, y + STUD_H * 0.78, cz, STUD_R, STUD_R - 0.035, STUD_H * 0.22, 16, [false, true]);
   }
 
   /** Studs on top of a w x d footprint whose min corner is (x, z), at height y. */
@@ -164,12 +166,19 @@ export class MeshBuilder {
   }
 }
 
-/** Triangles for the brick-built part of a model (ported from the original viewer). */
+/** Gap between neighbouring parts (each side) and the size of the bevel on a brick's top edges, in studs. */
+export const SEAM = 0.014;
+export const BEVEL = 0.035;
+
+/**
+ * Triangles for the brick-built part of a model. Each part is drawn as its own solid, pulled in a hair
+ * from its neighbours and with bevelled top edges, so the seams between bricks read the way they do on a
+ * real model (and in product photos) instead of one painted block.
+ */
 export function voxelMesh(mb: MeshBuilder, elements: Element[], visible?: Set<number> | null) {
   const all = indexElements(elements);
   const vox = new Map<string, number>();
   for (const [k, i] of all.owner) if (!visible || visible.has(i)) vox.set(k, i);
-  const P = (x: number, y: number, z: number): V3 => [x, z * H, y];
   mb.owner = "e";
   for (const [k, idx] of vox) {
     const [x, y, z] = k.split(",").map(Number);
@@ -182,34 +191,57 @@ export function voxelMesh(mb: MeshBuilder, elements: Element[], visible?: Set<nu
     const h = (u: number, v: number) => (hf ? hf(axis === "x" ? u : v) : 1);
     const N = inf && inf.prof === "curve" ? 6 : inf ? 2 : 1;
     const same = (kk: string) => vox.get(kk) === idx;
-    const fullNb = (kk: string) => vox.has(kk) && !all.info.has(kk);
     const quad = (a: V3, b: V3, c: V3, d: V3) => mb.quad(col, a, b, c, d);
+    // inset of a corner coordinate: pulled in at the part's outer faces
+    const ix = (u: number, extra = 0) => (x + u === e.x ? SEAM + extra : x + u === e.x + e.w ? -SEAM - extra : 0);
+    const iy = (v: number, extra = 0) => (y + v === e.y ? SEAM + extra : y + v === e.y + e.d ? -SEAM - extra : 0);
+    const P = (u: number, v: number, zz: number, extra = 0): V3 => [x + u + ix(u, extra), zz * H, y + v + iy(v, extra)];
+    const covered = vox.has(key(x, y, z + 1));
+    const bev = inf ? 0 : BEVEL / H; // bevel height in layers (plain bricks only)
+    // which sides of this cell are the part's outer faces
+    const outer = { y0: !same(key(x, y - 1, z)), x1: !same(key(x + 1, y, z)), y1: !same(key(x, y + 1, z)), x0: !same(key(x - 1, y, z)) };
 
-    if (!vox.has(key(x, y, z + 1)) || inf) {
+    // ---- top ----
+    if (!covered || inf) {
       for (let s = 0; s < N; s++) {
         const a = s / N, b = (s + 1) / N;
         const q: [number, number][] = axis === "y" ? [[0, a], [0, b], [1, b], [1, a]] : [[a, 0], [a, 1], [b, 1], [b, 0]];
-        const pts = q.map(([u, v]) => P(x + u, y + v, z + h(u, v)));
+        const pts = q.map(([u, v]) => P(u, v, z + h(u, v), inf ? 0 : BEVEL));
         quad(pts[0], pts[1], pts[2], pts[3]);
       }
-      if ((!inf || inf.stud) && !vox.has(key(x, y, z + 1))) mb.stud(col, x + 0.5, (z + 1) * H, y + 0.5);
     }
-    const walls: [string, [number, number], [number, number]][] = [
-      [key(x, y - 1, z), [0, 0], [1, 0]],
-      [key(x + 1, y, z), [1, 0], [1, 1]],
-      [key(x, y + 1, z), [1, 1], [0, 1]],
-      [key(x - 1, y, z), [0, 1], [0, 0]],
+    if ((!inf || inf.stud) && !covered) mb.stud(col, x + 0.5, (z + 1) * H, y + 0.5);
+    // ---- bevel strips along the part's top outer edges (they also make the fine line between layers) ----
+    if (!inf) {
+      const t = z + 1, tb = z + 1 - bev;
+      const strips: [boolean, [number, number], [number, number]][] = [
+        [outer.y0, [0, 0], [1, 0]],
+        [outer.x1, [1, 0], [1, 1]],
+        [outer.y1, [1, 1], [0, 1]],
+        [outer.x0, [0, 1], [0, 0]],
+      ];
+      for (const [isOuter, p0, p1] of strips) {
+        if (!isOuter) continue;
+        quad(P(p0[0], p0[1], tb), P(p0[0], p0[1], t, BEVEL), P(p1[0], p1[1], t, BEVEL), P(p1[0], p1[1], tb));
+      }
+    }
+    // ---- sides ----
+    const walls: [boolean, [number, number], [number, number]][] = [
+      [outer.y0, [0, 0], [1, 0]],
+      [outer.x1, [1, 0], [1, 1]],
+      [outer.y1, [1, 1], [0, 1]],
+      [outer.x0, [0, 1], [0, 0]],
     ];
-    for (const [nb, p0, p1] of walls) {
-      if (same(nb) || fullNb(nb)) continue;
+    for (const [isOuter, p0, p1] of walls) {
+      if (!isOuter) continue;
       for (let s = 0; s < N; s++) {
         const t0 = s / N, t1 = (s + 1) / N;
         const u0 = p0[0] + (p1[0] - p0[0]) * t0, v0 = p0[1] + (p1[1] - p0[1]) * t0;
         const u1 = p0[0] + (p1[0] - p0[0]) * t1, v1 = p0[1] + (p1[1] - p0[1]) * t1;
-        quad(P(x + u0, y + v0, z), P(x + u0, y + v0, z + h(u0, v0)), P(x + u1, y + v1, z + h(u1, v1)), P(x + u1, y + v1, z));
+        quad(P(u0, v0, z), P(u0, v0, z + h(u0, v0) - bev), P(u1, v1, z + h(u1, v1) - bev), P(u1, v1, z));
       }
     }
-    if (!vox.has(key(x, y, z - 1))) quad(P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z));
+    if (!vox.has(key(x, y, z - 1))) quad(P(0, 0, z), P(1, 0, z), P(1, 1, z), P(0, 1, z));
   }
   return vox;
 }

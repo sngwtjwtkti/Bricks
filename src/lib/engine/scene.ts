@@ -10,6 +10,8 @@ import type { Design } from "./design";
 import { EXTRA_KINDS, FigSchema, footprint, type Extra, type ExtraKind, type Fig } from "./extras";
 import { Frame3, addExtra, cap, opening, pick, rOf, zone } from "./scene-kit";
 
+import { MONSTER_DEFAULTS, MONSTER_KINDS } from "./creature";
+
 export { rOf };
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
@@ -40,6 +42,14 @@ export const SCENE_OP_SCHEMAS = [
     x: int, y: int, facing,
     body: color, belly: color.optional(), wings: color.optional(), horns: color.optional(), eyes: color.optional(),
     fire: z.boolean().optional(), label: z.string().max(40).optional(), g,
+  }),
+  z.object({
+    op: z.literal("monster"),
+    x: int, y: int, facing,
+    kind: z.enum(MONSTER_KINDS),
+    body: color.optional(), belly: color.optional(), eyes: color.optional(), horns: color.optional(),
+    weapon: z.union([color, z.literal("none")]).optional(),
+    label: z.string().max(40).optional(), g,
   }),
   z.object({ op: z.literal("figure"), x: int, y: int, facing, fig: FigSchema, label: z.string().max(40).optional(), g }),
   z.object({
@@ -83,6 +93,7 @@ export function applySceneOp(d: Design, op: SceneOp, counter: { n: number }) {
     case "building": return building(d, op, gid("house"));
     case "tower": return tower(d, op, gid("tower"));
     case "dragon": return dragon(d, op, gid("dragon"));
+    case "monster": return monster(d, op, gid("monster"));
     case "wall": return wall(d, op, gid("wall"));
     case "hill": return hill(d, op, gid("ground"));
     case "ship": return ship(d, op, gid("ship"));
@@ -147,8 +158,10 @@ function building(d: Design, op: Extract<SceneOp, { op: "building" }>, g: string
   // walls, hollow
   d.box(x, x + w - 1, y, y + dd - 1, 0, H - 1, wall);
   d.remove(x + 1, x + w - 2, y + 1, y + dd - 2, 0, H - 1);
-  // corner quoins and a band at each floor line
+  // corner quoins and a band at each floor line, a darker plinth course at the bottom
   for (const [cx, cy] of [[x, y], [x + w - 1, y], [x, y + dd - 1], [x + w - 1, y + dd - 1]]) d.paint(cx, cx, cy, cy, 0, H - 1, trim);
+  d.paint(x, x + w - 1, y, y + dd - 1, 0, 0, stoneShade(trim === wall ? wall : trim));
+
   for (let f = 1; f <= op.floors; f++) d.paint(x, x + w - 1, y, y + dd - 1, f * F - 1, f * F - 1, trim);
   // a floor slab for upper floors (keeps the walls tied together)
   for (let f = 1; f < op.floors; f++) d.box(x + 1, x + w - 2, y + 1, y + dd - 2, f * F - 1, f * F - 1, trim);
@@ -179,6 +192,27 @@ function building(d: Design, op: Extract<SceneOp, { op: "building" }>, g: string
         const [wx, wy] = doorAt(s, p);
         opening(d, f === 0 ? "window tall" : "window", wx, wy, f * F + 1, s, win, glass, g);
       }
+  }
+
+  // flower boxes under the front windows and a lamp by the door
+  {
+    const out: Record<string, [number, number]> = { "+y": [0, 1], "-y": [0, -1], "+x": [1, 0], "-x": [-1, 0] };
+    const [ox, oy] = out[side];
+    const along = side === "+y" || side === "-y";
+    const boxes: number[] = [];
+    if (dpos >= 4) boxes.push(Math.max(2, dpos - 3), Math.min((along ? w : dd) - 4, dpos + 5));
+    for (const p of boxes) {
+      const [wx, wy] = doorAt(side, p);
+      for (let i = 0; i < 2; i++) {
+        const cx = (along ? wx + i : wx) + ox, cy = (along ? wy : wy + i) + oy;
+        if (!d.cells.has(`${cx},${cy},0`)) {
+          d.set(cx, cy, 0, "reddish brown");
+          d.extras.push({ t: "flowers", x: cx, y: cy, z: 3, r: 0, c: pick(["red", "yellow", "bright pink", "white"], cx + cy), g, opt: true });
+        }
+      }
+    }
+    const [lx, ly] = doorAt(side, dpos - 1);
+    if (dpos >= 2) d.extras.push({ t: "lamp", x: lx + ox, y: ly + oy, z: -1, r: rOf(side), g, opt: true });
   }
 
   // roof
@@ -237,74 +271,118 @@ function building(d: Design, op: Extract<SceneOp, { op: "building" }>, g: string
 
 function tower(d: Design, op: Extract<SceneOp, { op: "tower" }>, g: string) {
   const { cx, cy, r, wall, roof } = op;
-  const h = Math.max(4, op.height);
-  // hollow round walls
-  for (let zz = 0; zz < h; zz++)
-    for (let x = Math.floor(cx - r) - 1; x <= Math.ceil(cx + r) + 1; x++)
-      for (let y = Math.floor(cy - r) - 1; y <= Math.ceil(cy + r) + 1; y++) {
-        const dd = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2;
-        if (dd <= r * r + 0.15 && dd >= (r - 1.05) ** 2) d.set(x, y, zz, wall);
+  // keep the roof inside the build volume: a cone needs about 1.7 layers per stud of radius
+  const roofLayers = (op.top ?? "cone") === "cone" ? Math.max(3, Math.round((r + 0.6) * 1.3)) : 1;
+  const h = Math.max(4, Math.min(op.height, d.maxZ - 2 - roofLayers));
+  const dark = stoneShade(wall);
+  // a round outline: cells whose centre is inside the circle (a little tighter than r, so it reads round)
+  const ring = (rad: number, thick: number) => {
+    const out: [number, number][] = [];
+    for (let x = Math.floor(cx - rad) - 1; x <= Math.ceil(cx + rad) + 1; x++)
+      for (let y = Math.floor(cy - rad) - 1; y <= Math.ceil(cy + rad) + 1; y++) {
+        const dd = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (dd <= rad - 0.12 && dd > rad - 0.12 - thick) out.push([x, y]);
       }
+    return out;
+  };
+  const disc = (rad: number) => ring(rad, 99);
+  // add-ons (plinth, string course, corbel, merlons) never overwrite what is already there (a wall, a roof)
+  const free = (x: number, y: number, zz: number) => !d.cells.has(`${x},${y},${zz}`) && !d.ecells.has(`${x},${y},${zz}`);
+  const add = (x: number, y: number, zz: number, c: string) => { if (free(x, y, zz)) d.set(x, y, zz, c); };
+  // plinth: one stud wider, in a darker stone, two layers
+  for (const [x, y] of ring(r + 1, 1.6)) add(x, y, 0, dark);
+  // round walls, hollow, with mottled stone and a string course two thirds up
+  const course = Math.max(3, Math.round(h * 0.62));
+  for (let zz = 0; zz < h; zz++)
+    for (const [x, y] of ring(r, 1.1)) d.set(x, y, zz, zz === course && wall !== dark ? dark : wall);
+
+  mottle(d, wall, dark, cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, 2, h - 1, 0.12);
   const face = op.face ?? "+y";
-  // windows up the front: every 4 layers
+  // windows up the front, every 5 layers; arrow slits around the sides
   const win = op.window ?? "white", glass = op.glass ?? "trans light blue";
-  for (let zz = 2; zz + 2 < h; zz += 5) {
-    const off = Math.floor(cx) - 1;
-    const offy = Math.floor(cy) - 1;
-    let wx = off, wy = offy;
-    if (face === "+y") wy = Math.floor(cy + r - 0.6);
+  for (let zz = 3; zz + 2 < h; zz += 5) {
+    let wx = Math.floor(cx) - 1, wy = Math.floor(cy) - 1;
+    if (face === "+y") wy = Math.floor(cy + r - 0.7);
     else if (face === "-y") wy = Math.floor(cy - r + 0.2);
-    else if (face === "+x") wx = Math.floor(cx + r - 0.6);
+    else if (face === "+x") wx = Math.floor(cx + r - 0.7);
     else wx = Math.floor(cx - r + 0.2);
-    // window needs a straight bit of wall: check the cells exist
     const tmp: Extra = { t: "window", x: wx, y: wy, z: 0, r: rOf(face), g };
     const [fw, fd] = footprint(tmp);
     let ok = true;
     for (let xx = wx; xx < wx + fw; xx++) for (let yy = wy; yy < wy + fd; yy++) if (!d.cells.has(`${xx},${yy},${zz}`)) ok = false;
     if (ok) opening(d, "window", wx, wy, zz, face, win, glass, g);
   }
+  for (const [sx, sy] of [[1, 0], [-1, 0], [0, -1]] as const) {
+    if ((face === "+x" && sx === 1) || (face === "-x" && sx === -1)) continue;
+    const x = Math.floor(cx + sx * (r - 0.6)), y = Math.floor(cy + sy * (r - 0.6));
+    for (const zz of [Math.round(h * 0.4), Math.round(h * 0.4) + 1]) if (zz > 2 && zz < h - 1 && d.cells.has(`${x},${y},${zz}`)) d.cells.delete(`${x},${y},${zz}`);
+  }
+  // top floor slab in the darker stone (a corbel band); it stays on the wall line so every brick is held
+  const top = h;
+  for (const [x, y] of disc(r)) add(x, y, top, dark);
   if ((op.top ?? "cone") === "cone") {
-    // floor plate on top, then a cone roof rounded with slopes
-    for (let x = Math.floor(cx - r) - 1; x <= Math.ceil(cx + r) + 1; x++)
-      for (let y = Math.floor(cy - r) - 1; y <= Math.ceil(cy + r) + 1; y++)
-        if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= (r + 0.5) ** 2 + 0.15) d.set(x, y, h, roof);
-    const layers = Math.max(3, Math.round(r * 1.6));
+    // a steep cone roof from the corbel up, smoothed with slopes, and a spire cone on the tip
+    const R0 = r + 0.6;
+    const layers = Math.max(3, Math.round(R0 * 1.3));
     for (let i = 1; i <= layers; i++) {
-      const rr = (r + 0.5) * (1 - i / (layers + 1));
-      if (rr < 0.5) break;
-      for (let x = Math.floor(cx - rr) - 1; x <= Math.ceil(cx + rr) + 1; x++)
-        for (let y = Math.floor(cy - rr) - 1; y <= Math.ceil(cy + rr) + 1; y++)
-          if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= rr * rr + 0.3) d.set(x, y, h + i, roof);
+      const rr = R0 * (1 - i / (layers + 0.6));
+      if (rr < 0.7) break;
+      for (const [x, y] of disc(rr + 0.12)) add(x, y, top + i, roof);
     }
-    d.smooth([roof], true, h);
+    d.smooth([roof], false, top + 1);
     zone(d, g, op.label ?? "Tower", Math.floor(cx - r - 1), Math.floor(cy - r - 1), Math.ceil(cx + r + 1), Math.ceil(cy + r + 1));
-    // a glowing crystal on the very top: on the highest cell (or slope top with a stud) near the middle
+    // spire: on the highest stud near the middle
     let best: { x: number; y: number; z: number } | null = null;
-    for (let zz = h; zz <= h + layers + 2; zz++)
+    for (let zz = top; zz <= top + layers + 2; zz++)
       for (let x = Math.floor(cx) - 2; x <= Math.floor(cx) + 1; x++)
         for (let y = Math.floor(cy) - 2; y <= Math.floor(cy) + 1; y++) {
           const k = `${x},${y},${zz}`;
           const ok = (d.cells.has(k) || d.ecells.get(k)?.info.stud) && !d.cells.has(`${x},${y},${zz + 1}`) && !d.ecells.has(`${x},${y},${zz + 1}`);
           if (ok && (!best || zz > best.z || (zz === best.z && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < Math.hypot(best.x + 0.5 - cx, best.y + 0.5 - cy)))) best = { x, y, z: zz };
         }
-    if (best) d.extras.push({ t: "spell orb", x: best.x, y: best.y, z: (best.z + 1) * 3, r: 0, c: "trans purple", c2: "trans light blue", g });
+    if (best) {
+      const magic = (op.glass ?? "").includes("purple") || (op.window ?? "").includes("purple") || roof === "dark purple" || roof === "medium lavender";
+      if (magic) d.extras.push({ t: "spell orb", x: best.x, y: best.y, z: (best.z + 1) * 3, r: 0, c: "trans purple", c2: "trans light blue", g });
+      else if (op.flag) d.extras.push({ t: "flag", x: best.x, y: best.y, z: (best.z + 1) * 3, r: 0, c: op.flag, g });
+      else d.extras.push({ t: "cone", x: best.x, y: best.y, z: (best.z + 1) * 3, r: 0, c: "pearl gold", g });
+    }
   } else {
-    for (let x = Math.floor(cx - r) - 1; x <= Math.ceil(cx + r) + 1; x++)
-      for (let y = Math.floor(cy - r) - 1; y <= Math.ceil(cy + r) + 1; y++) {
-        const dd = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2;
-        if (dd <= r * r + 0.15) d.set(x, y, h, wall);
-        if (dd <= r * r + 0.15 && dd >= (r - 1.05) ** 2 && (x + y) % 2 === 0) d.set(x, y, h + 1, wall);
-      }
+    // battlements on the corbel ring: merlons with gaps
+    const rim = ring(r, 1.1);
+    for (const [x, y] of rim) if ((x + y) % 2 === 0) add(x, y, top + 1, wall);
     if (op.flag) {
-      // a banner on the walkway behind the battlements (back of the tower)
-      const fx = Math.floor(cx), fy = Math.floor(cy - r + 0.5);
-      for (const [ax, ay] of [[fx, fy], [fx - 1, fy], [fx, fy + 1], [fx - 1, fy + 1]])
-        if (d.cells.has(`${ax},${ay},${h}`) && !d.cells.has(`${ax},${ay},${h + 1}`)) {
-          d.extras.push({ t: "flag", x: ax, y: ay, z: (h + 1) * 3, r: 0, c: op.flag, g });
-          break;
-        }
+      const fx = Math.floor(cx), fy = Math.floor(cy);
+      d.extras.push({ t: "flag", x: fx, y: fy, z: (top + 1) * 3, r: 0, c: op.flag, g });
     }
     zone(d, g, op.label ?? "Tower", Math.floor(cx - r - 1), Math.floor(cy - r - 1), Math.ceil(cx + r + 1), Math.ceil(cy + r + 1));
+  }
+}
+
+/** The darker stone that goes with a wall colour (plinths, string courses, mottling). */
+export function stoneShade(c: string): string {
+  const pairs: Record<string, string> = {
+    "light gray": "dark gray", white: "light gray", tan: "dark tan", "dark tan": "reddish brown", "dark gray": "black",
+    "sand green": "dark gray", "reddish brown": "dark brown", "medium blue": "dark blue", "bright pink": "medium lavender",
+    red: "dark red", yellow: "orange", "medium azure": "dark azure", "dark red": "reddish brown", "dark blue": "black",
+    "medium lavender": "dark purple", green: "dark green", "dark green": "black", blue: "dark blue", orange: "dark orange", nougat: "reddish brown", "light nougat": "nougat",
+  };
+  return pairs[c] ?? "dark gray";
+}
+
+/**
+ * Mottled stone: swap a share of the exposed wall cells of colour `base` inside a box to `alt`, in a
+ * fixed pattern, the way set designers mix two grays in castle walls. Only stone colours get it.
+ */
+export function mottle(d: Design, base: string, alt: string, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, frac: number) {
+  if (!["light gray", "dark gray", "tan", "dark tan", "sand green"].includes(base)) return;
+  for (const [k, c] of d.cells) {
+    if (c !== base) continue;
+    const [x, y, zz] = k.split(",").map(Number);
+    if (x < x0 || x > x1 || y < y0 || y > y1 || zz < z0 || zz > z1) continue;
+    const exposed = !d.cells.has(`${x + 1},${y},${zz}`) || !d.cells.has(`${x - 1},${y},${zz}`) || !d.cells.has(`${x},${y + 1},${zz}`) || !d.cells.has(`${x},${y - 1},${zz}`);
+    if (!exposed) continue;
+    const hsh = ((Math.floor(x / 2) * 73856093) ^ (y * 19349663) ^ (zz * 83492791)) >>> 0;
+    if ((hsh % 1000) / 1000 < frac) d.cells.set(k, alt);
   }
 }
 
@@ -319,6 +397,18 @@ function dragon(d: Design, op: Extract<SceneOp, { op: "dragon" }>, g: string) {
   d.extras.push(e);
   const [w, dd] = footprint(e);
   zone(d, g, op.label ?? "Dragon", op.x, op.y, op.x + w - 1, op.y + dd - 1);
+}
+
+/** A brick-built two-legged creature (ogre, troll, robot...), about 10 x 8 studs. */
+function monster(d: Design, op: Extract<SceneOp, { op: "monster" }>, g: string) {
+  const def = MONSTER_DEFAULTS[op.kind];
+  const e: Extra = {
+    t: "monster", x: op.x, y: op.y, z: -1, r: rOf(op.facing), g,
+    monster: { kind: op.kind, body: op.body ?? def.body, belly: op.belly ?? def.belly, eyes: op.eyes ?? def.eyes, horns: op.horns ?? def.horns, weapon: op.weapon ?? def.weapon },
+  };
+  d.extras.push(e);
+  const [w, dd] = footprint(e);
+  zone(d, g, op.label ?? "Creature", op.x, op.y, op.x + w - 1, op.y + dd - 1);
 }
 
 // ---------------- castle wall ----------------

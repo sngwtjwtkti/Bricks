@@ -11,6 +11,6 @@ const t0 = Date.now();
 const bp = templateBlueprint(prompt, tier as Tier);
 const m = buildModel(bp, tier as Tier);
 const ms = Date.now() - t0;
-const img = renderImage(m, { width: 900, height: 700, yaw: Number(yaw), ss: 2, background: "studio" });
+const img = renderImage(m, { width: Number(process.env.W ?? 900), height: Number(process.env.H ?? 700), yaw: Number(yaw), ss: 2, background: "studio" });
 writeFileSync(out, encodePng(img));
 console.log(JSON.stringify({ title: bp.title, pieces: m.pieceCount, ms, report: m.report, overBudget: m.overBudget, kinds: partsList(m).length, notes: (bp as { summary: string }).summary }));

@@ -1,10 +1,10 @@
 {
-  "checked": "2026-12-15",
+  "checked": "2026-12-16",
   "source": "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/complete/ldraw (LDraw library mirror; LDConfig.ldr for colours)",
   "notChecked": "Whether every part is produced in every colour listed (needs BrickLink or Rebrickable data, which could not be reached). The engine limits colours per part with the hand-made rules in catalog.ts (brickAvailable, slopeAvailable).",
   "summary": {
-    "parts": 121,
-    "partsOk": 121,
+    "parts": 128,
+    "partsOk": 128,
     "colors": 41,
     "colorsOk": 41
   },
@@ -26,7 +26,16 @@
       "engineName": "Plate 1 x 2 with Ball Joint",
       "ldrawTitle": "Plate  1 x  2 with Ball Joint-8 on Side",
       "colors": [
-        "dark red"
+        "dark gray",
+        "dark red",
+        "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "white"
       ],
       "status": "ok"
     },
@@ -36,7 +45,16 @@
       "engineName": "Plate 1 x 2 with Ball Socket",
       "ldrawTitle": "Plate  1 x  2 with Socket Joint-8 with Friction Centre",
       "colors": [
-        "dark red"
+        "dark gray",
+        "dark red",
+        "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "white"
       ],
       "status": "ok"
     },
@@ -46,8 +64,23 @@
       "engineName": "Slope Curved 2 x 2",
       "ldrawTitle": "Slope Brick Curved  2 x  2 x  0.667",
       "colors": [
+        "dark blue",
+        "dark brown",
+        "dark gray",
         "dark orange",
-        "dark red"
+        "dark purple",
+        "dark red",
+        "dark tan",
+        "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "tan",
+        "trans orange",
+        "white"
       ],
       "status": "ok"
     },
@@ -58,6 +91,7 @@
       "ldrawTitle": "Flag  2 x  2",
       "colors": [
         "black",
+        "bright pink",
         "dark blue",
         "red",
         "white",
@@ -77,6 +111,16 @@
       "status": "ok"
     },
     {
+      "part": "2423",
+      "ldraw": "2423.dat",
+      "engineName": "Plant Leaves 4 x 3",
+      "ldrawTitle": "Plant Leaves  4 x  3",
+      "colors": [
+        "bright green"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "2429",
       "ldraw": "2429.dat",
       "engineName": "Hinge Plate 1 x 4 Swivel Base",
@@ -92,6 +136,14 @@
       "engineName": "Tile 1 x 4",
       "ldrawTitle": "Tile  1 x  4 with Groove",
       "colors": [
+        "blue",
+        "bright green",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "green",
+        "olive green",
+        "red",
         "reddish brown",
         "white",
         "yellow"
@@ -106,11 +158,15 @@
       "colors": [
         "black",
         "blue",
+        "bright green",
         "dark blue",
         "dark gray",
+        "dark orange",
         "dark red",
+        "dark tan",
         "green",
         "light gray",
+        "orange",
         "red",
         "reddish brown",
         "tan",
@@ -125,8 +181,10 @@
       "engineName": "Plate 1 x 1 with 5 Petals",
       "ldrawTitle": "Plate  1 x  1 with  5 Petals",
       "colors": [
+        "bright pink",
         "medium lavender",
         "red",
+        "white",
         "yellow"
       ],
       "status": "ok"
@@ -160,6 +218,7 @@
       "colors": [
         "black",
         "blue",
+        "bright green",
         "bright pink",
         "dark blue",
         "dark brown",
@@ -167,11 +226,17 @@
         "dark orange",
         "dark purple",
         "dark red",
+        "dark tan",
         "green",
         "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
         "olive green",
+        "orange",
         "red",
         "reddish brown",
+        "sand green",
         "tan",
         "white",
         "yellow"
@@ -190,11 +255,11 @@
         "dark blue",
         "dark brown",
         "dark gray",
-        "dark purple",
         "dark red",
         "green",
         "light gray",
         "olive green",
+        "orange",
         "red",
         "reddish brown",
         "tan",
@@ -210,19 +275,21 @@
       "ldrawTitle": "Brick  2 x  2",
       "colors": [
         "black",
-        "blue",
-        "bright green",
         "bright pink",
         "dark blue",
         "dark gray",
         "dark orange",
-        "dark purple",
         "dark red",
         "green",
         "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
         "olive green",
+        "orange",
         "red",
         "reddish brown",
+        "sand green",
         "tan",
         "white",
         "yellow"
@@ -243,12 +310,12 @@
         "dark brown",
         "dark gray",
         "dark orange",
-        "dark purple",
         "dark red",
         "dark tan",
         "green",
         "light gray",
         "olive green",
+        "orange",
         "red",
         "reddish brown",
         "tan",
@@ -314,6 +381,7 @@
         "dark red",
         "green",
         "light gray",
+        "orange",
         "red",
         "reddish brown",
         "tan",
@@ -330,6 +398,7 @@
       "colors": [
         "black",
         "blue",
+        "bright green",
         "dark blue",
         "dark gray",
         "dark orange",
@@ -353,13 +422,16 @@
       "colors": [
         "black",
         "blue",
+        "bright green",
         "dark blue",
         "dark gray",
         "dark orange",
         "dark red",
+        "dark tan",
         "green",
         "light gray",
         "medium azure",
+        "orange",
         "red",
         "reddish brown",
         "tan",
@@ -376,6 +448,7 @@
       "colors": [
         "black",
         "blue",
+        "bright green",
         "bright pink",
         "dark blue",
         "dark brown",
@@ -438,7 +511,10 @@
       "engineName": "Plate 2 x 4",
       "ldrawTitle": "Plate  2 x  4",
       "colors": [
+        "bright green",
+        "dark green",
         "dark red",
+        "green",
         "light gray"
       ],
       "status": "ok"
@@ -449,8 +525,19 @@
       "engineName": "Plate 2 x 3",
       "ldrawTitle": "Plate  2 x  3",
       "colors": [
+        "bright green",
+        "dark gray",
+        "dark green",
         "dark orange",
-        "dark red"
+        "dark red",
+        "green",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "white"
       ],
       "status": "ok"
     },
@@ -460,7 +547,24 @@
       "engineName": "Plate 2 x 2",
       "ldrawTitle": "Plate  2 x  2",
       "colors": [
-        "dark gray"
+        "bright green",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark green",
+        "dark purple",
+        "dark tan",
+        "green",
+        "light gray",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "tan",
+        "trans orange",
+        "white"
       ],
       "status": "ok"
     },
@@ -470,7 +574,43 @@
       "engineName": "Plate 1 x 2",
       "ldrawTitle": "Plate  1 x  2",
       "colors": [
-        "dark red"
+        "bright green",
+        "dark green",
+        "dark red",
+        "green",
+        "lime"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3024",
+      "ldraw": "3024.dat",
+      "engineName": "Plate 1 x 1",
+      "ldrawTitle": "Plate  1 x  1",
+      "colors": [
+        "bright green",
+        "dark green",
+        "green",
+        "lime"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3031",
+      "ldraw": "3031.dat",
+      "engineName": "Plate 4 x 4",
+      "ldrawTitle": "Plate  4 x  4",
+      "colors": [
+        "bright green",
+        "dark gray",
+        "green",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "white"
       ],
       "status": "ok"
     },
@@ -480,7 +620,38 @@
       "engineName": "Plate 4 x 6",
       "ldrawTitle": "Plate  4 x  6",
       "colors": [
-        "dark red"
+        "bright green",
+        "dark blue",
+        "dark gray",
+        "dark purple",
+        "dark red",
+        "green",
+        "light gray",
+        "reddish brown",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3034",
+      "ldraw": "3034.dat",
+      "engineName": "Plate 2 x 8",
+      "ldrawTitle": "Plate  2 x  8",
+      "colors": [
+        "bright green",
+        "dark green",
+        "green"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3035",
+      "ldraw": "3035.dat",
+      "engineName": "Plate 4 x 8",
+      "ldrawTitle": "Plate  4 x  8",
+      "colors": [
+        "bright green",
+        "green"
       ],
       "status": "ok"
     },
@@ -565,10 +736,14 @@
         "bright pink",
         "dark orange",
         "dark purple",
+        "dark red",
         "green",
         "light gray",
+        "lime",
+        "medium lavender",
         "red",
         "reddish brown",
+        "sand green",
         "tan",
         "white",
         "yellow"
@@ -594,8 +769,11 @@
       "ldrawTitle": "Brick  1 x  1 Round with Hollow Stud",
       "colors": [
         "black",
+        "dark brown",
         "dark gray",
+        "dark tan",
         "reddish brown",
+        "sand green",
         "trans green",
         "trans red",
         "trans yellow",
@@ -610,7 +788,8 @@
       "ldrawTitle": "Brick  1 x  2 without Centre Stud",
       "colors": [
         "trans clear",
-        "trans light blue"
+        "trans light blue",
+        "trans yellow"
       ],
       "status": "ok"
     },
@@ -631,8 +810,17 @@
       "engineName": "Tile 2 x 2",
       "ldrawTitle": "Tile  2 x  2 with Groove",
       "colors": [
+        "blue",
+        "dark blue",
+        "dark gray",
         "dark tan",
-        "tan"
+        "green",
+        "light gray",
+        "olive green",
+        "red",
+        "tan",
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -642,7 +830,22 @@
       "engineName": "Tile 1 x 2",
       "ldrawTitle": "Tile  1 x  2 with Groove",
       "colors": [
-        "white"
+        "black",
+        "blue",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "green",
+        "light gray",
+        "medium azure",
+        "olive green",
+        "red",
+        "tan",
+        "trans clear",
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -652,7 +855,23 @@
       "engineName": "Tile 1 x 1",
       "ldrawTitle": "Tile  1 x  1 with Groove",
       "colors": [
-        "white"
+        "black",
+        "blue",
+        "bright green",
+        "bright pink",
+        "dark blue",
+        "dark brown",
+        "dark gray",
+        "dark orange",
+        "dark red",
+        "green",
+        "light gray",
+        "red",
+        "reddish brown",
+        "tan",
+        "trans orange",
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -662,7 +881,8 @@
       "engineName": "Plate 1 x 1 Round with 3 Leaves",
       "ldrawTitle": "Plate  1 x  1 Round with  3 Leaves",
       "colors": [
-        "bright green"
+        "bright green",
+        "green"
       ],
       "status": "ok"
     },
@@ -682,17 +902,10 @@
       "engineName": "Plate 1 x 8",
       "ldrawTitle": "Plate  1 x  8",
       "colors": [
-        "dark gray"
-      ],
-      "status": "ok"
-    },
-    {
-      "part": "3470",
-      "ldraw": "3470.dat",
-      "engineName": "Plant Tree Fruit 4 x 4 x 6 2/3",
-      "ldrawTitle": "Plant Tree Oval  4 x  4 x  6",
-      "colors": [
-        "bright green"
+        "bright green",
+        "dark gray",
+        "dark green",
+        "green"
       ],
       "status": "ok"
     },
@@ -721,8 +934,8 @@
         "dark brown",
         "dark gray",
         "dark orange",
-        "dark purple",
         "dark red",
+        "dark tan",
         "green",
         "light gray",
         "medium azure",
@@ -732,6 +945,19 @@
         "tan",
         "white",
         "yellow"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "3623",
+      "ldraw": "3623.dat",
+      "engineName": "Plate 1 x 3",
+      "ldrawTitle": "Plate  1 x  3",
+      "colors": [
+        "bright green",
+        "dark green",
+        "green",
+        "lime"
       ],
       "status": "ok"
     },
@@ -782,6 +1008,11 @@
       "engineName": "Plate 1 x 6",
       "ldrawTitle": "Plate  1 x  6",
       "colors": [
+        "black",
+        "bright green",
+        "dark green",
+        "green",
+        "lime",
         "white"
       ],
       "status": "ok"
@@ -792,7 +1023,17 @@
       "engineName": "Plate 1 x 4",
       "ldrawTitle": "Plate  1 x  4",
       "colors": [
-        "reddish brown"
+        "bright green",
+        "dark gray",
+        "dark green",
+        "green",
+        "lime",
+        "medium lavender",
+        "nougat",
+        "olive green",
+        "reddish brown",
+        "sand green",
+        "white"
       ],
       "status": "ok"
     },
@@ -812,7 +1053,10 @@
       "engineName": "Plate 2 x 6",
       "ldrawTitle": "Plate  2 x  6",
       "colors": [
-        "dark orange"
+        "bright green",
+        "dark green",
+        "dark orange",
+        "green"
       ],
       "status": "ok"
     },
@@ -822,8 +1066,10 @@
       "engineName": "Baseplate 32 x 32",
       "ldrawTitle": "Baseplate 32 x 32",
       "colors": [
+        "bright green",
         "dark gray",
         "green",
+        "medium azure",
         "medium blue"
       ],
       "status": "ok"
@@ -909,6 +1155,7 @@
         "blue",
         "dark blue",
         "dark red",
+        "pearl gold",
         "red"
       ],
       "status": "ok"
@@ -964,7 +1211,9 @@
       "engineName": "Brick Round 2 x 2",
       "ldrawTitle": "Brick  2 x  2 Round without Reinforcement",
       "colors": [
+        "dark brown",
         "light gray",
+        "reddish brown",
         "white"
       ],
       "status": "ok"
@@ -996,7 +1245,8 @@
       "ldrawTitle": "Minifig Hair Long Wavy",
       "colors": [
         "black",
-        "reddish brown"
+        "reddish brown",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -1017,7 +1267,6 @@
       "ldrawTitle": "Brick  1 x  1 with Headlight",
       "colors": [
         "blue",
-        "bright pink",
         "green",
         "light gray",
         "olive green",
@@ -1033,7 +1282,9 @@
       "engineName": "Plate Round 1 x 1",
       "ldrawTitle": "Plate  1 x  1 Round",
       "colors": [
+        "dark gray",
         "dark red",
+        "light gray",
         "trans dark pink",
         "trans light blue",
         "trans neon green"
@@ -1056,6 +1307,12 @@
       "engineName": "Tile 1 x 8",
       "ldrawTitle": "Tile  1 x  8",
       "colors": [
+        "blue",
+        "dark blue",
+        "dark gray",
+        "dark orange",
+        "light gray",
+        "red",
         "white"
       ],
       "status": "ok"
@@ -1066,7 +1323,8 @@
       "engineName": "Wedge Plate 4 x 2 Right",
       "ldrawTitle": "Wing  2 x  4 Right",
       "colors": [
-        "dark orange"
+        "dark orange",
+        "flat silver"
       ],
       "status": "ok"
     },
@@ -1137,8 +1395,12 @@
       "ldrawTitle": "Cone  1 x  1",
       "colors": [
         "black",
+        "dark tan",
+        "light gray",
+        "lime",
         "pearl gold",
-        "trans yellow"
+        "trans yellow",
+        "white"
       ],
       "status": "ok"
     },
@@ -1199,7 +1461,11 @@
       "engineName": "Plate 1 x 1 with Tooth",
       "ldrawTitle": "Plate  1 x  1 with Tooth In-line",
       "colors": [
+        "dark tan",
+        "lime",
+        "medium azure",
         "pearl gold",
+        "trans orange",
         "white"
       ],
       "status": "ok"
@@ -1230,7 +1496,23 @@
       "engineName": "Barb / Claw",
       "ldrawTitle": "Minifig Helmet Viking Horn",
       "colors": [
-        "pearl gold"
+        "dark tan",
+        "lime",
+        "medium azure",
+        "pearl gold",
+        "trans orange",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
+      "part": "54200",
+      "ldraw": "54200.dat",
+      "engineName": "Slope 30 1 x 1 x 2/3",
+      "ldrawTitle": "Slope Brick 31  1 x  1 x  0.667",
+      "colors": [
+        "dark gray",
+        "light gray"
       ],
       "status": "ok"
     },
@@ -1304,6 +1586,7 @@
         "blue",
         "dark blue",
         "dark gray",
+        "dark orange",
         "dark tan",
         "red",
         "tan",
@@ -1410,7 +1693,13 @@
       "engineName": "Tile 1 x 3",
       "ldrawTitle": "Tile  1 x  3",
       "colors": [
-        "white"
+        "dark brown",
+        "dark gray",
+        "medium azure",
+        "red",
+        "trans clear",
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -1420,6 +1709,7 @@
       "engineName": "Flame",
       "ldrawTitle": "Minifig Plume/Flame Triple",
       "colors": [
+        "trans neon green",
         "trans orange",
         "trans red"
       ],
@@ -1431,7 +1721,15 @@
       "engineName": "Tile 1 x 6",
       "ldrawTitle": "Tile  1 x  6",
       "colors": [
-        "white"
+        "blue",
+        "bright green",
+        "dark gray",
+        "dark orange",
+        "green",
+        "olive green",
+        "red",
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },
@@ -1457,6 +1755,18 @@
       "status": "ok"
     },
     {
+      "part": "87079",
+      "ldraw": "87079.dat",
+      "engineName": "Tile 2 x 4",
+      "ldrawTitle": "Tile  2 x  4 with Groove",
+      "colors": [
+        "dark gray",
+        "reddish brown",
+        "white"
+      ],
+      "status": "ok"
+    },
+    {
       "part": "87087",
       "ldraw": "87087.dat",
       "engineName": "Brick 1 x 1 with Stud on Side",
@@ -1472,7 +1782,10 @@
       "engineName": "Bar 3L",
       "ldrawTitle": "Bar  3L",
       "colors": [
-        "dark red"
+        "dark brown",
+        "dark gray",
+        "dark red",
+        "reddish brown"
       ],
       "status": "ok"
     },
@@ -1482,9 +1795,11 @@
       "engineName": "Plate 16 x 16",
       "ldrawTitle": "Plate 16 x 16 with Underside Ribs",
       "colors": [
+        "bright green",
         "dark gray",
         "green",
         "light gray",
+        "medium azure",
         "medium blue"
       ],
       "status": "ok"
@@ -1513,6 +1828,7 @@
       "colors": [
         "black",
         "blue",
+        "bright pink",
         "dark blue",
         "dark gray",
         "dark green",
@@ -1530,6 +1846,7 @@
       "colors": [
         "black",
         "blue",
+        "bright pink",
         "dark blue",
         "dark green",
         "dark purple",
@@ -1552,13 +1869,17 @@
       "engineName": "Tile Round 1 x 1",
       "ldrawTitle": "Tile  1 x  1 Round with Groove",
       "colors": [
-        "bright pink",
+        "black",
         "pearl gold",
         "trans clear",
         "trans dark blue",
+        "trans light blue",
+        "trans neon green",
+        "trans orange",
         "trans red",
         "trans yellow",
-        "white"
+        "white",
+        "yellow"
       ],
       "status": "ok"
     },

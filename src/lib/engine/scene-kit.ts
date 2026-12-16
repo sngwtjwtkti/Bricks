@@ -58,11 +58,12 @@ export function addExtra(d: Design, e: Extra) {
   d.extras.push(e);
 }
 
-export function zone(d: Design, g: string, label: string, x0: number, y0: number, x1: number, y1: number) {
+export function zone(d: Design, g: string, label: string, x0: number, y0: number, x1: number, y1: number, finish?: "smooth") {
   const z = d.zones.find((zz) => zz.g === g);
   if (z) {
     z.x0 = Math.min(z.x0, x0); z.y0 = Math.min(z.y0, y0); z.x1 = Math.max(z.x1, x1); z.y1 = Math.max(z.y1, y1);
-  } else d.zones.push({ g, label, x0, y0, x1, y1 });
+    if (finish) z.finish = finish;
+  } else d.zones.push({ g, label, x0, y0, x1, y1, ...(finish ? { finish } : {}) });
 }
 
 /** Cut a wall opening and put a window or door in it. (x, y) is the min corner, facing out along `f`. */

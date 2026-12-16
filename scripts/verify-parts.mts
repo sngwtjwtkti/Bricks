@@ -18,7 +18,8 @@ import { templateBlueprint } from "../src/lib/engine/templates";
 import { buildModel, partsList } from "../src/lib/engine/build";
 import { TIER_NAMES } from "../src/lib/engine/blueprint";
 import { COLORS } from "../src/lib/engine/catalog";
-import { extraParts, HATS, HOLDS, type Extra } from "../src/lib/engine/extras";
+import { extraParts, HATS, HOLDS, PLATE_SIZES, type Extra } from "../src/lib/engine/extras";
+import { MONSTER_DEFAULTS, MONSTER_KINDS } from "../src/lib/engine/creature";
 import { ldrawFile, LDRAW_OBSOLETE_OK } from "../src/lib/engine/parts";
 
 const MIRROR = "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/complete/ldraw";
@@ -49,6 +50,8 @@ const PROMPTS = [
   "A big yellow rubber duck", "A little white cottage with a red roof and a pine tree", "A castle", "A robot", "A snowman",
   "A wizard's house with a dragon and an army of wizards", "A pirate ship on a treasure island", "A knights' castle with a hero",
   "A mushroom", "A heart", "A tree", "Something nobody has a template for",
+  "Create a prince saves the princess from a very ugly monster", "A troll attacks a village", "A robot and a knight", "A red and white lighthouse on an island",
+  "A little white cottage with a red roof and a pine tree",
 ];
 
 const used = new Map<string, { name: string; colors: Set<string> }>();
@@ -67,6 +70,12 @@ for (const hat of HATS)
     const e: Extra = { t: "minifig", x: 0, y: 0, z: 0, r: 0, fig: { torso: "red", legs: "blue", hat, hold, cape: "red", beard: "white", magic: "trans light blue" } } as Extra;
     for (const p of extraParts(e)) add(p.part, p.name, p.color);
   }
+
+// every creature kind, every plate size and the landscaping parts
+for (const kind of MONSTER_KINDS)
+  for (const p of extraParts({ t: "monster", x: 0, y: 0, z: 0, r: 0, monster: { kind, ...MONSTER_DEFAULTS[kind] } } as Extra)) add(p.part, p.name, p.color);
+for (const [w, l] of PLATE_SIZES) for (const p of extraParts({ t: "plate", x: 0, y: 0, z: 0, r: 0, n: w * 100 + l, c: "green" } as Extra)) add(p.part, p.name, p.color);
+for (const t of ["grass", "round plate", "cheese", "round tree", "rock"] as const) for (const p of extraParts({ t, x: 0, y: 0, z: 0, r: 0 } as Extra)) add(p.part, p.name, p.color);
 
 const parts = [...used.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([part, u]) => {
   const file = ldrawFile(part);

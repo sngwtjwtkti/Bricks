@@ -60,6 +60,8 @@ export interface Zone {
   y0: number;
   x1: number;
   y1: number;
+  /** "smooth": the set dressing tiles over every bare stud on top (car bodies, aircraft). */
+  finish?: "smooth";
 }
 
 export const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
@@ -73,6 +75,8 @@ export class Design {
   extras: Extra[] = [];
   frames: Frame[] = [];
   zones: Zone[] = [];
+  /** Height limit of the build volume in layers (set by the blueprint runner; builders keep roofs under it). */
+  maxZ = 99;
   /** Cells kept empty (wall openings) so later shape ops don't fill them back in. */
   voids = new Set<string>();
 

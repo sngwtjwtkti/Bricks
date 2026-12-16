@@ -67,25 +67,37 @@ const lighthouse: Builder = (t) => {
   const S = t.W, cx = S / 2, cy = S / 2;
   const a = pick(t, 0, "red"), b = pick(t, 1, "white");
   const H = Math.min(t.H - 1, R(t.H * 0.95));
-  const r = 1.9 * t.k;
+  const r = Math.max(1.6, 1.55 * t.k);
+  const isl = S / 2 - 1.5;
+  // a rocky island: a sand beach ring, mottled rock, a grassy top with the tower on it
   const ops: Op[] = [
-    cyl(cx, cy, S / 2 - 1, 0, 0, "dark gray"), cyl(cx, cy, S / 2 - 2.5, 1, Math.max(1, R(1.5 * t.k)) - 1, "light gray"),
+    cyl(cx, cy, isl, 0, 0, "tan"),
+    cyl(cx, cy, isl - 1.4, 0, 1, "dark gray"),
+    { op: "paint", x0: 0, x1: S, y0: R(cy), y1: S, z0: 1, z1: 1, color: "light gray" } as Op,
+    cyl(cx, cy, isl - 3, 2, 2, "bright green"),
   ];
-  const base = Math.max(2, R(1.5 * t.k));
-  const towerTop = H - R(4 * t.k);
-  const band = Math.max(1, R(1.5 * t.k));
-  for (let z = base; z <= towerTop; z++) {
+  const base = 3;
+  const towerTop = H - R(3.5 * t.k);
+  const band = 2;
+  ops.push(cyl(cx, cy, r + 0.8, base, base, "dark gray")); // plinth
+  for (let z = base + 1; z <= towerTop; z++) {
     const f = (z - base) / Math.max(1, towerTop - base);
-    ops.push(cyl(cx, cy, r * (1.15 - 0.3 * f), z, z, Math.floor((z - base) / band) % 2 ? b : a));
+    ops.push(cyl(cx, cy, r * (1.05 - 0.15 * f), z, z, Math.floor((z - base - 1) / band) % 2 ? b : a));
   }
-  ops.push(cyl(cx, cy, r * 1.25, towerTop + 1, towerTop + 1, "dark gray")); // gallery
-  ops.push(cyl(cx, cy, r * 0.75, towerTop + 2, towerTop + 2 + R(t.k), "trans yellow")); // lamp room
-  ops.push(cone(cx, cy, r * 0.95, 0.5, towerTop + 3 + R(t.k), H, "dark red"));
+  ops.push(cyl(cx, cy, r + 1.1, towerTop + 1, towerTop + 1, "dark gray")); // gallery deck
+  const lamp = Math.max(1, R(t.k));
+  ops.push(cyl(cx, cy, r * 0.8, towerTop + 2, towerTop + 1 + lamp, "trans clear")); // lantern glazing
+  ops.push(cyl(cx, cy, 0.9, towerTop + 2, towerTop + 1 + lamp, "trans yellow")); // the light inside
+  ops.push(cyl(cx, cy, r * 0.95, towerTop + 2 + lamp, towerTop + 2 + lamp, "black")); // cap ring
+  ops.push(cone(cx, cy, r * 0.85, 0.5, towerTop + 3 + lamp, H, a));
+  ops.push(smooth([a], towerTop + 3 + lamp));
+  for (const [px, py] of [[cx - isl + 1.5, cy + 2], [cx + isl - 3, cy - 3], [cx - 2, cy + isl - 2.5]]) ops.push({ op: "prop", t: "rock", x: R(px), y: R(py), color: "dark gray", g: "island" } as Op);
   if (t.tier !== "small") {
-    ops.push({ op: "building", x: R(cx + r + 1), y: R(cy - 3), w: 6, d: 6, floors: 1, wall: "white", roof: "dark gray", door: "+y", label: "Keeper's house" } as Op);
+    ops.push({ op: "building", x: R(cx + r + 1.5), y: R(cy - 4), w: 6, d: 6, floors: 1, wall: "white", trim: "dark gray", roof: "dark gray", door: "+y", label: "Keeper's house" } as Op);
     ops.push({ op: "figure", x: R(cx - r - 3), y: R(cy + r + 1), facing: "+y", fig: { torso: "dark blue", legs: "dark blue", hat: "cap", hatColor: "dark blue", beard: "white", hold: "lantern" } } as Op);
   }
-  return { ops, baseplate: { size: S >= 24 ? 32 : 16, color: "medium azure" }, summary: "A striped lighthouse on a rocky island with a glowing lamp room under a pointed roof." };
+  ops.push(smooth(["bright green"], 2, true)); // last, so nothing stands on the rounded edge
+  return { ops, baseplate: { size: S >= 24 ? 32 : 16, color: "medium azure" }, summary: "A striped lighthouse on a rocky island with a grassy top, a glazed lantern room with the light inside, a gallery and a keeper's cottage." };
 };
 
 const latticeTower: Builder = (t) => {

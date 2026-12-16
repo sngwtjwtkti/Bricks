@@ -385,7 +385,20 @@ function oneVehicle(prompt: string, tier: Tier, kind: Vehicle): Blueprint {
   if (kind === "police car" && tier === "large") return station(prompt, tier, "police");
   if (kind === "tractor") return farm(prompt, tier);
   if (kind === "race car") return raceTrack(prompt, tier);
+  if (tier === "medium" && !["bus", "school bus", "fire truck", "garbage truck", "truck"].includes(kind)) return vehicleVignette(prompt, kind);
   return street(prompt, tier === "medium" && P === 32 ? "medium" : tier, kind);
+}
+
+/** One vehicle shown the way a small retail set shows it: on a corner of street with a pavement, a lamp and its driver. */
+function vehicleVignette(prompt: string, kind: Vehicle): Blueprint {
+  const cols = promptColors(prompt);
+  const p = plan(16, "dark gray");
+  p.ops.push({ op: "path", x0: 0, y0: 0, x1: 15, y1: 1, color: "light gray", g: "street" } as Op);
+  p.ops.push({ op: "road", x0: 0, y0: 11, x1: 15, y1: 11, g: "road" } as Op);
+  p.ops.push({ op: "vehicle", kind, x: 2, y: 4, facing: "+x", body: cols[0], trim: cols[1], driver: FIGS.driver, label: titleCase(kind), g: "vehicle" } as Op);
+  p.ops.push({ op: "prop", t: "lamp", x: 14, y: 0, g: "street" } as Op, { op: "prop", t: "bush", x: 0, y: 0, color: "green", g: "street" } as Op);
+  p.ops.push({ op: "figure", x: 12, y: 13, facing: "-y", fig: FIGS.walker[0], label: "Walker", g: "people" } as Op);
+  return bp(p, prompted(prompt, titleCase(kind)), `A ${kind} with real wheels and a driver, parked on a street corner with a pavement, a lamp post and a passer-by.`);
 }
 
 function oneAnimal(prompt: string, tier: Tier, a: Animal): Blueprint {

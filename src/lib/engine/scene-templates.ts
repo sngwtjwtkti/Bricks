@@ -5,6 +5,7 @@
  */
 import { TIERS, type Blueprint, type Op, type Tier } from "./blueprint";
 import type { Fig } from "./extras";
+import { MONSTER_KINDS, type MonsterKind } from "./creature";
 import { KNIGHTS_CASTLE, KNIGHTS_CASTLE_PROMPT, MAGIC_HOUSE, MAGIC_HOUSE_PROMPT, PIRATE_COVE, PIRATE_COVE_PROMPT } from "./showcase";
 
 const has = (p: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}`, "i").test(p));
@@ -15,6 +16,7 @@ const W = {
   pirate: ["pirate", "sailor", "captain"],
   hero: ["hero", "prince", "princess", "king", "queen", "adventurer", "explorer"],
   dragon: ["dragon", "wyvern"],
+  monster: ["monster", "ogre", "troll", "goblin", "golem", "yeti", "robot", "giant", "beast", "creature", "minotaur", "alien", "zombie"],
   castle: ["castle", "fortress", "fort", "citadel", "keep"],
   house: ["house", "cottage", "home", "hut", "cabin", "shop", "inn", "tavern", "school", "manor", "mansion"],
   tower: ["tower", "lighthouse", "spire"],
@@ -47,7 +49,7 @@ export function sceneWords(prompt: string) {
 
 export function isScenePrompt(prompt: string) {
   const w = sceneWords(prompt);
-  const people = w.some((k) => ["wizard", "knight", "pirate", "hero"].includes(k));
+  const people = w.some((k) => ["wizard", "knight", "pirate", "hero", "monster"].includes(k));
   const place = w.some((k) => ["castle", "house", "tower", "ship", "island"].includes(k));
   return people || (place && w.length >= 2) || w.includes("dragon") && w.length >= 2;
 }
@@ -100,6 +102,11 @@ export function sceneBlueprint(prompt: string, tier: Tier): Blueprint | null {
     );
     for (const [cx, cy] of [[3, 2], [2 + w, 2], [3, 11], [2 + w, 11]]) ops.push({ op: "tower", cx, cy, r: 2.5, height: 9, wall: "light gray", roof: "dark gray", top: "battlements", flag: "dark blue", label: "Tower", g: "towers" });
     backDepth = 14;
+  } else if (has(prompt, ["princess", "rapunzel", "maiden"]) && !words.includes("house")) {
+    // a fairy-tale tower for the princess, her window facing the front
+    ops.push({ op: "tower", cx: big ? 6 : 4, cy: big ? 6 : 4, r: big ? 3.5 : 2.5, height: big ? 13 : 10, wall: "light gray", roof: has(prompt, ["blue"]) ? "dark blue" : "dark red", top: "cone", window: "white", glass: "trans light blue", face: "+y", flag: "bright pink", label: "Princess tower", g: "tower" });
+    ops.push({ op: "figure", x: big ? 6 : 4, y: big ? 12 : 8, facing: "+y", label: "Princess", g: "princess", fig: { torso: "bright pink", trim: "pearl gold", legs: "bright pink", hat: "long hair", hatColor: "yellow", pose: "wave" } });
+    backDepth = big ? 11 : 8;
   } else if (words.includes("house") || words.includes("tower") || words.includes("wizard") || !big) {
     const w = big ? 10 : 8, d = big ? 8 : 6;
     const magic = words.includes("magic");
@@ -129,9 +136,20 @@ export function sceneBlueprint(prompt: string, tier: Tier): Blueprint | null {
     );
   if (words.includes("dragon") && big)
     ops.push({ op: "dragon", x: span - 17, y: Math.max(front - 1, span - 17), facing: "-x", body: has(prompt, ["green"]) ? "dark green" : "dark red", belly: "dark orange", wings: "dark orange", horns: "pearl gold", eyes: "trans yellow", fire: true, label: "Dragon", g: "dragon" });
+  // a monster faces the hero from the right, in front of everything
+  let monsterAt: [number, number] | null = null;
+  if (words.includes("monster")) {
+    const p = prompt.toLowerCase();
+    const kind = (MONSTER_KINDS.find((k) => k !== "monster" && p.includes(k)) ?? "monster") as MonsterKind;
+    // facing -x the creature takes 8 studs across and 10 deep
+    const mx = big ? span - 15 : span - 8, my = big ? Math.min(span - 11, front + 1) : 6;
+    monsterAt = [mx, my];
+    ops.push({ op: "monster", x: mx, y: my, facing: "-x", kind, label: kind === "monster" ? "The monster" : `The ${kind}`, g: "monster" });
+  }
   if (words.includes("hero")) {
-    const hx = big ? Math.min(span - 3, 14) : span - 3;
-    ops.push({ op: "figure", x: hx, y: span - 4, facing: "-y", label: "Hero", g: "hero", fig: has(prompt, ["king", "queen"]) ? { ...heroFig, hat: "crown", hatColor: "pearl gold", torso: "dark blue", trim: "pearl gold", hold: "staff", pose: "wave" } : heroFig });
+    const hx = monsterAt ? Math.max(1, monsterAt[0] - 3) : big ? Math.min(span - 3, 14) : span - 3;
+    const hy = monsterAt ? monsterAt[1] + 4 : span - 4;
+    ops.push({ op: "figure", x: hx, y: hy, facing: monsterAt ? "+x" : "-y", label: has(prompt, ["prince"]) ? "Prince" : "Hero", g: "hero", fig: has(prompt, ["king", "queen"]) ? { ...heroFig, hat: "crown", hatColor: "pearl gold", torso: "dark blue", trim: "pearl gold", hold: "staff", pose: "wave" } : has(prompt, ["prince"]) ? { ...heroFig, torso: "dark blue", trim: "pearl gold", hat: "crown", hatColor: "pearl gold" } : heroFig });
   }
 
   // ---- details ----
@@ -143,9 +161,10 @@ export function sceneBlueprint(prompt: string, tier: Tier): Blueprint | null {
   if (!isl) ops.push({ op: "prop", t: "flowers", x: 3, y: span - 2, color: "yellow", g: "details" });
   if (backDepth && !words.includes("ship")) ops.push({ op: "prop", t: "torch stand", x: 1, y: backDepth - 1, color: "dark gray", g: "details" });
 
-  const names = words.filter((w) => ["castle", "house", "tower", "ship", "island", "dragon"].includes(w));
+  const names = words.filter((w) => ["castle", "house", "tower", "ship", "island", "dragon", "monster"].includes(w));
+  const heroName = has(prompt, ["prince"]) ? "The Prince" : side ? `${side.charAt(0).toUpperCase()}${side.slice(1)}s` : "Adventure";
   return {
-    title: (side ? `${side.charAt(0).toUpperCase()}${side.slice(1)}s` : "Adventure") + (names[0] ? ` and the ${names[0]}` : " scene"),
+    title: heroName + (names[0] ? ` and the ${names[0]}` : " scene"),
     summary: `A play scene built from the free template library: ${words.join(", ")}.`,
     baseplate: { size: plate as 16 | 32, color: isl ? "medium blue" : "green" },
     ops,

@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { COLOR_NAMES, isColor } from "./catalog";
 import { asmParts, dragonAssembly, drawAsm, type DragonColors } from "./asm";
+import { MONSTER_DEFAULTS, MONSTER_FOOTPRINT, MONSTER_PLATES, monsterAssembly, type MonsterColors } from "./creature";
 import { H, MeshBuilder, PLATE, RX, RY, RZ, T, chain, type M, type V3 } from "./mesh";
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
@@ -46,6 +47,7 @@ export const EXTRA_KINDS = [
   "wing", "cone", "eye", "fire breath", "path tile", "dragon",
   "tile", "dot", "goal", "floodlight", "ball", "wheel", "windscreen", "seat", "steering wheel", "headlight",
   "rotor", "traffic light", "bench", "antenna", "rock pile",
+  "plate", "grass", "round plate", "cheese", "monster",
 ] as const;
 export type ExtraKind = (typeof EXTRA_KINDS)[number];
 
@@ -69,6 +71,10 @@ export interface Extra {
   side?: boolean;
   /** Colours of a brick-built dragon. */
   dragon?: DragonColors;
+  /** Kind and colours of a brick-built creature (ogre, troll, robot...). */
+  monster?: MonsterColors;
+  /** Optional garnish (window-box flowers, a lamp by the door): left out first when a kit runs over its size budget. */
+  opt?: boolean;
 }
 
 export interface ExtraPart {
@@ -416,6 +422,19 @@ const TILE_PART: Record<number, (c: string) => ExtraPart> = {
   6: (c) => P("6636", "Tile 1 x 6", c),
   8: (c) => P("4162", "Tile 1 x 8", c),
 };
+/** Plates: n = width * 100 + length (width <= length). */
+const PLATE_PART: Record<string, [string, string]> = {
+  "1x1": ["3024", "Plate 1 x 1"], "1x2": ["3023", "Plate 1 x 2"], "1x3": ["3623", "Plate 1 x 3"], "1x4": ["3710", "Plate 1 x 4"],
+  "1x6": ["3666", "Plate 1 x 6"], "1x8": ["3460", "Plate 1 x 8"], "2x2": ["3022", "Plate 2 x 2"], "2x3": ["3021", "Plate 2 x 3"],
+  "2x4": ["3020", "Plate 2 x 4"], "2x6": ["3795", "Plate 2 x 6"], "2x8": ["3034", "Plate 2 x 8"], "4x4": ["3031", "Plate 4 x 4"],
+  "4x6": ["3032", "Plate 4 x 6"], "4x8": ["3035", "Plate 4 x 8"],
+};
+export const PLATE_SIZES = Object.keys(PLATE_PART).map((k) => k.split("x").map(Number) as [number, number]);
+const plateWL = (e: Extra): [number, number] => {
+  const n = e.n ?? 101;
+  const w = Math.floor(n / 100), l = n % 100;
+  return PLATE_PART[`${w}x${l}`] ? [w, l] : [1, 1];
+};
 const floodH = (e: Extra) => Math.max(3, Math.min(10, e.n ?? 6));
 
 // ---------------- definitions ----------------
@@ -480,12 +499,35 @@ const DEFS: Record<ExtraKind, Def> = {
   "round tree": {
     label: "tree",
     fp: () => [2, 2],
-    plates: () => 16,
-    parts: (e) => [P("3470", "Plant Tree Fruit 4 x 4 x 6 2/3", col(e.c, "bright green"))],
+    plates: () => 18,
+    // a brick-built tree as in current sets: a trunk of round 2x2 bricks with leaf elements fanned around it
+    parts: (e) => {
+      const c = col(e.c, "bright green");
+      const dark = c === "bright green" ? "green" : c === "green" ? "dark green" : c;
+      const leaves = dark === c ? [P("2417", "Plant Leaves 6 x 5", c, 4)] : [P("2417", "Plant Leaves 6 x 5", dark, 2), P("2417", "Plant Leaves 6 x 5", c, 2)];
+      return [P("3941", "Brick Round 2 x 2", "reddish brown", 2), ...leaves, P("2423", "Plant Leaves 4 x 3", c, 1)];
+    },
     draw: (mb, e) => {
       const c = col(e.c, "bright green");
-      mb.cyl("reddish brown", 1, 0, 1, 0.4, 2.6, 10);
-      mb.ellipsoid(c, [1, 4.4, 1], [2.0, 2.1, 2.0], 16, 9);
+      const dark = c === "bright green" ? "green" : c === "green" ? "dark green" : c;
+      for (let i = 0; i < 2; i++) {
+        mb.cyl("reddish brown", 1, i * H, 1, 0.95, H - 0.02, 16);
+        mb.stud("reddish brown", 0.5, (i + 1) * H, 0.5);
+      }
+      const leaf = (col: string, y: number, ang: number, size: number) => {
+        // a leaf element: a fan of flat lobes reaching out from the trunk
+        for (let l = -2; l <= 2; l++) {
+          const a = ang + l * 0.42;
+          const r = size * (1 - Math.abs(l) * 0.12);
+          mb.ellipsoid(col, [1 + Math.cos(a) * r * 0.85, y + 0.06 * (2 - Math.abs(l)), 1 + Math.sin(a) * r * 0.85], [0.62 * size, 0.13, 0.42 * size], 8, 4);
+        }
+        mb.ellipsoid(col, [1 + Math.cos(ang) * 0.4, y, 1 + Math.sin(ang) * 0.4], [0.9 * size, 0.16, 0.9 * size], 10, 4);
+      };
+      leaf(dark, 2 * H + 0.1, 0.3, 2.7);
+      leaf(dark, 2 * H + 0.5, 3.4, 2.6);
+      leaf(c, 2 * H + 0.9, 1.8, 2.4);
+      leaf(c, 2 * H + 1.35, 4.9, 1.9);
+      leaf(c, 2 * H + 1.75, 2.6, 1.2);
     },
   },
   "palm tree": {
@@ -731,12 +773,78 @@ const DEFS: Record<ExtraKind, Def> = {
   rock: {
     label: "rock",
     fp: () => [2, 2],
-    plates: () => 5,
+    plates: () => 6,
     parts: (e) => [P("3003", "Brick 2 x 2", col(e.c, "dark gray")), P("3039", "Slope 45 2 x 2", col(e.c, "dark gray"))],
+    // drawn as the parts it is made of: a 2x2 brick with a 2x2 slope on top
     draw: (mb, e) => {
       const c = col(e.c, "dark gray");
-      mb.ellipsoid(c, [1, 0.7, 1], [1.0, 0.9, 0.95], 7, 4);
-      mb.ellipsoid(c, [1.3, 1.2, 0.8], [0.55, 0.6, 0.55], 6, 4);
+      mb.block(c, 0.015, 0, 0.015, 1.97, 1.97, 3, false);
+      mb.studs(c, 0, 3 * PLATE, 0, 2, 1);
+      const y0 = 3 * PLATE, y1 = 6 * PLATE;
+      mb.box(c, 0.015, y0, 1.0, 1.985, y0 + 0.1, 1.985);
+      mb.quad(c, [0.015, y0 + 0.1, 1.985], [1.985, y0 + 0.1, 1.985], [1.985, y1, 1.0], [0.015, y1, 1.0]);
+      mb.quad(c, [0.015, y0, 1.0], [0.015, y1, 1.0], [1.985, y1, 1.0], [1.985, y0, 1.0]);
+      mb.tri(c, [0.015, y0 + 0.1, 1.985], [0.015, y1, 1.0], [0.015, y0, 1.0]);
+      mb.tri(c, [1.985, y0 + 0.1, 1.985], [1.985, y0, 1.0], [1.985, y1, 1.0]);
+      mb.box(c, 0.015, y0, 0.015, 1.985, y1, 1.0, ["z1"]);
+      mb.studs(c, 0, y1, 0, 2, 1);
+    },
+  },
+  // ---- landscaping and finishing parts ----
+  plate: {
+    label: "plate",
+    fp: (e) => { const [w, l] = plateWL(e); return [l, w]; },
+    plates: () => 1,
+    studTop: true,
+    parts: (e) => { const [w, l] = plateWL(e); const [part, name] = PLATE_PART[`${w}x${l}`]; return [P(part, name, col(e.c, "green"))]; },
+    draw: (mb, e) => {
+      const [w, l] = plateWL(e);
+      const c = col(e.c, "green");
+      mb.box(c, 0.015, 0, 0.015, l - 0.015, PLATE, w - 0.015);
+      mb.studs(c, 0, PLATE, 0, l, w);
+    },
+  },
+  grass: {
+    label: "plant",
+    fp: () => [1, 1],
+    plates: () => 2,
+    parts: (e) => [P("32607", "Plate 1 x 1 Round with 3 Leaves", col(e.c, "bright green"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "bright green");
+      mb.cyl(c, 0.5, 0, 0.5, 0.42, PLATE * 0.7, 10);
+      for (let l = 0; l < 3; l++) {
+        const a = (l / 3) * Math.PI * 2 + (e.x * 1.7 + e.y) % 3;
+        mb.ellipsoid(c, [0.5 + Math.cos(a) * 0.42, PLATE * 0.85, 0.5 + Math.sin(a) * 0.42], [0.34, 0.07, 0.2], 7, 3);
+      }
+    },
+  },
+  "round plate": {
+    label: "round plate",
+    fp: () => [1, 1],
+    plates: () => 1,
+    studTop: true,
+    parts: (e) => [P("4073", "Plate Round 1 x 1", col(e.c, "light gray"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "light gray");
+      mb.cyl(c, 0.5, 0, 0.5, 0.47, PLATE, 16);
+      mb.stud(c, 0.5, PLATE, 0.5);
+    },
+  },
+  // 1x1 slope 30 ("cheese"): edges, rocks and roof trims
+  cheese: {
+    label: "slope 1 x 1",
+    fp: () => [1, 1],
+    plates: () => 2,
+    parts: (e) => [P("54200", "Slope 30 1 x 1 x 2/3", col(e.c, "dark gray"))],
+    draw: (mb, e) => {
+      const c = col(e.c, "dark gray");
+      const y1 = PLATE * 2;
+      mb.quad(c, [0.02, 0.05, 0.98], [0.98, 0.05, 0.98], [0.98, y1, 0.08], [0.02, y1, 0.08]);
+      mb.box(c, 0.02, 0, 0.02, 0.98, 0.05, 0.98, ["top"]);
+      mb.quad(c, [0.02, 0, 0.02], [0.02, y1, 0.02], [0.98, y1, 0.02], [0.98, 0, 0.02]);
+      mb.quad(c, [0.02, y1, 0.02], [0.02, y1, 0.08], [0.98, y1, 0.08], [0.98, y1, 0.02]);
+      mb.tri(c, [0.02, 0.05, 0.98], [0.02, y1, 0.08], [0.02, 0.05, 0.02]);
+      mb.tri(c, [0.98, 0.05, 0.98], [0.98, 0.05, 0.02], [0.98, y1, 0.08]);
     },
   },
   // wings: footprint is the hinge plate; the wing itself fans out sideways (n = 1 right, -1 left)
@@ -782,6 +890,13 @@ const DEFS: Record<ExtraKind, Def> = {
         mb.cyl("black", 0, 0.24, 0, 0.17, 0.03, 8);
       });
     },
+  },
+  monster: {
+    label: "creature",
+    fp: () => MONSTER_FOOTPRINT,
+    plates: () => MONSTER_PLATES,
+    parts: (e) => asmParts(monsterAssembly(monsterColors(e))),
+    draw: (mb, e) => drawAsm(mb, monsterAssembly(monsterColors(e))),
   },
   dragon: {
     label: "dragon",
@@ -1032,6 +1147,10 @@ function windowShape(mb: MeshBuilder, fc: string, gc: string, w: number, h: numb
   mb.box(gc, t, t, 0.45, w - t, h - t, 0.55);
   mb.box(fc, w / 2 - 0.06, t, 0.5, w / 2 + 0.06, h - t, 0.62);
   mb.box(fc, t, h * 0.55, 0.5, w - t, h * 0.55 + 0.1, 0.62);
+}
+
+function monsterColors(e: Extra): MonsterColors {
+  return e.monster ?? { kind: "monster", ...MONSTER_DEFAULTS.monster };
 }
 
 function dragonColors(e: Extra): DragonColors {

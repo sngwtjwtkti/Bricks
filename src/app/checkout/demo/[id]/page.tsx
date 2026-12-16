@@ -20,7 +20,7 @@ export default async function DemoCheckout({ params }: PageProps<"/checkout/demo
       </div>
       <div>
         <h1 className="text-2xl font-semibold text-ink-900">{order.title}</h1>
-        <p className="text-ink-600">{order.piece_count} pieces · Kit {money(order.kit_cents)} + shipping {money(order.shipping_cents)} = <b>{money(order.total_cents)}</b></p>
+        <p className="text-ink-600">{order.title.endsWith("custom figure") ? "Custom figure" : `${order.piece_count} pieces · Kit`} {money(order.kit_cents)} + shipping {money(order.shipping_cents)} = <b>{money(order.total_cents)}</b></p>
       </div>
       <DemoPayForm orderId={order.id} email={order.email} />
     </div>

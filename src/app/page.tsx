@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import PromptForm from "@/components/prompt-form";
 import { BRAND } from "@/lib/brand";
@@ -47,6 +48,17 @@ export default function Home() {
           </figure>
         </div>
         <div className="brick-strip" />
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-4 pt-12">
+        <Link href="/figure" className="plate studs-top flex flex-wrap items-center justify-between gap-4 p-6 hover:border-wish-300 [--stud-color:var(--color-ink-100)]">
+          <div>
+            <p className="chip mb-2 text-sm text-wish-700"><span className="h-2.5 w-2.5 rounded-full bg-sun-400" /> New</p>
+            <h2 className="text-2xl font-semibold text-ink-900">Your figure</h2>
+            <p className="mt-1 max-w-xl text-ink-600">Build a printed figure of yourself or start from a photo (it never leaves your device). Or pick a character from an old story, like a great detective or a wizard.</p>
+          </div>
+          <span className="btn-brick btn-blue px-5 py-2.5">Make your figure</span>
+        </Link>
       </section>
 
       <section className="mx-auto w-full max-w-7xl px-4 py-14">

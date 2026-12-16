@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import StaffActions from "@/components/staff-actions";
 import StatusPill from "@/components/status-pill";
 import { loadDesign } from "@/lib/designs";
+import FigurePreview from "@/components/figure-preview";
+import { describeFigure, FIGURE_NOTE, figureSpecFromNotes } from "@/lib/figure";
 import { partsList } from "@/lib/engine/build";
 import { renderSvg } from "@/lib/files";
 import { money } from "@/lib/pricing";
@@ -18,6 +20,7 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
   const v = found?.version ?? null;
   const parts = v ? partsList(v.model) : [];
   const r = v?.model.report;
+  const figure = figureSpecFromNotes(v?.notes);
   const files = (f: string) => `/api/designs/${order.design_id}/files/${f}?v=${order.version}`;
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
@@ -37,7 +40,17 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
               <Fact label="Engine" value={v.engine} />
             </div>
             {r && !r.ok && <p className="rounded-xl bg-sun-50 p-3 text-sm text-ink-900">The stability check flagged this build: {r.floating} loose parts. Look at it in the studio before approving.</p>}
-            {v.notes.length > 0 && <ul className="list-disc pl-5 text-sm text-ink-600">{v.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+            {figure && (
+              <div className="plate flex flex-wrap items-center gap-5 p-4 text-sm">
+                <FigurePreview spec={figure} size={140} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-ink-900">Print sheet for the figure shop</p>
+                  <p className="mt-1 text-ink-700">{figure.name}: {describeFigure(figure)}.</p>
+                  <p className="mt-2 text-ink-500">Made from: {figure.source === "photo" ? "a photo, matched in the customer's browser (we never received the photo)" : figure.source === "preset" ? "a ready-made character" : "the figure builder"}.</p>
+                </div>
+              </div>
+            )}
+            {v.notes.filter((n) => !n.startsWith(FIGURE_NOTE)).length > 0 && <ul className="list-disc pl-5 text-sm text-ink-600">{v.notes.filter((n) => !n.startsWith(FIGURE_NOTE)).map((n, i) => <li key={i}>{n}</li>)}</ul>}
             <div className="flex flex-wrap gap-2 text-sm">
               {[["pdf", "Booklet PDF"], ["csv", "Parts CSV"], ["xml", "BrickLink XML"], ["ldr", "LDraw model"]].map(([f, l]) => (
                 <a key={f} href={files(f)} className="btn-ghost px-3 py-1">{l}</a>

@@ -8,6 +8,7 @@ export default function Header({ viewer }: { viewer: Viewer }) {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <Link href="/" aria-label="Wishbrick home"><Logo /></Link>
         <nav className="flex items-center gap-1 text-[15px] font-bold text-ink-600 sm:gap-2">
+          <Link href="/figure" className="rounded-xl px-3 py-2 hover:bg-wish-50 hover:text-wish-700">Your figure</Link>
           <Link href="/#how" className="hidden rounded-xl px-3 py-2 hover:bg-wish-50 hover:text-wish-700 sm:inline">How it works</Link>
           <Link href="/#pricing" className="hidden rounded-xl px-3 py-2 hover:bg-wish-50 hover:text-wish-700 sm:inline">Pricing</Link>
           <Link href="/developers" className="hidden rounded-xl px-3 py-2 hover:bg-wish-50 hover:text-wish-700 md:inline">Developers</Link>

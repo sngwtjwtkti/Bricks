@@ -3,10 +3,11 @@
  * Used when no Anthropic key is set, when the AI planner fails, and for the free demo.
  * It knows a handful of object families and picks colours from the prompt.
  */
-import { composeBlueprint, fallbackBlueprint } from "./composer";
+import { composeBlueprint, firstThingAt, namesPlace } from "./composer";
 import { COLOR_NAMES } from "./catalog";
 import type { Blueprint, Op, Tier } from "./blueprint";
-import { sceneBlueprint } from "./scene-templates";
+import { sceneBlueprint, sceneWords } from "./scene-templates";
+import { cleanTitle, findSubject, licensedIn, runBuilder, signBuilder, subjectAt, subjectBlueprint, subjectWords } from "./subjects";
 
 type Gen = (s: (v: number) => number, c: Palette) => { ops: Op[]; baseplate?: Blueprint["baseplate"] };
 interface Palette {
@@ -365,15 +366,45 @@ function titleFrom(prompt: string, fallback: string) {
 }
 
 export function templateBlueprint(prompt: string, tier: Tier): Blueprint {
-  const scene = sceneBlueprint(prompt, tier);
-  if (scene) return scene;
+  const bp = rawTemplateBlueprint(prompt, tier);
+  const named = licensedIn(prompt).filter((w) => !["lego", "minifigure", "mini figure", "minifig"].includes(w));
+  return {
+    ...bp,
+    title: cleanTitle(bp.title),
+    summary: named.length ? `${bp.summary} We can't make licensed brands or characters, so this is our own take without their names or looks.`.slice(0, 400) : bp.summary,
+  };
+}
+
+function rawTemplateBlueprint(prompt: string, tier: Tier): Blueprint {
+  const colors = findColors(prompt);
+  // A story scene with characters (wizards, knights, pirates, dragons...) and a whole place (farm,
+  // zoo, street...) have their own planners; otherwise the first-named thing leads: "a lighthouse on
+  // an island" is a lighthouse, "a cat on a sofa" is a cat
+  const subj = findSubject(prompt);
+  const thing = firstThingAt(prompt);
+  const cast = sceneWords(prompt).some((k) => ["wizard", "knight", "pirate", "hero", "dragon", "army"].includes(k));
+  const subjectFirst = subj && !cast && !namesPlace(prompt) && (thing < 0 || subjectAt(prompt) <= thing);
+  if (!subjectFirst) {
+    const scene = sceneBlueprint(prompt, tier);
+    if (scene) return scene;
+  }
+  if (subjectFirst) {
+    const subject = subjectBlueprint(prompt, tier, colors, titleFrom(prompt, ""));
+    if (subject) return subject;
+  }
   const composed = composeBlueprint(prompt, tier);
   if (composed) return composed;
-  const colors = findColors(prompt);
+  const subject = subjectBlueprint(prompt, tier, colors, titleFrom(prompt, ""));
+  if (subject) return subject;
   const palette: Palette = { main: colors[0] ?? "red", second: colors[1] ?? colors[0] ?? "white", hasMain: colors.length > 0 };
   if (palette.second === palette.main) palette.second = palette.main === "white" ? "red" : "white";
   const fam = matchFamily(prompt);
-  if (!fam) return fallbackBlueprint(prompt, tier);
+  if (!fam) {
+    // nothing we know: spell the subject in bricks rather than build something unrelated
+    const word = cleanTitle(subjectWords(prompt));
+    const bp = runBuilder(signBuilder(word), tier, colors, titleFrom(prompt, "Your sign"));
+    return { ...bp, summary: `${bp.summary} The free designer doesn't know this subject yet; with the AI designer on, it designs the subject itself.` };
+  }
   const gen = fam.gen;
   const k = SCALE[tier];
   const s = (v: number) => Math.round(v * k);

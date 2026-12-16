@@ -17,6 +17,8 @@ import { BlueprintSchema, OpSchema, TIERS, type Blueprint, type Tier } from "./b
 import { buildModel, type Model } from "./build";
 import { templateBlueprint } from "./templates";
 import { composeBlueprint } from "./composer";
+import { subjectBlueprint } from "./subjects";
+import { findColors } from "./templates";
 import { ANIMALS, AIRCRAFT, VEHICLE_KINDS } from "./scene-more";
 import { mockEdit } from "./edit";
 
@@ -94,6 +96,7 @@ SHAPE OPERATIONS (for vehicles, animals, objects, and custom parts of a scene)
 - slope: a row of 45 degree slopes at layer z starting at (x,y), "width" along the row, falling toward "dir". It sits on cells below it.
 - curve: like slope but curved, length 2 or 4 deep.
 - ridge: a roof ridge 2 deep along axis, "width" long.
+- hollow {wall 1-4, minZ}: keep only a shell "wall" studs thick inside big solid shapes from layer minZ up (saves many pieces on spheres, domes and big blocks). Put it after the shapes and before smooth.
 - smooth: turn the exposed top edges of the listed colours into slopes from layer minZ up (animals, rounded shapes). Put it after the shapes it smooths.
 - baseplate: 16 or 32 studs square, or null. Use one for every scene; not for a single vehicle, animal or object. A medium kit may use a 32 baseplate (the piece budget still holds).
 
@@ -107,8 +110,9 @@ HOW TO DESIGN
 - Read the description for every noun that matters (places, characters, creatures, magic, numbers like "an army") and give each one a sub-assembly. An army means at least 5 figures. A hero gets a cape or armour and stands apart, facing the enemy.
 - Compose the scene on the baseplate like a real set: the main building toward the back, characters and action in front, so the view from the front-left shows everything. Leave 2 studs of room around figures. Do not overlap sub-assemblies.
 - Make it recognisable: silhouette first, then 2-4 main colours, then small details (windows, torches, plants, spell effects).
-- Keep it sturdy: overlap parts by at least one layer, give legs and wheels something above them.
-- Never use trademarked names, brand logos or licensed characters in the title or summary. Never mention LEGO.
+- Keep it sturdy: overlap parts by at least one layer, give legs and wheels something above them. Bricks in one layer only hold together through the layers above and below, so any surface that spans several supports (a seat, a deck, a roof, a lid) needs two layers.
+- For any subject (a landmark, an animal, food, furniture, an instrument...), build its silhouette from the shape operations and voxels at the right proportions; never replace it with an unrelated scene.
+- Never use trademarked names, brand logos or licensed characters in the title or summary. Never mention LEGO. If the description names a licensed character, franchise, sports club or brand (for example a superhero, a video game, a football club or a car maker), design an original version with its own name, colours and look that does not imitate theirs, and say in the summary that it is an original take.
 - title: short and friendly (max 60 characters). summary: one or two sentences about the build.
 
 EXAMPLE (large kit, 32 x 32)
@@ -321,7 +325,7 @@ export async function planDesign(prompt: string, tier: Tier, quality: Quality = 
     if (remote) return remote;
     if (aiEnabled()) {
       // the rule-based draft (when it knows the subject) gives Claude a sound starting point
-      const draft = composeBlueprint(prompt, tier);
+      const draft = composeBlueprint(prompt, tier) ?? subjectBlueprint(prompt, tier, findColors(prompt), "");
       const ask = `Design this as a ${TIERS[tier].label.toLowerCase()} kit: ${prompt}`;
       const first = draft ? `${ask}\n\nA rule-based draft for the same description, which you may improve or replace:\n${JSON.stringify(draft)}` : ask;
       const r = await runClaude(tier, quality, first, notes, spent);

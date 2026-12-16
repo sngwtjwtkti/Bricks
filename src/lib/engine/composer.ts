@@ -24,7 +24,8 @@ type Vehicle = (typeof VEHICLE_KINDS)[number];
 type Animal = (typeof ANIMALS)[number];
 type Aircraft = (typeof AIRCRAFT)[number];
 
-const has = (p: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}`, "i").test(p));
+// a word, or its plural, as a whole word ("cat" must not match "cathedral")
+const has = (p: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}(s|es)?(?![a-z])`, "i").test(p));
 
 /** Prompt words for each vehicle, aircraft and animal, longest names first so "fire truck" beats "truck". */
 const VEHICLE_WORDS: [Vehicle, string[]][] = [
@@ -36,7 +37,7 @@ const VEHICLE_WORDS: [Vehicle, string[]][] = [
   ["race car", ["race car", "racecar", "racing car", "formula", "go-kart", "kart"]],
   ["sports car", ["sports car", "supercar", "ferrari", "lambo", "porsche", "convertible", "roadster"]],
   ["ambulance", ["ambulance"]],
-  ["taxi", ["taxi", "cab "]],
+  ["taxi", ["taxi", "cab"]],
   ["jeep", ["jeep", "safari car", "off-road", "offroad", "4x4", "buggy"]],
   ["tractor", ["tractor"]],
   ["bus", ["bus", "coach"]],
@@ -72,7 +73,7 @@ function allOf<T>(p: string, table: [T, string[]][]): T[] {
   const found: { k: T; at: number; end: number }[] = [];
   for (const [k, words] of table)
     for (const w of words) {
-      const m = new RegExp(`\\b${w}`, "i").exec(p);
+      const m = new RegExp(`\\b${w}(s|es)?(?![a-z])`, "i").exec(p);
       if (!m) continue;
       if (found.some((f) => m.index >= f.at && m.index < f.end)) continue;
       found.push({ k, at: m.index, end: m.index + w.length });
@@ -425,6 +426,32 @@ function fitBudget(b: Blueprint | null, tier: Tier): Blueprint | null {
 /** The composer's entry point: a blueprint for the prompt, or null when it knows nothing in it. */
 export function composeBlueprint(prompt: string, tier: Tier): Blueprint | null {
   return fitBudget(composeRaw(prompt, tier), tier);
+}
+
+/** Whether the prompt names a whole place this planner lays out (a farm, a zoo, a street...). */
+export function namesPlace(prompt: string): boolean {
+  const p = prompt.toLowerCase();
+  return PLACE_WORDS.some((w) => has(p, w));
+}
+const PLACE_WORDS = [
+  ["stadium", "soccer", "football", "arena", "pitch", "world cup", "basketball court"], ["farm", "barn", "ranch", "farmyard"],
+  ["fire station", "firehouse", "fire house", "fire brigade", "firefighter", "fireman"], ["police station", "police department", "police officer", "policeman"],
+  ["airport", "runway", "hangar", "airfield"], ["space", "rocket", "launch", "astronaut", "moon", "mars", "nasa", "spaceship", "spacecraft"],
+  ["race track", "racetrack", "race course", "grand prix", "racing", "circuit"], ["zoo", "safari", "jurassic", "wildlife park", "dinosaur park"],
+  ["city", "street", "town", "downtown", "traffic", "crossroad", "high street", "main street"],
+];
+
+/** Where the first vehicle, aircraft or animal word is in the prompt (-1 when there is none). */
+export function firstThingAt(prompt: string): number {
+  const p = prompt.toLowerCase();
+  let at = -1;
+  for (const table of [VEHICLE_WORDS, AIRCRAFT_WORDS, ANIMAL_WORDS] as [unknown, string[]][][])
+    for (const [, words] of table)
+      for (const w of words) {
+        const m = new RegExp(`\\b${w}(s|es)?(?![a-z])`, "i").exec(p);
+        if (m && (at < 0 || m.index < at)) at = m.index;
+      }
+  return at;
 }
 
 function composeRaw(prompt: string, tier: Tier): Blueprint | null {

@@ -4,6 +4,9 @@
  */
 import { after } from "next/server";
 import { ephemeralStore, limits } from "./config";
+import { describeFigure, figureBlueprint, FigureSpecSchema, FIGURE_NOTE } from "./figure";
+import { buildModel } from "./engine/build";
+import { licensedIn } from "./engine/subjects";
 import { TIERS, type Tier } from "./engine/blueprint";
 import { partsList } from "./engine/build";
 import { COST_CAP_USD, planDesign, planEdit } from "./engine/planner";
@@ -70,6 +73,54 @@ export async function startDesign(input: { prompt: string; tier?: Tier; quality?
   }
   schedule(job.id);
   return design;
+}
+
+/**
+ * "Your figure": saves a figure from the figure builder as a ready one-figure design (no AI call, no
+ * queue), so the normal studio, checkout and staff review take it from there. The full look is kept
+ * as a note on the version. A photo never reaches the server: the page matches colours in the browser.
+ */
+export async function startFigure(raw: unknown, actor: Actor) {
+  const parsed = FigureSpecSchema.safeParse(raw);
+  if (!parsed.success) throw new DesignError("Some of the figure's details are missing.", 422, "invalid");
+  const spec = parsed.data;
+  await checkPrompt(`A figure called ${spec.name}`, actor, null);
+  const licensed = licensedIn(spec.name).filter((w) => !["lego", "minifigure", "mini figure", "minifig"].includes(w));
+  if (licensed.length) throw new DesignError(`"${licensed[0]}" is a licensed name, so we can't print it. Give your figure its own name.`, 422, "character");
+  const store = getStore();
+  if (!actor.isAdmin) {
+    const used = await store.countDesignsSince({ ownerId: actor.userId, guestId: actor.guestId }, dayAgo());
+    const max = actor.userId ? limits.userPerDay : limits.guestPerDay;
+    if (used >= max) throw new DesignError(`You've reached today's limit of ${max} designs. Try again tomorrow.`, 429, "rate_limited");
+  }
+  const blueprint = figureBlueprint(spec);
+  const model = buildModel(blueprint, "small");
+  const design = await store.createDesign({
+    owner_id: actor.userId,
+    guest_id: actor.userId ? null : actor.guestId,
+    prompt: `Custom figure: ${describeFigure(spec)}`.slice(0, 500),
+    title: blueprint.title,
+    tier: "small",
+    quality: "standard",
+    status: "running",
+    current_version: 0,
+    visibility: "private",
+    cost_usd: 0,
+    error: null,
+    source: "web",
+  });
+  await store.addVersion({
+    design_id: design.id,
+    version: 1,
+    instruction: null,
+    blueprint,
+    model,
+    piece_count: model.pieceCount,
+    engine: "figure",
+    notes: [`${FIGURE_NOTE}${JSON.stringify(spec)}`],
+    cost_usd: 0,
+  });
+  return (await store.updateDesign(design.id, { status: "ready", current_version: 1 })) ?? design;
 }
 
 export async function startEdit(design: DesignRow, instruction: string, actor: Actor) {

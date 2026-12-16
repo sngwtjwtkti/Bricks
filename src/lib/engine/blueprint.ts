@@ -26,6 +26,7 @@ const SHAPE_OPS = [
   z.object({ op: z.literal("curve"), x: int, y: int, z: int, width: int, dir, length: z.union([z.literal(2), z.literal(4)]), color }),
   z.object({ op: z.literal("ridge"), x: int, y: int, z: int, width: int, axis: z.enum(["x", "y"]), color }),
   z.object({ op: z.literal("smooth"), colors: z.array(color), curved: z.boolean(), minZ: int }),
+  z.object({ op: z.literal("hollow"), wall: int.min(1).max(4), minZ: int }),
 ] as const;
 
 /** Shape ops (voxels and slopes) plus scene builders (houses, towers, dragons, minifigures, props). */
@@ -127,6 +128,24 @@ export function applyBlueprint(bp: Blueprint, tier: Tier): Design {
       case "smooth":
         d.smooth(op.colors.length ? op.colors : null, op.curved, Math.max(0, op.minZ));
         break;
+      case "hollow": {
+        // keep a shell `wall` studs thick in every direction (diagonals too, so the shell stays
+        // in one piece): drop cells whose whole surrounding cube that far out is filled
+        const w = Math.max(1, Math.min(4, op.wall));
+        const drop: string[] = [];
+        for (const k of d.cells.keys()) {
+          const [x, y, zz] = k.split(",").map(Number);
+          if (zz < op.minZ) continue;
+          let inner = true;
+          for (let dx = -w; dx <= w && inner; dx++)
+            for (let dy = -w; dy <= w && inner; dy++)
+              for (let dz = -w; dz <= w; dz++)
+                if (!d.cells.has(`${x + dx},${y + dy},${zz + dz}`)) { inner = false; break; }
+          if (inner) drop.push(k);
+        }
+        for (const k of drop) d.cells.delete(k);
+        break;
+      }
       default:
         if ((MORE_OPS as readonly string[]).includes(op.op)) {
           let mo = op as MoreOp;

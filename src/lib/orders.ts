@@ -11,6 +11,7 @@ import { canView, DesignError, loadDesign, type Actor } from "./designs";
 import { emails, sendEmail } from "./email";
 import { partsList } from "./engine/build";
 import { KIT_PRICES, quote, SHIP_COUNTRIES } from "./pricing";
+import { FIGURE_PRICE_CENTS, figureSpecFromNotes } from "./figure";
 import { getStore, type OrderRow, type OrderStatus } from "./store";
 import { getSupplier } from "./suppliers";
 
@@ -31,7 +32,11 @@ export async function createCheckout(input: { designId: string; version?: number
   if (!version || design.status !== "ready") throw new DesignError("The design isn't ready yet.", 409, "not_ready");
   const country = (input.country || "US").toUpperCase();
   if (!SHIP_COUNTRIES.includes(country)) throw new DesignError("We don't ship to that country yet.", 422, "country");
-  const q = quote(version.piece_count, country);
+  const figure = figureSpecFromNotes(version.notes);
+  const base = quote(version.piece_count, country);
+  // a custom figure is one printed figure on a display plate, priced on its own
+  const q = figure && base ? { ...base, kitCents: FIGURE_PRICE_CENTS, totalCents: FIGURE_PRICE_CENTS + base.shippingCents } : base;
+  const itemLabel = figure ? "Custom printed figure" : q ? KIT_PRICES[q.tier].label : "";
   if (!q) throw new DesignError(`This design has ${version.piece_count} pieces, more than our largest kit (${KIT_PRICES.large.maxPieces}). Ask for a smaller version in the chat.`, 422, "too_big");
   if (!config.stripe && !demoCheckoutAllowed()) throw new DesignError("Checkout isn't switched on yet.", 503, "checkout_off");
 
@@ -63,7 +68,7 @@ export async function createCheckout(input: { designId: string; version?: number
     status: "pending_payment",
     paid_at: null,
   });
-  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${KIT_PRICES[q.tier].label}, ${country}).`, actor: actor.userId ?? "guest" });
+  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${itemLabel}, ${country}).`, actor: actor.userId ?? "guest" });
 
   if (!config.stripe) return { order, url: `/checkout/demo/${order.id}` };
 
@@ -77,7 +82,9 @@ export async function createCheckout(input: { designId: string; version?: number
         price_data: {
           currency: q.currency,
           unit_amount: q.kitCents,
-          product_data: { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
+          product_data: figure
+            ? { name: `${BRAND.name} custom figure: ${figure.name}`, description: "One custom printed figure with a display plate" }
+            : { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
         },
       },
     ],

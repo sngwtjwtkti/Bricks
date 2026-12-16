@@ -16,6 +16,10 @@ const ITEMS: { slug: string; prompt: string; tier: Tier; yaw?: number }[] = [
   { slug: "treasure-cove", prompt: PIRATE_COVE_PROMPT, tier: "large" },
   { slug: "city-street", prompt: "A city street with a red bus and a taxi", tier: "large" },
   { slug: "castle", prompt: KNIGHTS_CASTLE_PROMPT, tier: "large" },
+  { slug: "lighthouse", prompt: "A red and white lighthouse on an island", tier: "large" },
+  { slug: "iron-tower", prompt: "The Eiffel Tower", tier: "large" },
+  { slug: "birthday-cake", prompt: "A pink birthday cake with candles", tier: "medium" },
+  { slug: "pagoda", prompt: "A red pagoda with green roofs", tier: "large" },
 ];
 mkdirSync("public/gallery", { recursive: true });
 const out = ITEMS.map((it) => {

@@ -54,5 +54,33 @@
     "tier": "large",
     "title": "Lionguard Castle",
     "pieces": 475
+  },
+  {
+    "slug": "lighthouse",
+    "prompt": "A red and white lighthouse on an island",
+    "tier": "large",
+    "title": "Red and white lighthouse on an",
+    "pieces": 344
+  },
+  {
+    "slug": "iron-tower",
+    "prompt": "The Eiffel Tower",
+    "tier": "large",
+    "title": "Eiffel Tower",
+    "pieces": 124
+  },
+  {
+    "slug": "birthday-cake",
+    "prompt": "A pink birthday cake with candles",
+    "tier": "medium",
+    "title": "Pink birthday cake with candles",
+    "pieces": 284
+  },
+  {
+    "slug": "pagoda",
+    "prompt": "A red pagoda with green roofs",
+    "tier": "large",
+    "title": "Red pagoda with green roofs",
+    "pieces": 391
   }
 ]

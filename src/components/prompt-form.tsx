@@ -4,7 +4,7 @@ import { useState } from "react";
 import { KIT_PRICES, money } from "@/lib/pricing";
 import { track } from "./analytics";
 
-const IDEAS = ["A soccer stadium", "A farm with a tractor and cows", "A red fire truck", "A space rocket launch", "A friendly green dinosaur", "A castle with a dragon"];
+const IDEAS = ["A soccer stadium", "The Eiffel Tower", "A lighthouse on an island", "A birthday cake", "A friendly green dinosaur", "A castle with a dragon"];
 const TIER_COLORS = { small: "bg-sun-300", medium: "bg-coral-400", large: "bg-wish-500" } as const;
 
 export default function PromptForm() {

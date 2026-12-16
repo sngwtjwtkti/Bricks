@@ -237,7 +237,7 @@ export default function FigureRender({ spec, size = 320 }: { spec: FigureSpec; s
   return (
     <div className="relative mx-auto" style={{ width: size, height: size * 1.25 }} data-figure-3d={failed ? `failed ${why}` : ready ? "ready" : "loading"}>
       <div ref={host} className={ready && !failed ? "cursor-grab active:cursor-grabbing" : "invisible absolute inset-0"} aria-label={`3D figure of ${spec.name}: drag to turn`} role="img" />
-      {(!ready || failed) && <div className="absolute inset-0 flex items-center justify-center" title={failed ? `3D view unavailable (${why})` : "Loading 3D view"}><FigurePreview spec={spec} size={size * 0.75} /></div>}
+      {(!ready || failed) && <div className="absolute inset-0 flex items-center justify-center" role="img" aria-label={failed ? `3D view unavailable (${why})` : "Loading 3D view"}><FigurePreview spec={spec} size={size * 0.75} /></div>}
     </div>
   );
 }

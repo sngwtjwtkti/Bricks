@@ -4,7 +4,7 @@ import StaffActions from "@/components/staff-actions";
 import StatusPill from "@/components/status-pill";
 import { loadDesign } from "@/lib/designs";
 import FigurePreview from "@/components/figure-preview";
-import { describeFigure, FIGURE_NOTE, figureSpecFromNotes } from "@/lib/figure";
+import { describeFigure, FIGURE_NOTE, figureParts, figureSpecFromNotes } from "@/lib/figure";
 import { partsList } from "@/lib/engine/build";
 import { renderSvg } from "@/lib/files";
 import { money } from "@/lib/pricing";
@@ -47,6 +47,9 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
                   <p className="font-bold text-ink-900">Print sheet for the figure shop</p>
                   <p className="mt-1 text-ink-700">{figure.name}: {describeFigure(figure)}.</p>
                   <p className="mt-2 text-ink-500">Made from: {figure.source === "photo" ? "a photo, matched in the customer's browser (we never received the photo)" : figure.source === "preset" ? "a ready-made character" : "the figure builder"}.</p>
+                  <ul className="mt-2 space-y-0.5 text-ink-700">
+                    {figureParts(figure).map((p, i) => <li key={i}><span className="font-mono">{p.part}</span> {p.name}, {p.color}{p.note ? ` (${p.note})` : ""}</li>)}
+                  </ul>
                 </div>
               </div>
             )}

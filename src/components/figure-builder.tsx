@@ -2,7 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { COLORS, COLOR_NAMES } from "@/lib/engine/catalog";
-import { ACCESSORIES, DEFAULT_FIGURE, FACES, FIGURE_PRICE_CENTS, HAIR_STYLES, PRINTS, SKIN_TONES, type FigureSpec } from "@/lib/figure";
+import { ACCESSORIES, DEFAULT_FIGURE, FACES, FACIAL_HAIR, FIGURE_PRICE_CENTS, GLASSES, HAIR_COLORS, normalizeFigure, PRINTS, SKIN_TONES, type FigureSpec } from "@/lib/figure";
+import { HAIR_GROUPS, hairInGroup, hairPiece, type HairGroup } from "@/lib/figure-parts";
+import type { Reading } from "@/lib/figure-photo/analyze";
 import { FIGURE_PRESETS } from "@/lib/figure-presets";
 import { money, SHIP_COUNTRIES, shippingFor } from "@/lib/pricing";
 import FigurePreview from "./figure-preview";
@@ -27,7 +29,8 @@ function nearest(rgb: [number, number, number], pool: readonly string[]): string
 
 export default function FigureBuilder() {
   const router = useRouter();
-  const [spec, setSpec] = useState<FigureSpec>(DEFAULT_FIGURE);
+  const [spec, setSpecRaw] = useState<FigureSpec>(normalizeFigure(DEFAULT_FIGURE));
+  const setSpec = (u: FigureSpec | ((s: FigureSpec) => FigureSpec)) => setSpecRaw((s) => normalizeFigure(typeof u === "function" ? u(s) : u));
   const [tab, setTab] = useState<Tab>("build");
   const [country, setCountry] = useState("US");
   const [busy, setBusy] = useState(false);
@@ -38,7 +41,7 @@ export default function FigureBuilder() {
     setErr(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/figures", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ figure: spec }) });
+      const res = await fetch("/api/figures", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ figure: normalizeFigure(spec) }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message ?? "Something went wrong.");
       track("figure_saved", { source: spec.source });
@@ -143,28 +146,52 @@ function Choice<T extends string>({ value, options, onPick, label }: { value: T;
   );
 }
 
-function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof FigureSpec>(k: K, v: FigureSpec[K]) => void }) {
+function HairPicker({ value, onPick }: { value: string; onPick: (v: FigureSpec["hair"]) => void }) {
+  const [group, setGroup] = useState<HairGroup>(hairPiece(value).group);
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <Swatches label="Skin" value={spec.skin} pool={SKIN_TONES} onPick={(c) => set("skin", c)} />
-      <Choice label="Face" value={spec.face} options={FACES} onPick={(v) => set("face", v)} />
-      <Choice label="Hair or hat" value={spec.hair} options={HAIR_STYLES} onPick={(v) => set("hair", v)} />
-      <Swatches label="Hair or hat colour" value={spec.hairColor} pool={SOLID} onPick={(c) => set("hairColor", c)} />
-      <div className="flex flex-wrap gap-4 text-sm font-bold text-ink-700 sm:col-span-2">
-        {(["glasses", "beard", "freckles"] as const).map((k) => (
-          <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={spec[k]} onChange={(e) => set(k, e.target.checked)} /> {k[0].toUpperCase() + k.slice(1)}</label>
+    <div className="sm:col-span-2">
+      <p className="text-sm font-bold text-ink-700">Hair or hat <span className="font-normal text-ink-500">· {hairPiece(value).label}{hairPiece(value).part ? ` (part ${hairPiece(value).part})` : ""}</span></p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {HAIR_GROUPS.map((g) => (
+          <button key={g} type="button" onClick={() => setGroup(g)} className={`chip text-xs font-bold ${group === g ? "border-ink-700 bg-ink-900 text-white" : "text-ink-600"}`}>{g}</button>
         ))}
       </div>
-      <Swatches label="Top" value={spec.torso} pool={SOLID} onPick={(c) => set("torso", c)} />
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {hairInGroup(group).map((o) => (
+          <button key={o} type="button" onClick={() => onPick(o)} className={`chip text-sm ${value === o ? "border-wish-500 bg-wish-50 text-wish-700" : "text-ink-600"}`}>{hairPiece(o).label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof FigureSpec>(k: K, v: FigureSpec[K]) => void }) {
+  const hat = !!hairPiece(spec.hair).hat;
+  const withTie = spec.print === "suit and tie" || spec.print === "shirt and tie";
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <Swatches label="Skin" value={spec.skin} pool={SKIN_TONES} onPick={(c) => set("skin", c as FigureSpec["skin"])} />
+      <Choice label="Face" value={spec.face} options={FACES} onPick={(v) => set("face", v)} />
+      <HairPicker value={spec.hair} onPick={(v) => set("hair", v)} />
+      <Swatches label={hat ? "Hat colour" : "Hair colour"} value={spec.hairColor} pool={hat ? SOLID : HAIR_COLORS} onPick={(c) => set("hairColor", c as FigureSpec["hairColor"])} />
+      <Choice label="Beard and moustache" value={spec.facialHair ?? "none"} options={FACIAL_HAIR} onPick={(v) => set("facialHair", v)} />
+      <Choice label="Glasses" value={spec.glassesStyle ?? "none"} options={GLASSES} onPick={(v) => set("glassesStyle", v)} />
+      <div className="flex flex-wrap gap-4 text-sm font-bold text-ink-700 sm:col-span-2">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!spec.lashes} onChange={(e) => set("lashes", e.target.checked)} /> Eyelashes</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={spec.freckles} onChange={(e) => set("freckles", e.target.checked)} /> Freckles</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!spec.arms && spec.arms !== spec.torso} onChange={(e) => set("arms", e.target.checked ? spec.skin : null)} /> Short sleeves</label>
+      </div>
+      <Swatches label="Top" value={spec.torso} pool={SOLID} onPick={(c) => set("torso", c as FigureSpec["torso"])} />
       <Choice label="Print on the top" value={spec.print} options={PRINTS} onPick={(v) => set("print", v)} />
-      <Swatches label="Print colour" value={spec.printColor} pool={SOLID} onPick={(c) => set("printColor", c)} />
+      <Swatches label={spec.print.startsWith("suit") || spec.print === "open jacket" ? "Shirt colour" : "Print colour"} value={spec.printColor} pool={SOLID} onPick={(c) => set("printColor", c as FigureSpec["printColor"])} />
+      {withTie && <Swatches label="Tie" value={spec.tie ?? "red"} pool={SOLID} onPick={(c) => set("tie", c as FigureSpec["tie"])} />}
       {spec.print === "initial" && (
         <label className="block text-sm font-bold text-ink-700">
           Letter
           <input className="field mt-1 w-20" maxLength={1} value={spec.initial ?? ""} onChange={(e) => set("initial", e.target.value.replace(/[^a-z0-9]/gi, ""))} />
         </label>
       )}
-      <Swatches label="Legs" value={spec.legs} pool={SOLID} onPick={(c) => set("legs", c)} />
+      <Swatches label="Legs" value={spec.legs} pool={SOLID} onPick={(c) => set("legs", c as FigureSpec["legs"])} />
       <Choice label="Holding" value={spec.accessory} options={ACCESSORIES} onPick={(v) => set("accessory", v)} />
       <div>
         <p className="text-sm font-bold text-ink-700">Cape</p>
@@ -172,7 +199,7 @@ function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof Fig
           <button type="button" onClick={() => set("cape", null)} className={`chip text-sm ${spec.cape === null ? "border-wish-500 bg-wish-50 text-wish-700" : "text-ink-600"}`}>none</button>
           {["red", "dark red", "black", "dark blue", "dark purple", "dark green", "white"].map((c) => {
             const [r, g, b] = rgbOf(c);
-            return <button key={c} type="button" aria-label={`${c} cape`} onClick={() => set("cape", c)} className={`h-7 w-7 rounded-lg border-2 ${spec.cape === c ? "border-ink-900 ring-2 ring-wish-400" : "border-ink-100"}`} style={{ background: `rgb(${r},${g},${b})` }} />;
+            return <button key={c} type="button" aria-label={`${c} cape`} onClick={() => set("cape", c as FigureSpec["cape"])} className={`h-7 w-7 rounded-lg border-2 ${spec.cape === c ? "border-ink-900 ring-2 ring-wish-400" : "border-ink-100"}`} style={{ background: `rgb(${r},${g},${b})` }} />;
           })}
         </div>
       </div>
@@ -181,12 +208,16 @@ function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof Fig
 }
 
 /**
- * Photo matching happens only in this browser tab: the photo is drawn on a canvas, colours are read
- * from it, and nothing is uploaded or stored. Closing the tab or choosing another photo forgets it.
+ * The photo is read only in this browser tab: it is drawn on a canvas, two on-device models find the
+ * face, hair, skin and clothes, and the result becomes the figure. Nothing is uploaded or stored;
+ * choosing another photo or leaving the page forgets it.
  */
 function PhotoPanel({ spec, onMatch, done }: { spec: FigureSpec; onMatch: (m: Partial<FigureSpec>) => void; done: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [loaded, setLoaded] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "reading" | "done" | "failed">("idle");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [readings, setReadings] = useState<Reading[]>([]);
   const [part, setPart] = useState<Part>("hair");
   const urlRef = useRef<string | null>(null);
 
@@ -201,10 +232,35 @@ function PhotoPanel({ spec, onMatch, done }: { spec: FigureSpec; onMatch: (m: Pa
     return [R / n, G / n, B / n];
   };
   const apply = (p: Part, rgb: [number, number, number]) => {
-    if (p === "skin") onMatch({ skin: nearest(rgb, SKIN_TONES.filter((s) => s !== "yellow")) });
-    if (p === "hair") onMatch({ hairColor: nearest(rgb, SOLID) });
-    if (p === "torso") onMatch({ torso: nearest(rgb, SOLID) });
-    if (p === "legs") onMatch({ legs: nearest(rgb, SOLID) });
+    if (p === "skin") onMatch({ skin: nearest(rgb, SKIN_TONES.filter((s) => s !== "yellow")) as FigureSpec["skin"] });
+    if (p === "hair") onMatch({ hairColor: nearest(rgb, SOLID) as FigureSpec["hairColor"] });
+    if (p === "torso") onMatch({ torso: nearest(rgb, SOLID) as FigureSpec["torso"] });
+    if (p === "legs") onMatch({ legs: nearest(rgb, SOLID) as FigureSpec["legs"] });
+  };
+
+  const read = async () => {
+    setState("loading");
+    setProblem(null);
+    try {
+      const { loadModels, readPhoto } = await import("@/lib/figure-photo/detect");
+      await loadModels();
+      setState("reading");
+      // let the page paint "Reading" before the models take the main thread
+      await new Promise((r) => setTimeout(r, 30));
+      const res = await readPhoto(canvas.current!);
+      setReadings(res.readings);
+      if (!res.ok) {
+        setProblem(res.problem ?? "We couldn't read this photo.");
+        setState("failed");
+        return;
+      }
+      onMatch(res.match);
+      setState("done");
+      track("figure_photo_read", { readings: res.readings.length });
+    } catch {
+      setProblem("The photo reader couldn't start in this browser. You can still tap the photo to pick colours.");
+      setState("failed");
+    }
   };
 
   const load = (file: File) => {
@@ -214,44 +270,63 @@ function PhotoPanel({ spec, onMatch, done }: { spec: FigureSpec; onMatch: (m: Pa
     const img = new Image();
     img.onload = () => {
       const c = canvas.current!;
-      const scale = Math.min(1, 420 / Math.max(img.width, img.height));
+      const scale = Math.min(1, 640 / Math.max(img.width, img.height));
       c.width = Math.round(img.width * scale);
       c.height = Math.round(img.height * scale);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      c.getContext("2d", { willReadFrequently: true })!.drawImage(img, 0, 0, c.width, c.height);
       setLoaded(true);
-      // first guess for a head-and-shoulders photo: hair at the top, face in the middle, top below
-      apply("hair", sample(c.width / 2, c.height * 0.1));
-      apply("skin", sample(c.width / 2, c.height * 0.36));
-      apply("torso", sample(c.width / 2, c.height * 0.85));
+      setReadings([]);
+      void read();
     };
     img.src = url;
   };
 
+  const busy = state === "loading" || state === "reading";
   return (
     <div>
-      <p className="text-ink-700">Choose a photo of yourself (or anyone who said yes). We pick the closest colours for skin, hair, top and legs, and you finish the look in Build it.</p>
+      <p className="text-ink-700">Choose a clear photo of yourself (or anyone who said yes), facing the camera. We read the hair style and colour, skin tone, beard, glasses, smile and clothes, pick the real hair piece that fits, and build the figure. You can change anything after.</p>
       <p className="mt-2 rounded-xl bg-mint-50 p-3 text-sm font-semibold text-mint-700">
-        Your photo stays on your device. It is read in this browser tab only, it is never uploaded or saved, and it is gone when you leave the page.
+        Your photo stays on your device. It is read in this browser tab by a model that runs on your device, it is never uploaded or saved, and it is gone when you leave the page.
       </p>
       <input type="file" accept="image/*" className="mt-4 block text-sm" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
-      <div className={loaded ? "mt-4" : "hidden"}>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <span className="font-bold text-ink-700">Tap the photo to pick:</span>
-          {(["hair", "skin", "torso", "legs"] as Part[]).map((p) => (
-            <button key={p} type="button" onClick={() => setPart(p)} className={`chip ${part === p ? "border-wish-500 bg-wish-50 text-wish-700" : "text-ink-600"}`}>{p === "torso" ? "top" : p}</button>
-          ))}
+      <div className={loaded ? "mt-4 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "hidden"}>
+        <div>
+          <canvas
+            ref={canvas}
+            className="max-w-full cursor-crosshair rounded-2xl border-2 border-ink-100"
+            onClick={(e) => {
+              const c = canvas.current!;
+              const rect = c.getBoundingClientRect();
+              apply(part, sample(((e.clientX - rect.left) / rect.width) * c.width, ((e.clientY - rect.top) / rect.height) * c.height));
+            }}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-bold text-ink-700">Colour off? Tap the photo to pick:</span>
+            {(["hair", "skin", "torso", "legs"] as Part[]).map((p) => (
+              <button key={p} type="button" onClick={() => setPart(p)} className={`chip ${part === p ? "border-wish-500 bg-wish-50 text-wish-700" : "text-ink-600"}`}>{p === "torso" ? "top" : p}</button>
+            ))}
+          </div>
         </div>
-        <canvas
-          ref={canvas}
-          className="mt-3 max-w-full cursor-crosshair rounded-2xl border-2 border-ink-100"
-          onClick={(e) => {
-            const c = canvas.current!;
-            const rect = c.getBoundingClientRect();
-            apply(part, sample(((e.clientX - rect.left) / rect.width) * c.width, ((e.clientY - rect.top) / rect.height) * c.height));
-          }}
-        />
-        <p className="mt-2 text-sm text-ink-500">Matched: skin {spec.skin}, hair {spec.hairColor}, top {spec.torso}, legs {spec.legs}.</p>
-        <button type="button" onClick={done} className="btn-brick btn-mint mt-3 px-5 py-2">Finish the look</button>
+        <div>
+          {busy && <p className="rounded-xl bg-ink-50 p-3 text-sm font-semibold text-ink-700">{state === "loading" ? "Getting the photo reader ready (about 20 MB, only the first time)..." : "Reading your photo..."}</p>}
+          {problem && <p className="rounded-xl bg-coral-50 p-3 text-sm font-semibold text-coral-700">{problem}</p>}
+          {state === "done" && (
+            <div className="flex justify-center rounded-2xl bg-ink-50 py-3">
+              <FigurePreview spec={spec} size={170} />
+            </div>
+          )}
+          {readings.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {readings.map((r) => (
+                <li key={r.what} className="flex justify-between gap-3">
+                  <span className="font-bold text-ink-700">{r.what}</span>
+                  <span className="text-right text-ink-600">{r.value}{r.sure < 0.5 && <span className="ml-1 text-xs text-ink-400">(best guess)</span>}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(state === "done" || state === "failed") && <button type="button" onClick={done} className="btn-brick btn-mint mt-4 px-5 py-2">Fine-tune the look</button>}
+        </div>
       </div>
     </div>
   );

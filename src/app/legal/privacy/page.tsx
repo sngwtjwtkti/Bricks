@@ -9,7 +9,7 @@ export default function Privacy() {
       <h1 className="text-3xl font-semibold text-ink-900">Privacy</h1>
       <p>We keep what we need to make and ship your kit: your email, your designs and prompts, and for orders your shipping address. Payments are handled by Stripe; we never see your card.</p>
       <p>We share your order and address with the company that packs and ships your kit, and nobody else except where the law requires. Your prompts are sent to our AI provider to make the design. We use privacy-friendly analytics to see which pages are used.</p>
-      <p>Photos for &quot;Your figure&quot; never leave your device: the page reads their colours inside your browser and does not upload or save them. Only the figure you build (its colours, hair, face, print and name) is saved, and it goes to the print shop that makes it when you order.</p>
+      <p>Photos for &quot;Your figure&quot; never leave your device: the page reads them inside your browser with a model that runs on your device (its files are downloaded from Google's public model store, but your photo is not sent anywhere) and does not upload or save them. Only the figure you build (its colours, hair, face, print and name) is saved, and it goes to the print shop that makes it when you order.</p>
       <p>Designs are private unless you choose to share them. You can ask us to delete your account and data at {BRAND.supportEmail}.</p>
     </article>
   );

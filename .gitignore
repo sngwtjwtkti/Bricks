@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local demo data
 .data
+
+# MediaPipe runtime, copied from node_modules at build time
+/public/mediapipe

@@ -50,6 +50,10 @@ export const COLORS = {
   "trans dark blue": { ldraw: 33, bricklink: 14, rgb: [0, 32, 160] },
   "trans purple": { ldraw: 52, bricklink: 51, rgb: [165, 165, 203] },
   "trans dark pink": { ldraw: 37, bricklink: 50, rgb: [223, 102, 149] },
+  // skin and hair tones for custom figures (LDConfig.ldr values)
+  "medium nougat": { ldraw: 84, bricklink: 150, rgb: [170, 125, 85] },
+  "medium brown": { ldraw: 86, bricklink: 91, rgb: [123, 93, 65] },
+  "bright light yellow": { ldraw: 226, bricklink: 103, rgb: [255, 236, 108] },
 } as const satisfies Record<string, { ldraw: number; bricklink: number; rgb: readonly [number, number, number] }>;
 
 export const COLOR_NAMES = Object.keys(COLORS) as ColorName[];

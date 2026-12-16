@@ -5,8 +5,8 @@
   "summary": {
     "parts": 128,
     "partsOk": 128,
-    "colors": 41,
-    "colorsOk": 41
+    "colors": 44,
+    "colorsOk": 44
   },
   "problems": [],
   "parts": [
@@ -2180,6 +2180,27 @@
       "ldraw": 37,
       "ldconfig": "Trans_Dark_Pink #DF6695",
       "rgb": "#DF6695",
+      "status": "ok"
+    },
+    {
+      "name": "medium nougat",
+      "ldraw": 84,
+      "ldconfig": "Medium_Nougat #AA7D55",
+      "rgb": "#AA7D55",
+      "status": "ok"
+    },
+    {
+      "name": "medium brown",
+      "ldraw": 86,
+      "ldconfig": "Medium_Brown #7B5D41",
+      "rgb": "#7B5D41",
+      "status": "ok"
+    },
+    {
+      "name": "bright light yellow",
+      "ldraw": 226,
+      "ldconfig": "Bright_Light_Yellow #FFEC6C",
+      "rgb": "#FFEC6C",
       "status": "ok"
     }
   ]

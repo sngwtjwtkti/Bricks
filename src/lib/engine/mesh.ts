@@ -7,6 +7,7 @@
  */
 import { indexElements, key, type Baseplate, type Element } from "./design";
 import { heightFn } from "./render";
+import { elementRot, emitPart, geoFile, geoLoaded, placeInBox } from "./partgeo";
 
 export const H = 1.2;
 export const PLATE = 0.4;
@@ -180,7 +181,20 @@ export function voxelMesh(mb: MeshBuilder, elements: Element[], visible?: Set<nu
   const vox = new Map<string, number>();
   for (const [k, i] of all.owner) if (!visible || visible.has(i)) vox.set(k, i);
   mb.owner = "e";
+  // parts whose real shape is loaded are drawn from it; the rest from the voxel cells below
+  const real = new Set<number>();
+  elements.forEach((e, i) => {
+    if (visible && !visible.has(i)) return;
+    const f = geoFile(e.part);
+    if (!f || !geoLoaded(f)) return;
+    const rot = elementRot(e);
+    const at = placeInBox(f, rot, e.x, e.y, e.w, e.d, -24 * e.z);
+    if (!at) return;
+    mb.index = i;
+    if (emitPart(f, e.color, rot, at, (c, a, b, cc) => mb.tri(c, a, b, cc))) real.add(i);
+  });
   for (const [k, idx] of vox) {
+    if (real.has(idx)) continue;
     const [x, y, z] = k.split(",").map(Number);
     const e = elements[idx];
     mb.index = idx;

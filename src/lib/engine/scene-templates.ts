@@ -57,7 +57,7 @@ export function isScenePrompt(prompt: string) {
 const wizardFig: Fig = { torso: "dark purple", trim: "pearl gold", legs: "dark purple", hat: "wizard", hatColor: "dark purple", beard: "white", cape: "dark blue", hold: "wand", magic: "trans light blue", pose: "cast" };
 const knightFig: Fig = { torso: "flat silver", trim: "dark blue", legs: "dark gray", hat: "helmet", hatColor: "flat silver", hold: "sword and shield", pose: "stand" };
 const pirateFig: Fig = { torso: "white", trim: "red", legs: "dark blue", hat: "pirate", hatColor: "black", hold: "sword", pose: "stand" };
-const heroFig: Fig = { torso: "flat silver", trim: "red", legs: "dark gray", hat: "hair", hatColor: "reddish brown", cape: "red", hold: "sword and shield", pose: "attack" };
+const heroFig: Fig = { torso: "flat silver", trim: "red", legs: "dark gray", hat: "hair", hair: "62810", hatColor: "reddish brown", cape: "red", hold: "sword and shield", pose: "attack" };
 const VARY: Record<string, Partial<Fig>[]> = {
   wizard: [
     { hatColor: "dark purple", torso: "dark purple", magic: "trans light blue" },
@@ -67,8 +67,8 @@ const VARY: Record<string, Partial<Fig>[]> = {
     { hatColor: "dark green", torso: "dark green", legs: "dark green", cape: "dark brown", magic: "trans neon green" },
     { hatColor: "medium lavender", torso: "medium lavender", cape: "dark purple", magic: "trans dark pink", hold: "staff", pose: "stand" },
   ],
-  knight: [{ pose: "attack" }, { hold: "spear", cape: "dark blue" }, { hold: "bow" }, { cape: "dark blue", pose: "attack" }],
-  pirate: [{ pose: "attack" }, { torso: "red", trim: "white", hat: "hair", hatColor: "dark brown", hold: "lantern", pose: "wave" }, { torso: "dark blue", trim: "white", hat: "cap", hatColor: "red", hold: "spear", beard: "dark brown" }],
+  knight: [{ pose: "attack" }, { hold: "spear", cape: "dark blue", hair: "3896", hatColor: "flat silver" }, { hold: "bow", hair: "87991", hatColor: "dark brown" }, { cape: "dark blue", pose: "attack", hair: "4503", hatColor: "flat silver" }],
+  pirate: [{ pose: "attack" }, { torso: "red", trim: "white", hat: "hair", hair: "87991", hatColor: "dark brown", hold: "lantern", pose: "wave" }, { torso: "dark blue", trim: "white", hat: "cap", hatColor: "red", hold: "spear", beard: "dark brown" }],
 };
 
 /** Compose a scene from the words in the prompt, or null if the prompt is not a scene. */
@@ -105,7 +105,7 @@ export function sceneBlueprint(prompt: string, tier: Tier): Blueprint | null {
   } else if (has(prompt, ["princess", "rapunzel", "maiden"]) && !words.includes("house")) {
     // a fairy-tale tower for the princess, her window facing the front
     ops.push({ op: "tower", cx: big ? 6 : 4, cy: big ? 6 : 4, r: big ? 3.5 : 2.5, height: big ? 13 : 10, wall: "light gray", roof: has(prompt, ["blue"]) ? "dark blue" : "dark red", top: "cone", window: "white", glass: "trans light blue", face: "+y", flag: "bright pink", label: "Princess tower", g: "tower" });
-    ops.push({ op: "figure", x: big ? 6 : 4, y: big ? 12 : 8, facing: "+y", label: "Princess", g: "princess", fig: { torso: "bright pink", trim: "pearl gold", legs: "bright pink", hat: "long hair", hatColor: "yellow", pose: "wave" } });
+    ops.push({ op: "figure", x: big ? 6 : 4, y: big ? 12 : 8, facing: "+y", label: "Princess", g: "princess", fig: { torso: "bright pink", trim: "pearl gold", legs: "bright pink", hat: "long hair", hair: "92083", hatColor: "yellow", pose: "wave" } });
     backDepth = big ? 11 : 8;
   } else if (words.includes("house") || words.includes("tower") || words.includes("wizard") || !big) {
     const w = big ? 10 : 8, d = big ? 8 : 6;
@@ -149,7 +149,7 @@ export function sceneBlueprint(prompt: string, tier: Tier): Blueprint | null {
   if (words.includes("hero")) {
     const hx = monsterAt ? Math.max(1, monsterAt[0] - 3) : big ? Math.min(span - 3, 14) : span - 3;
     const hy = monsterAt ? monsterAt[1] + 4 : span - 4;
-    ops.push({ op: "figure", x: hx, y: hy, facing: monsterAt ? "+x" : "-y", label: has(prompt, ["prince"]) ? "Prince" : "Hero", g: "hero", fig: has(prompt, ["king", "queen"]) ? { ...heroFig, hat: "crown", hatColor: "pearl gold", torso: "dark blue", trim: "pearl gold", hold: "staff", pose: "wave" } : has(prompt, ["prince"]) ? { ...heroFig, torso: "dark blue", trim: "pearl gold", hat: "crown", hatColor: "pearl gold" } : heroFig });
+    ops.push({ op: "figure", x: hx, y: hy, facing: monsterAt ? "+x" : "-y", label: has(prompt, ["prince"]) ? "Prince" : "Hero", g: "hero", fig: has(prompt, ["king", "queen"]) ? { ...heroFig, hat: "crown", hair: "71015", hatColor: "pearl gold", torso: "dark blue", trim: "pearl gold", hold: "staff", pose: "wave" } : has(prompt, ["prince"]) ? { ...heroFig, torso: "dark blue", trim: "pearl gold", hat: "crown", hair: "71015", hatColor: "pearl gold" } : heroFig });
   }
 
   // ---- details ----

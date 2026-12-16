@@ -4,6 +4,7 @@ import { templateBlueprint } from "../src/lib/engine/templates";
 import { buildModel } from "../src/lib/engine/build";
 import { renderImage } from "../src/lib/engine/raster";
 import { encodePng } from "../src/lib/engine/png";
+import { loadModelGeos } from "../src/lib/engine/partgeo-node";
 import { KNIGHTS_CASTLE_PROMPT, MAGIC_HOUSE_PROMPT, PIRATE_COVE_PROMPT } from "../src/lib/engine/showcase";
 import type { Tier } from "../src/lib/engine/blueprint";
 
@@ -24,7 +25,8 @@ const ITEMS: { slug: string; prompt: string; tier: Tier; yaw?: number }[] = [
 mkdirSync("public/gallery", { recursive: true });
 const out = ITEMS.map((it) => {
   const m = buildModel(templateBlueprint(it.prompt, it.tier), it.tier);
-  const img = renderImage(m, { width: 720, height: 540, yaw: it.yaw ?? -30, ss: 2, background: [255, 255, 255, 255] });
+  if (!process.env.NO_GEO) loadModelGeos(m);
+const img = renderImage(m, { width: 720, height: 540, yaw: it.yaw ?? -30, ss: 2, background: [255, 255, 255, 255] });
   writeFileSync(`public/gallery/${it.slug}.png`, encodePng(img));
   console.log(it.slug, m.pieceCount, m.report.ok);
   return { slug: it.slug, prompt: it.prompt, tier: it.tier, title: m.title, pieces: m.pieceCount };

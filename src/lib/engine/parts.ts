@@ -8,6 +8,8 @@
  * design numbers; they were not checked on BrickLink itself (no access from the build machine).
  */
 
+import { LIBRARY_BY_ID } from "./library";
+
 /** BrickLink id -> LDraw file (without .dat), where they differ. */
 const LDRAW_FILE: Record<string, string> = {
   "3040": "3040b",
@@ -23,7 +25,7 @@ const LDRAW_FILE: Record<string, string> = {
 };
 
 export function ldrawFile(part: string): string {
-  return LDRAW_FILE[part] ?? part;
+  return LDRAW_FILE[part] ?? LIBRARY_BY_ID[part]?.ldraw ?? part;
 }
 
 /** Ids whose LDraw file is marked obsolete in the library but still renders (the part is still sold). */

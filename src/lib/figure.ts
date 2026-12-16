@@ -106,7 +106,7 @@ export function figureToFig(s: FigureSpec): Fig {
     // the real hair piece or hat from the shared parts library (wins over hat in the 3D view)
     hair: hairPiece(s.hair).part ?? undefined,
     hatColor: s.hairColor,
-    beard: ["short beard", "full beard", "long beard"].includes(facialHairOf(s)) ? s.hairColor : undefined,
+    beard: facialHairOf(s) === "long beard" ? s.hairColor : undefined, // shorter beards are printed on the face
     cape: s.cape ?? undefined,
     hold: s.accessory === "none" ? undefined : s.accessory,
     pose: "stand",

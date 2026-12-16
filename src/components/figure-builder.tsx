@@ -7,7 +7,13 @@ import { HAIR_GROUPS, hairInGroup, hairPiece, type HairGroup } from "@/lib/figur
 import type { Reading } from "@/lib/figure-photo/analyze";
 import { FIGURE_PRESETS } from "@/lib/figure-presets";
 import { money, SHIP_COUNTRIES, shippingFor } from "@/lib/pricing";
+import dynamic from "next/dynamic";
 import FigurePreview from "./figure-preview";
+import { FigureSpecSchema } from "@/lib/figure";
+
+// three.js loads only in the browser; the flat drawing shows until it is ready
+const FigureRender = dynamic(() => import("./figure-render"), { ssr: false, loading: () => <FigurePreview spec={DEFAULT_FIGURE} size={200} /> });
+const FigureStill = dynamic(() => import("./figure-render").then((m) => m.FigureStill), { ssr: false });
 import { track } from "./analytics";
 
 type Tab = "build" | "photo" | "characters";
@@ -36,6 +42,16 @@ export default function FigureBuilder() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof FigureSpec>(k: K, v: FigureSpec[K]) => setSpec((s) => ({ ...s, [k]: v }));
+
+  // a shared look (?look=...) opens ready to order
+  useEffect(() => {
+    const look = new URLSearchParams(window.location.search).get("look");
+    if (!look) return;
+    try {
+      const r = FigureSpecSchema.safeParse(JSON.parse(atob(look.replace(/-/g, "+").replace(/_/g, "/"))));
+      if (r.success) queueMicrotask(() => setSpec(r.data));
+    } catch { /* not a look: ignore */ }
+  }, []);
 
   const order = async () => {
     setErr(null);
@@ -78,7 +94,7 @@ export default function FigureBuilder() {
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
               {FIGURE_PRESETS.map((p) => (
                 <button key={p.id} type="button" onClick={() => { setSpec(p.spec); setTab("build"); }} className="plate flex flex-col items-center p-3 text-left hover:border-wish-300">
-                  <FigurePreview spec={p.spec} size={110} />
+                  <FigureStill spec={p.spec} size={120} />
                   <span className="mt-2 w-full font-bold text-ink-900">{p.spec.name}</span>
                   <span className="w-full text-xs text-ink-500">{p.group}</span>
                   <span className="mt-1 w-full text-xs text-ink-600">{p.blurb}</span>
@@ -93,9 +109,10 @@ export default function FigureBuilder() {
       </div>
 
       <aside className="plate studs-top h-fit p-5 [--stud-color:var(--color-ink-100)] lg:sticky lg:top-24">
-        <div className="flex justify-center rounded-2xl bg-ink-50 py-4">
-          <FigurePreview spec={spec} size={220} />
+        <div className="flex justify-center rounded-2xl bg-gradient-to-b from-white to-ink-50 py-2">
+          <FigureRender spec={spec} size={300} />
         </div>
+        <p className="mt-1 text-center text-xs text-ink-500">Drag to turn it</p>
         <label className="mt-4 block text-sm font-bold text-ink-700">
           Name on the plate
           <input className="field mt-1 w-full" maxLength={24} value={spec.name} onChange={(e) => set("name", e.target.value)} />
@@ -311,8 +328,8 @@ function PhotoPanel({ spec, onMatch, done }: { spec: FigureSpec; onMatch: (m: Pa
           {busy && <p className="rounded-xl bg-ink-50 p-3 text-sm font-semibold text-ink-700">{state === "loading" ? "Getting the photo reader ready (about 20 MB, only the first time)..." : "Reading your photo..."}</p>}
           {problem && <p className="rounded-xl bg-coral-50 p-3 text-sm font-semibold text-coral-700">{problem}</p>}
           {state === "done" && (
-            <div className="flex justify-center rounded-2xl bg-ink-50 py-3">
-              <FigurePreview spec={spec} size={170} />
+            <div className="flex justify-center rounded-2xl bg-gradient-to-b from-white to-ink-50 py-2">
+              <FigureRender spec={spec} size={220} />
             </div>
           )}
           {readings.length > 0 && (

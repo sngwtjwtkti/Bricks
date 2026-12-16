@@ -7,8 +7,8 @@ import { COLORS } from "@/lib/engine/catalog";
 import { facialHairOf, glassesOf, type FigureSpec } from "@/lib/figure";
 import { hairPiece, type HairDraw, type HatKind } from "@/lib/figure-parts";
 
-type RGB = [number, number, number];
-const rgbOf = (c: string): RGB => {
+export type RGB = [number, number, number];
+export const rgbOf = (c: string): RGB => {
   const v = (COLORS as Record<string, { rgb: readonly number[] }>)[c]?.rgb ?? [150, 150, 150];
   return [v[0], v[1], v[2]];
 };
@@ -138,7 +138,7 @@ function Legs({ spec, fill, c }: { spec: FigureSpec; fill: string; c: RGB }) {
 // ---------------------------------------------------------------------------------------------
 // face
 
-function Face({ spec, hair, skin }: { spec: FigureSpec; hair: RGB; skin: RGB }) {
+export function Face({ spec, hair, skin }: { spec: FigureSpec; hair: RGB; skin: RGB }) {
   const brow = lum(hair) > 0.6 ? css(hair, 0.55) : deep(hair);
   const fh = facialHairOf(spec), gl = glassesOf(spec);
   const darkSkin = lum(skin) < 0.35;
@@ -452,7 +452,7 @@ function Hat({ kind, c, fill, id }: { kind: HatKind; c: RGB; fill: string; id: s
 // ---------------------------------------------------------------------------------------------
 // torso prints
 
-function Print({ spec, top, pc, skin }: { spec: FigureSpec; top: RGB; pc: RGB; skin: RGB }) {
+export function Print({ spec, top, pc, skin }: { spec: FigureSpec; top: RGB; pc: RGB; skin: RGB }) {
   const P = css(pc), D = css(top, 0.62);
   const tie = spec.tie ? css(rgbOf(spec.tie)) : "#b40000";
   const letter = (spec.initial || spec.name[0] || "W").toUpperCase();

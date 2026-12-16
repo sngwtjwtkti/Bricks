@@ -1,0 +1,155 @@
+/**
+ * The 3D figure scene (three.js only, no React): the figure built from the real part shapes with
+ * its printed face and torso, and the studio it stands in. Used by the figure page's 3D view and by
+ * the render script that makes still pictures.
+ */
+import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { isTrans, rgbOf } from "./engine/catalog";
+import { figParts } from "./engine/figgeo";
+import { colorOfCode, geoFile, getGeo } from "./engine/partgeo";
+import { figureToFig, type FigureSpec } from "./figure";
+
+export const HEAD = "3626c", TORSO = "973";
+const linear = (c: string) => { const [r, g, b] = rgbOf(c); return new THREE.Color(r / 255, g / 255, b / 255).convertSRGBToLinear(); };
+
+function plastic(color: string, map?: THREE.Texture) {
+  const trans = isTrans(color);
+  return new THREE.MeshPhysicalMaterial({
+    color: map ? 0xffffff : linear(color),
+    map: map ?? null,
+    roughness: trans ? 0.08 : 0.32,
+    metalness: color === "pearl gold" || color === "flat silver" ? 0.55 : 0,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.14,
+    transparent: trans,
+    opacity: trans ? 0.6 : 1,
+    side: THREE.DoubleSide,
+  });
+}
+
+interface Batch { pos: number[]; uv: number[] | null }
+
+/** Builds the figure's meshes: printed head and torso fronts get UVs into their print textures. */
+export function buildFigure(spec: FigureSpec, faceTex: THREE.Texture, torsoTex: THREE.Texture): THREE.Group {
+  const group = new THREE.Group();
+  const batches = new Map<string, Batch>();
+  const get = (k: string, uv: boolean) => { let b = batches.get(k); if (!b) { b = { pos: [], uv: uv ? [] : null }; batches.set(k, b); } return b; };
+  for (const fp of figParts({ ...figureToFig(spec), pose: "stand" })) {
+    const file = geoFile(fp.part);
+    const g = file ? getGeo(file) : undefined;
+    if (!g) continue;
+    const m = fp.m;
+    const P = g.pos;
+    const printed = fp.part === HEAD ? "face" : fp.part === TORSO ? "torso" : null;
+    // short sleeves: the arms are skin-coloured
+    if ((fp.part === "3818" || fp.part === "3819") && spec.arms) fp.color = spec.arms;
+    for (let t = 0; t < g.col.length; t++) {
+      const color = colorOfCode(g.col[t], fp.color);
+      const loc = [0, 1, 2].map((k) => [P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]]);
+      // local normal, to tell the front faces (the figure faces -z in LDraw)
+      const e1 = [loc[1][0] - loc[0][0], loc[1][1] - loc[0][1], loc[1][2] - loc[0][2]], e2 = [loc[2][0] - loc[0][0], loc[2][1] - loc[0][1], loc[2][2] - loc[0][2]];
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+      const cz = (loc[0][2] + loc[1][2] + loc[2][2]) / 3, cy = (loc[0][1] + loc[1][1] + loc[2][1]) / 3;
+      let uvs: number[] | null = null;
+      if (printed === "face" && color === fp.color && cz < -2 && cy > -0.5 && cy < 24) {
+        // straight-on projection: the print looks as drawn when seen from the front
+        uvs = loc.flatMap(([x, y]) => [(x + 13) / 26, 1 - y / 22]);
+      } else if (printed === "torso" && color === fp.color && Math.abs(n[2] / nl) > 0.55 && cz < -5 && cy > -0.5) {
+        uvs = loc.flatMap(([x, y]) => {
+          const v = Math.max(0, Math.min(1, y / 32));
+          const halfW = 14 + 5 * v, halfS = 34 + 8 * v; // real torso and the drawing's trapezoid
+          const sx = 100 + (x / halfW) * halfS;
+          return [(sx - 58) / 84, 1 - v];
+        });
+      }
+      const key = uvs ? `print:${printed}` : `c:${color}`;
+      const b = get(key, !!uvs);
+      for (const [x, y, z] of loc) {
+        const X = m[0] * x + m[1] * y + m[2] * z + m[9], Y = m[3] * x + m[4] * y + m[5] * z + m[10], Z = m[6] * x + m[7] * y + m[8] * z + m[11];
+        b.pos.push(X / 20, -Y / 20, -Z / 20);
+      }
+      if (uvs && b.uv) b.uv.push(...uvs);
+    }
+  }
+  for (const [key, b] of batches) {
+    let g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+    if (b.uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
+    g = toCreasedNormals(g, Math.PI / 4.5);
+    const mat = key === "print:face" ? plastic(spec.skin, faceTex) : key === "print:torso" ? plastic(spec.torso, torsoTex) : plastic(key.slice(2));
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+export const FIG_FILES = ["3626c", "973", "3815", "3816", "3817", "3818", "3819", "3820", "6132", "3846", "3847", "4497", "30374", "30153", "3959", "4499", "6124"];
+
+
+/** Part shape files a figure needs (body, held items and its hair piece or hat). */
+export function figureGeoFiles(spec: FigureSpec): string[] {
+  const hairPart = figureToFig(spec).hair;
+  return [...FIG_FILES, ...(hairPart ? [hairPart] : [])].map((p) => geoFile(p)).filter((f): f is string => !!f);
+}
+
+/** The print areas of the flat drawing (SVG viewBox) that become the head and torso textures. */
+export const FACE_BOX = { viewBox: "72 50 56 50", w: 512, h: 456 };
+export const TORSO_BOX = { viewBox: "58 108 84 60", w: 512, h: 366 };
+
+export const TARGET = new THREE.Vector3(0, 3.25, 0);
+
+/** Studio: lights, a display plinth, a soft floor shadow and a front three-quarter camera. */
+export function makeStudio(renderer: THREE.WebGLRenderer) {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = env;
+  scene.environmentIntensity = 0.75;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8ccbc, 1.5));
+  // soft front fill so faces read clearly, like a product photo
+  const front = new THREE.DirectionalLight(0xffffff, 1.1);
+  front.position.set(1, 4, 12);
+  scene.add(front);
+  const key = new THREE.DirectionalLight(0xfff4e6, 2.4);
+  key.position.set(-4, 10, 8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 8, bottom: -3, near: 1, far: 30 });
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe9ff, 1.0);
+  rim.position.set(6, 5, -6);
+  scene.add(rim);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.4, 2.2), new THREE.MeshPhysicalMaterial({ color: linear("dark gray"), roughness: 0.35, clearcoat: 0.4 }));
+  base.position.y = -0.2;
+  base.receiveShadow = true;
+  scene.add(base);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.401;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const holder = new THREE.Group();
+  scene.add(holder);
+  const camera = new THREE.PerspectiveCamera(26, 0.8, 0.5, 100);
+  camera.position.set(-4.4, 6.6, 16.8);
+  camera.lookAt(TARGET);
+  const dispose = () => { env.dispose(); pmrem.dispose(); };
+  const setFigure = (g: THREE.Group) => {
+    holder.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); });
+    holder.clear();
+    holder.add(g);
+  };
+  return { scene, camera, setFigure, dispose, render: () => renderer.render(scene, camera) };
+}
+

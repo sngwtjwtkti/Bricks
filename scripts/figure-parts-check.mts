@@ -1,25 +1,15 @@
 /**
- * Checks every figure hair piece, hat and body part against the LDraw parts library (GitHub mirror):
- *   npx tsx scripts/figure-parts-check.mts   -> exits 1 if a part is missing, moved or obsolete
+ * Checks that every hair piece, hat and body part the figure page uses is in the shared parts
+ * library (src/lib/engine/library.ts, itself checked against LDraw by scripts/build-library.mts):
+ *   npx tsx scripts/figure-parts-check.mts   -> exits 1 if one is missing
  */
-import { execFileSync } from "node:child_process";
+import { LIBRARY_BY_ID } from "../src/lib/engine/library";
 import { BEARD_PART, BODY_PARTS, HAIR_PIECES } from "../src/lib/figure-parts";
 
-const MIRROR = "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/complete/ldraw/parts";
-const parts = new Map<string, string>();
-for (const p of Object.values(HAIR_PIECES)) if (p.part) parts.set(p.part, p.ldraw ?? "");
-for (const p of [BEARD_PART, ...Object.values(BODY_PARTS)]) parts.set(p.part, p.ldraw);
-let bad = 0;
-for (const [id, title] of parts) {
-  let line = "";
-  try {
-    line = execFileSync("curl", ["-sfL", "--max-time", "30", `${MIRROR}/${id}.dat`], { encoding: "utf8" }).split("\n")[0].replace(/^0\s+/, "").trim();
-  } catch {
-    line = "";
-  }
-  const ok = line && !line.startsWith("~") && line.replace(/\s+/g, " ") === title.replace(/\s+/g, " ");
-  if (!ok) bad++;
-  console.log(`${ok ? "ok " : "BAD"} ${id.padEnd(7)} ${title}${ok ? "" : `  (library says: ${line || "missing"})`}`);
-}
-console.log(`${parts.size - bad} of ${parts.size} figure parts found in the LDraw library`);
-process.exit(bad ? 1 : 0);
+const ids = new Set<string>();
+for (const p of Object.values(HAIR_PIECES)) if (p.part) ids.add(p.part);
+for (const p of [BEARD_PART, ...Object.values(BODY_PARTS)]) ids.add(p.part);
+const missing = [...ids].filter((id) => !LIBRARY_BY_ID[id]);
+for (const id of missing) console.log(`missing from the parts library: ${id} (add it to scripts/library-candidates.txt and run build-library)`);
+console.log(`${ids.size - missing.length} of ${ids.size} figure parts are in the parts library`);
+process.exit(missing.length ? 1 : 0);

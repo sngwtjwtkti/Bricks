@@ -1,7 +1,8 @@
 /**
- * Real figure parts for "Your figure": every hair piece and hat the figure page offers, with its
- * LDraw part number and LDraw title (each checked against the LDraw parts library, Dec 16 2026),
- * and the drawing settings the figure preview uses to draw it.
+ * Real figure parts for "Your figure": every hair piece and hat the figure page offers, how the
+ * figure preview draws it, and its part id in the shared parts library (src/lib/engine/library.ts,
+ * where each id is checked against the LDraw parts library and its real shape is baked).
+ * This file only picks parts and drawing settings; the part list itself lives in the library.
  *
  * Faces, glasses, beard stubble and torso prints are printed on the plain head and torso, so they
  * have no part of their own. A long beard is the separate beard piece (6132).
@@ -94,7 +95,7 @@ export const HAIR_PIECES = {
   long: { label: "long", group: "Long", part: "40239", ldraw: "Minifig Hair Long Straight", draw: h(0.2, 0.6, "straight", "long", "smooth") },
   curly: { label: "curly", group: "Curly", part: "21778", ldraw: "Minifig Hair Coiled", draw: h(0.3, 0.6, "straight", "ear", "coils") },
 
-  cap: { label: "baseball cap", group: "Hats", part: "93219", ldraw: "Minifig Baseball Cap with Button on Top", draw: null, hat: "cap" },
+  cap: { label: "baseball cap", group: "Hats", part: "4485", ldraw: "Minifig Cap with Long Flat Peak", draw: null, hat: "cap" },
   beanie: { label: "beanie", group: "Hats", part: "41334", ldraw: "Minifig Hat Knit Cap", draw: null, hat: "beanie" },
   fedora: { label: "fedora", group: "Hats", part: "61506", ldraw: "Minifig Hat Fedora", draw: null, hat: "fedora" },
   "top hat": { label: "top hat", group: "Hats", part: "3878", ldraw: "Minifig Top Hat", draw: null, hat: "top hat" },
@@ -104,7 +105,7 @@ export const HAIR_PIECES = {
   crown: { label: "crown", group: "Hats", part: "71015", ldraw: "Minifig Hat Crown", draw: null, hat: "crown" },
   "wizard hat": { label: "wizard hat", group: "Hats", part: "6131", ldraw: "Minifig Wizards Hat", draw: null, hat: "wizard hat" },
   "pirate hat": { label: "pirate hat", group: "Hats", part: "2544", ldraw: "Minifig Hat Tricorne", draw: null, hat: "pirate hat" },
-  "space helmet": { label: "space helmet", group: "Hats", part: "3842a", ldraw: "Minifig Helmet Classic with Thin Chin Guard and Visor Dimples", draw: null, hat: "space helmet" },
+  "space helmet": { label: "space helmet", group: "Hats", part: "3842b", ldraw: "Minifig Helmet Classic with Thick Chin Guard and Visor Dimples", draw: null, hat: "space helmet" },
   "chef hat": { label: "chef hat", group: "Hats", part: "3898", ldraw: "Minifig Cook's Hat", draw: null, hat: "chef hat" },
   "hard hat": { label: "hard hat", group: "Hats", part: "3833", ldraw: "Minifig Construction Helmet", draw: null, hat: "hard hat" },
 } as const satisfies Record<string, HairPiece>;
@@ -127,7 +128,7 @@ export const BODY_PARTS = {
   armLeft: { part: "3819", ldraw: "Minifig Arm Left" },
   armRight: { part: "3818", ldraw: "Minifig Arm Right" },
   hand: { part: "3820", ldraw: "Minifig Hand" },
-  hips: { part: "3815b", ldraw: "Minifig Hips" },
-  legLeft: { part: "3817b", ldraw: "Minifig Leg Left" },
-  legRight: { part: "3816b", ldraw: "Minifig Leg Right" },
+  hips: { part: "3815", ldraw: "Minifig Hips" },
+  legLeft: { part: "3817", ldraw: "Minifig Leg Left" },
+  legRight: { part: "3816", ldraw: "Minifig Leg Right" },
 } as const;

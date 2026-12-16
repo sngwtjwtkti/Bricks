@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 import { COLOR_NAMES, isColor } from "./catalog";
+import { LIBRARY, LIBRARY_BY_ID, type LibCat } from "./library";
+import PART_INDEX from "./part-index.json";
 import { asmParts, dragonAssembly, drawAsm, type DragonColors } from "./asm";
 import { MONSTER_DEFAULTS, MONSTER_FOOTPRINT, MONSTER_PLATES, monsterAssembly, type MonsterColors } from "./creature";
 import { H, MeshBuilder, PLATE, RX, RY, RZ, T, chain, type M, type V3 } from "./mesh";
@@ -22,12 +24,18 @@ export const HATS = ["none", "wizard", "hood", "helmet", "crown", "hair", "long 
 export const HOLDS = ["none", "wand", "staff", "sword", "sword and shield", "spear", "torch", "bow", "lantern", "book"] as const;
 export const POSES = ["stand", "cast", "attack", "wave"] as const;
 
+/** Every hair piece and hat in the parts library, by part id (a figure may wear any of them). */
+export const HEAD_PARTS = LIBRARY.filter((p) => p.cat === "hair" || p.cat === "headgear").filter((p, i, a) => a.findIndex((q) => q.id === p.id) === i);
+const HEAD_IDS = HEAD_PARTS.map((p) => p.id) as [string, ...string[]];
+
 export const FigSchema = z.object({
   skin: color.optional(),
   torso: color,
   trim: color.optional(),
   legs: color,
   hat: z.enum(HATS).optional(),
+  /** A hair piece or hat from the parts library by part id; wins over `hat`. */
+  hair: z.enum(HEAD_IDS).optional(),
   hatColor: color.optional(),
   cape: color.optional(),
   beard: color.optional(),
@@ -47,7 +55,7 @@ export const EXTRA_KINDS = [
   "wing", "cone", "eye", "fire breath", "path tile", "dragon",
   "tile", "dot", "goal", "floodlight", "ball", "wheel", "windscreen", "seat", "steering wheel", "headlight",
   "rotor", "traffic light", "bench", "antenna", "rock pile",
-  "plate", "grass", "round plate", "cheese", "monster",
+  "plate", "grass", "round plate", "cheese", "monster", "part",
 ] as const;
 export type ExtraKind = (typeof EXTRA_KINDS)[number];
 
@@ -75,6 +83,8 @@ export interface Extra {
   monster?: MonsterColors;
   /** Optional garnish (window-box flowers, a lamp by the door): left out first when a kit runs over its size budget. */
   opt?: boolean;
+  /** Kind "part": any part from the parts library, by part id. */
+  p?: string;
 }
 
 export interface ExtraPart {
@@ -335,7 +345,9 @@ function figParts(f: Fig): ExtraPart[] {
     "police hat": P("3624", "Minifigure Police Hat", hc("black")),
     "chef hat": P("3898", "Minifigure Cook's Hat", hc("white")),
   };
-  if (HAT[hat]) out.push(HAT[hat]!);
+  const head = f.hair ? LIBRARY_BY_ID[f.hair] : undefined;
+  if (head) out.push(P(head.id, head.title.replace(/^Minifig /, "Minifigure ").replace(/\s+/g, " "), hc(hat !== "none" && HAT[hat] ? HAT[hat]!.color : "reddish brown")));
+  else if (HAT[hat]) out.push(HAT[hat]!);
   if (f.cape && isColor(f.cape)) out.push(P("4524", "Minifigure Cape", f.cape));
   if (f.beard && isColor(f.beard)) out.push(P("6132", "Minifigure Beard", f.beard));
   const hcol = (d: string) => col(f.holdColor, d);
@@ -429,6 +441,8 @@ const PLATE_PART: Record<string, [string, string]> = {
   "2x4": ["3020", "Plate 2 x 4"], "2x6": ["3795", "Plate 2 x 6"], "2x8": ["3034", "Plate 2 x 8"], "4x4": ["3031", "Plate 4 x 4"],
   "4x6": ["3032", "Plate 4 x 6"], "4x8": ["3035", "Plate 4 x 8"],
 };
+export const PLATE_PART_ID = (e: Extra) => { const [w, l] = plateWL(e); return PLATE_PART[`${w}x${l}`][0]; };
+export const TILE_PART_ID = (e: Extra) => TILE_PART[tileLen(e.n)]("white").part;
 export const PLATE_SIZES = Object.keys(PLATE_PART).map((k) => k.split("x").map(Number) as [number, number]);
 const plateWL = (e: Extra): [number, number] => {
   const n = e.n ?? 101;
@@ -439,7 +453,42 @@ const floodH = (e: Extra) => Math.max(3, Math.min(10, e.n ?? 6));
 
 // ---------------- definitions ----------------
 
+/** Library parts a designer may place on their own (scenery, plants, animals, props, details). */
+export const PLACEABLE_CATS: LibCat[] = ["plant", "nature", "animal", "special", "round", "arch", "window", "panel", "texture", "fence", "slope", "tile", "plate"];
+export const PLACEABLE_PARTS = LIBRARY.filter((p) => PLACEABLE_CATS.includes(p.cat)).filter((p, i, a) => a.findIndex((q) => q.id === p.id) === i);
+const PART_DEFAULT: Partial<Record<LibCat, string>> = { plant: "green", nature: "dark gray", animal: "reddish brown", special: "reddish brown", window: "white" };
+const libBox = (id?: string) => {
+  const lp = id ? LIBRARY_BY_ID[id] : undefined;
+  const bb = lp ? (PART_INDEX as Record<string, { bbox: number[] }>)[lp.ldraw]?.bbox : undefined;
+  return { lp, bb };
+};
+const span = (a: number, b: number, unit: number) => Math.max(1, Math.ceil((b - a - 2) / unit));
+
 const DEFS: Record<ExtraKind, Def> = {
+  // any part from the library, sized by its real shape
+  part: {
+    label: "part",
+    fp: (e) => {
+      const { bb } = libBox(e.p);
+      return bb ? [span(bb[0], bb[3], 20), span(bb[2], bb[5], 20)] : [1, 1];
+    },
+    plates: (e) => {
+      const { bb } = libBox(e.p);
+      return bb ? span(bb[1], bb[4], 8) : 3;
+    },
+    parts: (e) => {
+      const { lp } = libBox(e.p);
+      return lp ? [P(lp.id, lp.title.replace(/\s+/g, " "), col(e.c, PART_DEFAULT[lp.cat] ?? "light gray"))] : [];
+    },
+    draw: (mb, e) => {
+      const { lp, bb } = libBox(e.p);
+      const c = col(e.c, (lp && PART_DEFAULT[lp.cat]) ?? "light gray");
+      if (!bb) return mb.box(c, 0.1, 0, 0.1, 0.9, H, 0.9);
+      const w = (bb[3] - bb[0]) / 20, d = (bb[5] - bb[2]) / 20, h = (bb[4] - bb[1]) / 20;
+      const [fw, fd] = [span(bb[0], bb[3], 20), span(bb[2], bb[5], 20)];
+      mb.box(c, (fw - w) / 2, 0, (fd - d) / 2, (fw + w) / 2, h, (fd + d) / 2);
+    },
+  },
   minifig: {
     label: "minifigure",
     fp: () => [2, 1],
@@ -499,14 +548,9 @@ const DEFS: Record<ExtraKind, Def> = {
   "round tree": {
     label: "tree",
     fp: () => [2, 2],
-    plates: () => 18,
-    // a brick-built tree as in current sets: a trunk of round 2x2 bricks with leaf elements fanned around it
-    parts: (e) => {
-      const c = col(e.c, "bright green");
-      const dark = c === "bright green" ? "green" : c === "green" ? "dark green" : c;
-      const leaves = dark === c ? [P("2417", "Plant Leaves 6 x 5", c, 4)] : [P("2417", "Plant Leaves 6 x 5", dark, 2), P("2417", "Plant Leaves 6 x 5", c, 2)];
-      return [P("3941", "Brick Round 2 x 2", "reddish brown", 2), ...leaves, P("2423", "Plant Leaves 4 x 3", c, 1)];
-    },
+    plates: () => 21,
+    // the classic oval tree element on a round 2x2 trunk brick
+    parts: (e) => [P("3941", "Brick Round 2 x 2", "reddish brown", 1), P("3470", "Plant Tree Oval 4 x 4 x 6", col(e.c, "bright green"), 1)],
     draw: (mb, e) => {
       const c = col(e.c, "bright green");
       const dark = c === "bright green" ? "green" : c === "green" ? "dark green" : c;

@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { COLOR_NAMES } from "./catalog";
 import type { Design } from "./design";
-import { EXTRA_KINDS, FigSchema, footprint, type Extra, type ExtraKind, type Fig } from "./extras";
+import { EXTRA_KINDS, FigSchema, PLACEABLE_PARTS, footprint, type Extra, type ExtraKind, type Fig } from "./extras";
 import { Frame3, addExtra, cap, opening, pick, rOf, zone } from "./scene-kit";
 
 import { MONSTER_DEFAULTS, MONSTER_KINDS } from "./creature";
@@ -61,6 +61,11 @@ export const SCENE_OP_SCHEMAS = [
     op: z.literal("prop"),
     t: z.enum(EXTRA_KINDS.filter((k) => k !== "minifig" && k !== "window" && k !== "window tall" && k !== "door" && k !== "wing") as [ExtraKind, ...ExtraKind[]]),
     x: int, y: int, facing: facing.optional(), color: color.optional(), color2: color.optional(), g,
+  }),
+  z.object({
+    op: z.literal("part"),
+    id: z.enum(PLACEABLE_PARTS.map((p) => p.id) as [string, ...string[]]),
+    x: int, y: int, z: z.number().int().min(0).optional(), facing: facing.optional(), color: color.optional(), g,
   }),
   z.object({ op: z.literal("path"), x0: int, y0: int, x1: int, y1: int, color, g }),
   z.object({
@@ -132,6 +137,14 @@ export function applySceneOp(d: Design, op: SceneOp, counter: { n: number }) {
       const g = op.g ?? "props";
       addExtra(d, { t: op.t, x: op.x, y: op.y, z: -1, r: rOf(op.facing ?? "+y"), c: op.color, c2: op.color2, g });
       zone(d, g, op.g ? cap(op.g) : "Details", op.x, op.y, op.x, op.y);
+      return;
+    }
+    case "part": {
+      const g = op.g ?? "props";
+      const e: Extra = { t: "part", p: op.id, x: op.x, y: op.y, z: op.z === undefined ? -1 : op.z * 3, r: rOf(op.facing ?? "+y"), c: op.color, g };
+      addExtra(d, e);
+      const [w, dd] = footprint(e);
+      zone(d, g, op.g ? cap(op.g) : "Details", op.x, op.y, op.x + w - 1, op.y + dd - 1);
       return;
     }
     case "path": {

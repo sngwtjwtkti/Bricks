@@ -11,7 +11,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { COLOR_NAMES } from "./catalog";
-import { EXTRA_KINDS, HATS, HOLDS, POSES } from "./extras";
+import { EXTRA_KINDS, HATS, HEAD_PARTS, HOLDS, PLACEABLE_CATS, PLACEABLE_PARTS, POSES } from "./extras";
 import { MONSTER_KINDS } from "./creature";
 import { MAGIC_HOUSE, MAGIC_HOUSE_PROMPT } from "./showcase";
 import { BlueprintSchema, OpSchema, TIERS, type Blueprint, type Tier } from "./blueprint";
@@ -58,7 +58,11 @@ function costOf(model: string, usage: { input_tokens: number; output_tokens: num
   return (usage.input_tokens * i + usage.output_tokens * o) / 1e6;
 }
 
-const PROPS = EXTRA_KINDS.filter((k) => !["minifig", "window", "window tall", "door", "wing", "cone", "eye", "fire breath", "path tile", "dragon", "monster", "plate", "cheese", "round plate"].includes(k));
+const short = (t: string) => t.replace(/^(Minifig|Animal|Plant|Container|Minifig Food) /, "").replace(/\s+/g, " ").replace(/ \((Obsolete|Needs work)\)/, "").slice(0, 40);
+const PART_MENU = PLACEABLE_CATS.map((c) => `${c}: ${PLACEABLE_PARTS.filter((p) => p.cat === c).map((p) => `${p.id} ${short(p.title)}`).join("; ")}`).join(" | ");
+const HEAD_MENU = HEAD_PARTS.map((p) => `${p.id} ${short(p.title)}`).join("; ");
+
+const PROPS = EXTRA_KINDS.filter((k) => !["minifig", "window", "window tall", "door", "wing", "cone", "eye", "fire breath", "path tile", "dragon", "monster", "plate", "cheese", "round plate", "part"].includes(k));
 
 const SYSTEM = (tier: Tier) => {
   const t = TIERS[tier];
@@ -80,8 +84,9 @@ SCENE OPERATIONS (use these for anything with buildings, characters, creatures o
 - dragon {x,y,facing,body,belly?,wings?,horns?,eyes?,fire? true|false}: a brick-built dragon (about 10 x 16 studs) with legs, spiked back, hinged neck, open jaw, horns, wings on ball joints, tail and fire breath.
 - monster {x,y,facing,kind (${MONSTER_KINDS.join(", ")}),body?,belly?,eyes?,horns?,weapon? colour or "none",label?}: a brick-built creature on two legs (about 10 x 8 studs, twice a minifigure's height) with a sculpted head, eyes, teeth, horns, clawed arms on ball joints and a club or tool. Use it for any monster, ogre, troll, beast, giant, golem, yeti, robot, alien or other big character.
 - figure {x,y,facing,fig,label?}: one minifigure. army {x,y,facing,count 1-12,perRow?,fig,vary? list of changes per figure,label?}: a squad, 3 studs apart, rows across the facing direction.
-  fig = {torso,legs,trim?,skin?,hat? (${HATS.join(", ")}),hatColor?,cape?,beard?,hold? (${HOLDS.join(", ")}),holdColor?,magic? glowing colour for wand or staff,pose? (${POSES.join(", ")})}.
+  fig = {torso,legs,trim?,skin?,hat? (${HATS.join(", ")}),hair? any hair piece or hat by part id (${HEAD_MENU}); wins over hat,hatColor? colour of the hat or hair,cape?,beard?,hold? (${HOLDS.join(", ")}),holdColor?,magic? glowing colour for wand or staff,pose? (${POSES.join(", ")})}.
 - prop {t,x,y,facing?,color?,color2?}: a placed detail. t is one of: ${PROPS.join(", ")}. Spell effects (spell bolt, spell orb, crystal, flame, campfire, torch stand, lamp, cauldron) glow; use trans colours for them.
+- part {id,x,y,z? layer to stand on (leave out to sit on whatever is below),facing?,color?}: any one real part from the parts library, by id, at its real size: plants and trees, animals, rocks, food, barrels, chests, flags, arches, windows, round bricks, dishes and other details. Use these to make a scene rich and specific. Library: ${PART_MENU}.
 - path {x0,y0,x1,y1,color}: smooth 2x2 tiles for a road or path.
 - stadium {size 16|32,sport? football|basketball,teamA,teamB,stand?,roof?,players 0-11?,covered?}: a whole sports ground filling the baseplate: stepped stands in team colours with stairs, end stands, a roof on pillars, pitch markings in white tiles, goals, corner flags, floodlights, both teams in formation, keepers, referee and ball. Use it alone on a green baseplate of the same size.
 - vehicle {kind (${VEHICLE_KINDS.join(", ")}),x,y,facing,body?,trim?,rims?,driver? fig}: a 6-wide minifigure-scale road vehicle with real wheel sets, open wheel arches, head and tail lights, windscreen, seats and steering wheel. Length: cars, vans and ambulances 12, trucks 16, buses 18, tractor 10. (x,y) is its corner.

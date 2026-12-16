@@ -1,6 +1,7 @@
 /** Downloadable files for a design version. */
 import { BRAND, SITE_URL } from "./brand";
 import { makeBooklet } from "./engine/booklet";
+import { loadModelGeos } from "./engine/partgeo-node";
 import { toBrickLinkXml, toCsv, toLdr } from "./engine/export";
 import { drawingToSvg, renderModel } from "./engine/render";
 import type { VersionRow } from "./store";
@@ -23,6 +24,7 @@ export function renderSvg(v: Pick<VersionRow, "model">, scale = 14) {
 export async function makeFile(v: VersionRow, format: Format, prompt: string, designId: string): Promise<Uint8Array | string> {
   switch (format) {
     case "pdf":
+      loadModelGeos(v.model); // draw every part from its real shape
       return makeBooklet(v.model, { prompt, brand: BRAND.name, url: `${SITE_URL}/d/${designId}` });
     case "ldr":
       return toLdr(v.model, BRAND.name);

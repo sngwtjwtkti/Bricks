@@ -7,6 +7,7 @@ import { isTrans, rgbOf } from "./catalog";
 import type { Model } from "./build";
 import { key } from "./design";
 import { extraMesh } from "./extras";
+import { drawRealExtra } from "./extras-real";
 import { baseplateMesh, MeshBuilder, voxelMesh, type Batch } from "./mesh";
 
 export interface RasterOptions {
@@ -50,7 +51,10 @@ export function buildBatches(model: Pick<Model, "elements" | "baseplate" | "extr
   const mb = new MeshBuilder();
   voxelMesh(mb, model.elements, visible ?? null);
   (model.extras ?? []).forEach((e, i) => {
-    if (!visibleExtras || visibleExtras.has(i)) extraMesh(mb, e, i);
+    if (visibleExtras && !visibleExtras.has(i)) return;
+    mb.owner = "x";
+    mb.index = i;
+    if (!drawRealExtra(mb, e)) extraMesh(mb, e, i);
   });
   if (model.baseplate) {
     const covered = new Set<string>();

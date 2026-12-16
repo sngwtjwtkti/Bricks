@@ -5,7 +5,7 @@
  * minifigures, plants, windows, the brick-built dragon, glowing spell effects and the baseplate.
  * So the 3D view, the booklet and the parts list always agree.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -14,6 +14,8 @@ import { isTrans, rgbOf } from "@/lib/engine/catalog";
 import type { Baseplate, Element } from "@/lib/engine/design";
 import type { Extra } from "@/lib/engine/extras";
 import { buildBatches } from "@/lib/engine/raster";
+import { loadGeos } from "@/lib/engine/partgeo";
+import { modelGeoFiles } from "@/lib/engine/geo-parts";
 
 export interface ViewerProps {
   elements: Element[];
@@ -193,6 +195,17 @@ export default function BrickViewer(props: ViewerProps) {
     };
   }, []);
 
+  // fetch the real part shapes this model uses, then redraw with them (the simple shapes show until they arrive)
+  const [geoTick, setGeoTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const files = modelGeoFiles({ elements: props.elements, extras: props.extras ?? [] });
+    loadGeos(files, (f) => fetch(`/parts/${f}.json`).then((r) => (r.ok ? r.text() : null)))
+      .then(() => { if (live) setGeoTick((t) => t + 1); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [props.elements, props.extras]);
+
   // rebuild when the model or the step changes
   const fitKey = `${props.elements.length}|${props.extras?.length ?? 0}|${props.baseplate?.size ?? 0}|${props.elements[0]?.x ?? 0}`;
   const lastFit = useRef("");
@@ -208,7 +221,7 @@ export default function BrickViewer(props: ViewerProps) {
       lastFit.current = fitKey;
     }
     buildScene(s.group, props);
-  }, [props.elements, props.extras, props.baseplate, props.visible, props.highlight, props.visibleExtras, props.highlightExtras, fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [props.elements, props.extras, props.baseplate, props.visible, props.highlight, props.visibleExtras, props.highlightExtras, fitKey, geoTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (state.current) state.current.controls.autoRotate = !!props.autoRotate;

@@ -18,7 +18,7 @@ import { templateBlueprint } from "../src/lib/engine/templates";
 import { buildModel, partsList } from "../src/lib/engine/build";
 import { TIER_NAMES } from "../src/lib/engine/blueprint";
 import { COLORS } from "../src/lib/engine/catalog";
-import { extraParts, HATS, HOLDS, PLATE_SIZES, type Extra } from "../src/lib/engine/extras";
+import { extraParts, HATS, HEAD_PARTS, HOLDS, PLACEABLE_PARTS, PLATE_SIZES, type Extra } from "../src/lib/engine/extras";
 import { MONSTER_DEFAULTS, MONSTER_KINDS } from "../src/lib/engine/creature";
 import { ldrawFile, LDRAW_OBSOLETE_OK } from "../src/lib/engine/parts";
 
@@ -75,6 +75,9 @@ for (const hat of HATS)
 for (const kind of MONSTER_KINDS)
   for (const p of extraParts({ t: "monster", x: 0, y: 0, z: 0, r: 0, monster: { kind, ...MONSTER_DEFAULTS[kind] } } as Extra)) add(p.part, p.name, p.color);
 for (const [w, l] of PLATE_SIZES) for (const p of extraParts({ t: "plate", x: 0, y: 0, z: 0, r: 0, n: w * 100 + l, c: "green" } as Extra)) add(p.part, p.name, p.color);
+// every hair piece and hat a figure may wear, and every library part a designer may place
+for (const h of HEAD_PARTS) for (const p of extraParts({ t: "minifig", x: 0, y: 0, z: 0, r: 0, fig: { torso: "red", legs: "blue", hair: h.id } } as Extra)) add(p.part, p.name, p.color);
+for (const lp of PLACEABLE_PARTS) for (const p of extraParts({ t: "part", p: lp.id, x: 0, y: 0, z: 0, r: 0 } as Extra)) add(p.part, p.name, p.color);
 for (const t of ["grass", "round plate", "cheese", "round tree", "rock"] as const) for (const p of extraParts({ t, x: 0, y: 0, z: 0, r: 0 } as Extra)) add(p.part, p.name, p.color);
 
 const parts = [...used.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([part, u]) => {

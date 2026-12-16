@@ -5,6 +5,7 @@
  *
  * Local frame: studs, Y up, +Z forward. Shapes start at their min corner and grow +x, +y, +z.
  */
+import { emitPart, geoFile, geoLoaded, placeInBox, RY_LD } from "./partgeo";
 import { H, I, MeshBuilder, PLATE, RX, RY, RZ, S, T, chain, mul, type M } from "./mesh";
 
 export type Shape =
@@ -113,6 +114,21 @@ function turnAbout(turn: number, w: number, d: number): M {
   }
 }
 
+/**
+ * The real part shape for a brick, plate, tile, slope or curve of an assembly, placed in the part's own
+ * frame (min corner at the origin, low edge of a slope facing +z). Other shapes keep their drawn form.
+ */
+function drawReal(mb: MeshBuilder, p: APart): boolean {
+  const s = p.shape;
+  if (s.k !== "brick" && s.k !== "slope") return false;
+  const f = geoFile(p.part);
+  if (!f || !geoLoaded(f)) return false;
+  const rot = s.k === "brick" ? RY_LD[s.w >= s.d ? 0 : 1] : RY_LD[0];
+  const at = placeInBox(f, rot, 0, 0, s.w, s.d, 0);
+  if (!at) return false;
+  return emitPart(f, p.color, rot, at, (c, a, b, cc) => mb.tri(c, a, b, cc));
+}
+
 /** Draw an assembly's parts. */
 export function drawAsm(mb: MeshBuilder, parts: APart[]) {
   for (const p of parts) {
@@ -120,7 +136,7 @@ export function drawAsm(mb: MeshBuilder, parts: APart[]) {
     mb.with(p.m, () => {
       const was = mb.glow;
       if (p.glow) mb.glow = true;
-      drawShape(mb, p.color, p.shape);
+      if (!drawReal(mb, p)) drawShape(mb, p.color, p.shape);
       mb.glow = was;
     });
   }

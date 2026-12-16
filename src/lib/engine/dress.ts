@@ -318,7 +318,11 @@ function landscape(a: Assembled, extras: Extra[], bp: Baseplate, budget: number,
   const decor = (x: number, y: number, z: number) => {
     const roll = R();
     if (pal.flora && roll < 0.55) return take({ t: "grass", x, y, z, r: Math.floor(R() * 4), c: R() < 0.7 ? "bright green" : "green", g: "ground" });
-    if (pal.flora && roll < 0.85 && pal.flowers.length) return take({ t: "flowers", x, y, z, r: 0, c: pal.flowers[Math.floor(R() * pal.flowers.length)], g: "ground" });
+    if (pal.flora && roll < 0.78 && pal.flowers.length) return take({ t: "flowers", x, y, z, r: 0, c: pal.flowers[Math.floor(R() * pal.flowers.length)], g: "ground" });
+    // a real 2x2 flower or a large-leaf plant now and then (parts library)
+    if (pal.flora && roll < 0.85) return take(roll < 0.82 && pal.flowers.length
+      ? { t: "part", p: "98262", x, y, z, r: 0, c: pal.flowers[Math.floor(R() * pal.flowers.length)], g: "ground" }
+      : { t: "part", p: "4727", x, y, z, r: Math.floor(R() * 4), c: "green", g: "ground" });
     if (roll < 0.95) return take({ t: "round plate", x, y, z, r: 0, c: pal.stone, g: "ground" });
     return take({ t: "cheese", x, y, z, r: Math.floor(R() * 4), c: pal.stone, g: "ground" });
   };

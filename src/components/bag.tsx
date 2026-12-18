@@ -7,10 +7,10 @@ import { useSyncExternalStore } from "react";
 import type { FigureSpec } from "@/lib/figure";
 
 export type BagLine =
-  | { key: string; kind: "set"; slug: string; qty: number }
+  | { key: string; kind: "set"; slug: string; qty: number; alive?: boolean }
   | { key: string; kind: "character"; id: string; qty: number }
   | { key: string; kind: "figure"; spec: FigureSpec; qty: number }
-  | { key: string; kind: "design"; id: string; title: string; qty: number }
+  | { key: string; kind: "design"; id: string; title: string; qty: number; alive?: boolean }
   | { key: string; kind: "gift"; cents: number; style: string; to: string; from: string; message: string; email: string; qty: number };
 
 type NewLine = BagLine extends infer L ? (L extends BagLine ? Omit<L, "key" | "qty"> & { qty?: number } : never) : never;
@@ -61,8 +61,10 @@ export function useBag(): BagLine[] {
 
 export const bagCount = (lines: BagLine[]) => lines.reduce((n, l) => n + l.qty, 0);
 
+const aliveOf = (l: BagLine | NewLine) => ("alive" in l && !!l.alive);
 const sameItem = (a: BagLine, b: NewLine) =>
   a.kind === b.kind &&
+  aliveOf(a) === aliveOf(b) &&
   ((a.kind === "set" && b.kind === "set" && a.slug === b.slug) || (a.kind === "character" && b.kind === "character" && a.id === b.id) || (a.kind === "design" && b.kind === "design" && a.id === b.id));
 
 /** Adds an item; the same set, character or design again raises its count. Returns false when the bag is full. */
@@ -92,6 +94,11 @@ export function onOpenBag(cb: () => void) {
 export function setQty(key: string, qty: number) {
   const lines = read();
   write(qty <= 0 ? lines.filter((l) => l.key !== key) : lines.map((l) => (l.key === key ? { ...l, qty: Math.min(5, qty) } : l)));
+}
+
+/** Turns the "Make it alive" electronics on or off for a set or design in the bag. */
+export function setAlive(key: string, alive: boolean) {
+  write(read().map((l) => (l.key === key && (l.kind === "set" || l.kind === "design") ? { ...l, alive } : l)));
 }
 
 export function clearBag(keys?: string[]) {

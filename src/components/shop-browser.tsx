@@ -33,11 +33,11 @@ export default function ShopBrowser() {
       </label>
       <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {GROUPS.map(([k, label]) => (
-          <button key={k} type="button" onClick={() => router.replace(k === "all" ? "/shop" : `/shop?group=${k}`, { scroll: false })} aria-pressed={group === k} className={`chip shrink-0 whitespace-nowrap py-1.5 text-sm ${group === k ? "border-ink-900 bg-ink-900 text-white" : "text-ink-700"}`}>
+          <button key={k} type="button" onClick={() => router.replace(k === "all" ? "/shop" : `/shop?group=${k}`, { scroll: false })} aria-pressed={group === k} className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-sm font-bold ${group === k ? "border-ink-900 bg-ink-900 text-white" : "border-ink-100 bg-white text-ink-700"}`}>
             {label}
           </button>
         ))}
-        <Link href="/gift-cards" className="chip shrink-0 whitespace-nowrap py-1.5 text-sm text-coral-600"><IconGift size={16} /> Gift cards</Link>
+        <Link href="/gift-cards" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-coral-200 bg-white px-3.5 py-1.5 text-sm font-bold text-coral-600"><IconGift size={16} /> Gift cards</Link>
       </div>
 
       {group !== "all" && group !== "characters" && <p className="mt-4 text-[15px] font-semibold text-ink-500">{SET_GROUPS[group].blurb}</p>}

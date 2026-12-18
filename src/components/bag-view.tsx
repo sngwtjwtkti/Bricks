@@ -106,7 +106,7 @@ export default function BagView() {
 
       {buyable.length > 0 && (
         <div className="rounded-2xl bg-white p-4 ring-2 ring-ink-100">
-          <label className="flex items-center justify-between gap-3 text-sm font-bold text-ink-700">
+          <label className="flex items-center justify-between gap-3 whitespace-nowrap text-sm font-bold text-ink-700">
             Ship to
             <select value={country} onChange={(e) => setCountry(e.target.value)} className="field w-auto py-1.5">
               {SHIP_COUNTRIES.map((c) => <option key={c} value={c}>{regionName.of(c) ?? c}</option>)}

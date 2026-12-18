@@ -11,6 +11,7 @@ import type { LifePlan } from "@/lib/life/plan";
 import { money } from "@/lib/pricing";
 import { getStore } from "@/lib/store";
 import { SUPPLIERS } from "@/lib/suppliers";
+import Production from "./production";
 
 export default async function AdminOrder({ params }: PageProps<"/admin/orders/[id]">) {
   const { id } = await params;
@@ -73,6 +74,7 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
         ) : (
           <p className="text-coral-700">The design version for this order is missing.</p>
         )}
+        {order.paid_at && <Production order={order} model={v?.model ?? null} life={life} />}
         {life && (
           <section className="space-y-3 rounded-3xl border-2 border-sun-300 bg-sun-50 p-5 shadow-[0_3px_0_var(--color-sun-300)] text-sm">
             <h2 className="text-lg font-bold text-ink-900">Electronics to pack ({life.nodes.length} parts)</h2>

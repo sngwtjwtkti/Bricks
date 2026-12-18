@@ -12,6 +12,19 @@
 #pragma once
 #include <Arduino.h>
 
+// ---- this kit's identity (written per order at the production bench) ----
+// waku_kit.h sets the kit's Wi-Fi name and password, its radio key (so two kits in one room never
+// control each other), the order number and the firmware version. Without it the defaults below apply.
+#if __has_include("waku_kit.h")
+  #include "waku_kit.h"
+#endif
+#ifndef WAKU_KIT_ORDER
+#define WAKU_KIT_ORDER "DEV"
+#endif
+#ifndef WAKU_FW
+#define WAKU_FW "dev"
+#endif
+
 // ---- choose ONE ----
 #define ROLE_HEART    1   // the console: Wi-Fi for your phone, runs the game
 #define ROLE_STRIKER  2   // orange player: 2 wheels, kicking leg, optional magnet
@@ -34,8 +47,12 @@
 
 // ---- radio / Wi-Fi (all boards must use the same channel) ----
 #define WAKU_CHANNEL   1
+#ifndef WAKU_AP_NAME
 #define WAKU_AP_NAME   "WAKU-HEART"
+#endif
+#ifndef WAKU_AP_PASS
 #define WAKU_AP_PASS   "wakeitup"        // 8+ characters. Change it for your set.
+#endif
 
 // ---- motor, servo and light tuning (matches the Kickoff parts list) ----
 // Wheels: Geekservo-style continuous servos stop at 1500 us and reach full

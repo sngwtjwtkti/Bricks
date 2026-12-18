@@ -8,7 +8,11 @@
 #pragma once
 #include <Arduino.h>
 
+// Radio key: every board of one kit shares it and ignores packets with any other key, so two kits in
+// the same room stay apart. waku_kit.h sets it per order; 0x57AC is the hand-built (dev) key.
+#ifndef WAKU_MAGIC
 #define WAKU_MAGIC 0x57AC
+#endif
 #define WAKU_VER   1
 #define NAME_LEN   12
 #define PNAME_LEN  10

@@ -46,3 +46,5 @@ next-env.d.ts
 
 # MediaPipe runtime, copied from node_modules at build time
 /public/mediapipe
+firmware/waku_node/waku_kit.h
+firmware/waku_node/waku_generated.h

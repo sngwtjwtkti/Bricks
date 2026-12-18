@@ -47,7 +47,7 @@ export default function Home() {
 
       <section className="mx-4 mt-6 overflow-hidden rounded-[2rem] bg-coral-500" aria-labelledby="describe-title">
         <div className="px-5 pb-2 pt-7">
-          <StudType as="h1" text={"Got an\nidea?"} size={5.2} color="paper" className="block" />
+          <StudType as="h1" text={"Got an\nidea?"} size={6.4} color="paper" className="block" />
           <span id="describe-title" className="sr-only">What do you want to build?</span>
           <p className="mb-5 mt-4 max-w-md text-[16px] font-semibold leading-snug text-ink-900">Describe any little world, typed or said. We design it in real bricks for free. You only pay if you want the box.</p>
           <DescribeBox />

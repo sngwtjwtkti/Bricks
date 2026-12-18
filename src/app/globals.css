@@ -127,16 +127,20 @@ h3,
     radial-gradient(12% 7% at 27% 19%, rgba(255, 255, 255, 0.95) 0 55%, rgba(255, 255, 255, 0) 100%),
     radial-gradient(14% 6% at 64% 34%, rgba(255, 255, 255, 0.7) 0 50%, rgba(255, 255, 255, 0) 100%);
 }
-.stage::after {
-  /* tilt-shift: the top and bottom edges go soft, like a photo of something tiny */
-  content: "";
+/* tilt-shift: put <Tilt /> over the model and the top and bottom edges go soft, like a photo of something tiny */
+.stage-tilt {
   position: absolute;
   inset: 0;
+  z-index: 5;
   pointer-events: none;
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  mask-image: linear-gradient(180deg, #000 0, transparent 22%, transparent 80%, #000 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 22%, transparent 80%, #000 100%);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  mask-image: linear-gradient(180deg, #000 0, transparent 20%, transparent 80%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 20%, transparent 80%, #000 100%);
+}
+.stage-tilt-bottom {
+  mask-image: linear-gradient(180deg, transparent 0, transparent 78%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 78%, #000 100%);
 }
 .stage-golden {
   background:

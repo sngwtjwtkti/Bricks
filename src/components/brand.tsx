@@ -111,6 +111,11 @@ export function Stage({ tone = "day", className = "", style, children, shadow = 
   );
 }
 
+/** The tilt-shift layer: place it after the model and before any text, inside a Stage. */
+export function Tilt({ bottomOnly = false }: { bottomOnly?: boolean }) {
+  return <span className={`stage-tilt ${bottomOnly ? "stage-tilt-bottom" : ""}`} aria-hidden />;
+}
+
 const HILL_TONES = {
   day: ["#bfe6a8", "#8ccf7c", "#55b35f", "#2f8f4c"],
   dusk: ["#6c5a96", "#4c4382", "#33306a", "#1d1f45"],

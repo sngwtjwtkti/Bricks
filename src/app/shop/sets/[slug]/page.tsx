@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddButton, SetCard } from "@/components/shop-cards";
 import { IconPencil } from "@/components/icons";
-import { Stage, type StageTone } from "@/components/brand";
+import { Stage, Tilt, type StageTone } from "@/components/brand";
 import { KIT_PRICES, money } from "@/lib/pricing";
 import { SET_GROUPS, SETS, setBySlug } from "@/lib/shop";
 
@@ -27,6 +27,7 @@ export default async function SetPage({ params }: PageProps<"/shop/sets/[slug]">
         <div className="relative mt-3 overflow-hidden rounded-[2rem] shadow-[0_18px_40px_-18px_rgba(120,72,20,0.5)]">
           <Stage tone={STAGE_FOR[set.group]} className="aspect-[4/3.3]">
             <Image src={set.image} alt={set.name} width={960} height={720} className="absolute inset-x-0 bottom-[2%] h-auto w-full animate-bob" priority sizes="(max-width: 768px) 100vw, 720px" />
+            <Tilt />
           </Stage>
           {set.tag && <span className="absolute left-4 top-4 z-10 -rotate-3 rounded-md bg-sun-400 px-2.5 py-1 font-display text-sm font-extrabold text-ink-900 shadow-[0_2px_0_var(--color-sun-600)]">{set.tag}</span>}
         </div>

@@ -8,7 +8,7 @@ import type { FigureSpec } from "@/lib/figure";
 import { money } from "@/lib/pricing";
 import { lookParam, type ShopSet } from "@/lib/shop";
 import { addToBag, type BagLine } from "./bag";
-import { Stage } from "./brand";
+import { Stage, Tilt } from "./brand";
 import { IconCheck, IconPlus } from "./icons";
 
 // three.js loads only in the browser; the flat drawing shows until the 3D still is ready
@@ -42,6 +42,7 @@ export function SetCard({ set, wide = false }: { set: ShopSet; wide?: boolean })
       <Link href={`/shop/sets/${set.slug}`} className="group relative block overflow-hidden rounded-[1.5rem] shadow-[0_12px_28px_-14px_rgba(120,72,20,0.45)]">
         <Stage className="aspect-[4/3.4]">
           <Image src={set.image} alt={set.name} width={960} height={720} className="absolute inset-x-0 bottom-[2%] h-auto w-full transition duration-300 group-hover:-translate-y-1 group-hover:scale-[1.04]" sizes="(max-width: 640px) 72vw, 260px" />
+          <Tilt />
         </Stage>
         {set.tag && <span className="absolute left-3 top-3 z-10 -rotate-3 rounded-md bg-sun-400 px-2 py-0.5 font-display text-xs font-extrabold text-ink-900 shadow-[0_2px_0_var(--color-sun-600)]">{set.tag}</span>}
       </Link>

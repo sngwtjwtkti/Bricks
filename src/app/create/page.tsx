@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Stage, StudType } from "@/components/brand";
+import { Stage, StudType, Tilt } from "@/components/brand";
 import DescribeBox from "@/components/describe-box";
 import gallery from "@/lib/gallery.json";
 
@@ -18,7 +18,7 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       <div className="mt-3 grid grid-cols-2 gap-3">
         {gallery.slice(0, 4).map((g) => (
           <figure key={g.slug} className="plate overflow-hidden">
-            <Stage className="aspect-[4/3.2]"><Image src={`/gallery/${g.slug}.png`} alt={g.title} width={960} height={720} className="absolute inset-x-0 bottom-0 h-auto w-full" sizes="50vw" /></Stage>
+            <Stage className="aspect-[4/3.2]"><Image src={`/gallery/${g.slug}.png`} alt={g.title} width={960} height={720} className="absolute inset-x-0 bottom-0 h-auto w-full" sizes="50vw" /><Tilt /></Stage>
             <figcaption className="line-clamp-2 px-3 pb-3 pt-2 text-xs font-bold text-ink-600">“{g.prompt}”</figcaption>
           </figure>
         ))}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Stage, type StageTone } from "./brand";
+import { Stage, Tilt, type StageTone } from "./brand";
 
 /** A slide is a model on its stage: day, golden hour, dusk or meadow light. */
 export type Slide = { href: string; kicker: string; title: string; cta: string; image: string; tone: StageTone; light?: boolean };
@@ -44,9 +44,10 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
                 <p className="eyebrow opacity-80">{s.kicker}</p>
                 <h2 className="mt-1.5 max-w-[16ch] text-[32px] leading-[0.98] sm:text-[42px]">{s.title}</h2>
               </div>
-              <div className="absolute inset-x-[-6%] bottom-[2%] animate-bob">
-                <Image src={s.image} alt="" width={960} height={720} className="h-auto w-full drop-shadow-[0_18px_18px_rgba(60,40,10,0.18)]" priority={i === 0} sizes="(max-width: 768px) 110vw, 800px" />
+              <div className="absolute inset-x-[3%] bottom-[-4%] mx-auto max-w-[620px] animate-bob">
+                <Image src={s.image} alt="" width={960} height={720} className="h-auto w-full drop-shadow-[0_18px_18px_rgba(60,40,10,0.18)]" priority={i === 0} sizes="(max-width: 768px) 100vw, 620px" />
               </div>
+              <Tilt bottomOnly />
               <span className="absolute bottom-5 left-5 z-10 rounded-full bg-ink-900 px-4 py-2.5 font-display text-[15px] font-extrabold text-white shadow-[0_4px_0_#000]">{s.cta} →</span>
             </Stage>
           </Link>

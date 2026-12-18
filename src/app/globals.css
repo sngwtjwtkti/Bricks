@@ -241,3 +241,18 @@ h3,
     transition: none;
   }
 }
+
+/* horizontal rows that scroll by swipe, without a scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.snap-row {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+}
+.snap-row > * {
+  scroll-snap-align: start;
+}

@@ -11,6 +11,8 @@ import { TIERS, type Tier } from "./engine/blueprint";
 import { partsList } from "./engine/build";
 import { COST_CAP_USD, planDesign, planEdit } from "./engine/planner";
 import { moderatePrompt } from "./moderation";
+import { setBySlug } from "./shop";
+import { templateBlueprint } from "./engine/templates";
 import { getStore, type DesignRow, type Quality, type VersionRow } from "./store";
 
 export class DesignError extends Error {
@@ -80,7 +82,7 @@ export async function startDesign(input: { prompt: string; tier?: Tier; quality?
  * queue), so the normal studio, checkout and staff review take it from there. The full look is kept
  * as a note on the version. A photo never reaches the server: the page matches colours in the browser.
  */
-export async function startFigure(raw: unknown, actor: Actor) {
+export async function startFigure(raw: unknown, actor: Actor, opts: { catalog?: boolean } = {}) {
   const parsed = FigureSpecSchema.safeParse(raw);
   if (!parsed.success) throw new DesignError("Some of the figure's details are missing.", 422, "invalid");
   const spec = parsed.data;
@@ -88,7 +90,8 @@ export async function startFigure(raw: unknown, actor: Actor) {
   const licensed = licensedIn(spec.name).filter((w) => !["lego", "minifigure", "mini figure", "minifig"].includes(w));
   if (licensed.length) throw new DesignError(`"${licensed[0]}" is a licensed name, so we can't print it. Give your figure its own name.`, 422, "character");
   const store = getStore();
-  if (!actor.isAdmin) {
+  // ready-made shop characters cost nothing to make, so they don't count toward the daily design limit
+  if (!actor.isAdmin && !opts.catalog) {
     const used = await store.countDesignsSince({ ownerId: actor.userId, guestId: actor.guestId }, dayAgo());
     const max = actor.userId ? limits.userPerDay : limits.guestPerDay;
     if (used >= max) throw new DesignError(`You've reached today's limit of ${max} designs. Try again tomorrow.`, 429, "rate_limited");
@@ -120,6 +123,35 @@ export async function startFigure(raw: unknown, actor: Actor) {
     notes: [`${FIGURE_NOTE}${JSON.stringify(spec)}`],
     cost_usd: 0,
   });
+  return (await store.updateDesign(design.id, { status: "ready", current_version: 1 })) ?? design;
+}
+
+/**
+ * A ready-made shop set: built by the free template designer from the set's own sentence (the same
+ * way its shop picture was made), saved as a ready design so the normal checkout and staff review
+ * take it from there. No AI call, so it doesn't count toward the daily design limit.
+ */
+export async function startCatalogSet(slug: string, actor: Actor) {
+  const set = setBySlug(slug);
+  if (!set) throw new DesignError("That set isn't in the shop.", 404, "not_found");
+  const blueprint = templateBlueprint(set.prompt, set.tier);
+  const model = buildModel(blueprint, set.tier);
+  const store = getStore();
+  const design = await store.createDesign({
+    owner_id: actor.userId,
+    guest_id: actor.userId ? null : actor.guestId,
+    prompt: set.prompt,
+    title: set.name,
+    tier: set.tier,
+    quality: "standard",
+    status: "running",
+    current_version: 0,
+    visibility: "private",
+    cost_usd: 0,
+    error: null,
+    source: "web",
+  });
+  await store.addVersion({ design_id: design.id, version: 1, instruction: null, blueprint, model, piece_count: model.pieceCount, engine: "template", notes: [`shop-set:${set.slug}`], cost_usd: 0 });
   return (await store.updateDesign(design.id, { status: "ready", current_version: 1 })) ?? design;
 }
 

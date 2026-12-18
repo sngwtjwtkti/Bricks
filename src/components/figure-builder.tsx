@@ -45,7 +45,11 @@ export default function FigureBuilder() {
 
   // a shared look (?look=...) opens ready to order
   useEffect(() => {
-    const look = new URLSearchParams(window.location.search).get("look");
+    const params = new URLSearchParams(window.location.search);
+    // ?tab=photo or ?tab=characters opens that tab (links from the home page)
+    const t = params.get("tab");
+    if (t === "photo" || t === "characters") queueMicrotask(() => setTab(t));
+    const look = params.get("look");
     if (!look) return;
     try {
       const r = FigureSpecSchema.safeParse(JSON.parse(atob(look.replace(/-/g, "+").replace(/_/g, "/"))));

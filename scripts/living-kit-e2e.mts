@@ -113,20 +113,23 @@ else {
   const changed = (a: Map<string, string>, b: Map<string, string>) => [...b].filter(([k, v]) => !looping.has(k) && a.get(k) !== v).map(([k]) => k);
   await wait(250);
   if (!seen.some((m) => m.t === "game")) fail("the simulated Heart never sent the game");
-  const results: { what: string; moved: string[] }[] = [];
-  const act = async (what: string, run: () => void, ms = 160) => {
+  const results: { what: string; moved: string[]; heard: number }[] = [];
+  const act = async (what: string, run: () => void, ms = 260) => {
+    await wait(600); // let the last pulse and sound finish, so it isn't counted twice
     const before = snap();
+    const from = seen.length;
     run();
     await wait(ms);
-    results.push({ what, moved: changed(before, snap()) });
+    const heard = seen.slice(from).filter((m: any) => m.t === "sound" || m.t === "say" || m.t === "score").length;
+    results.push({ what, moved: changed(before, snap()), heard });
   };
   await act("wake", () => heart.receive({ t: "wake" }));
   for (const c of plan.game.controls) if (c.type === "button" && c.id) await act(`button ${c.id}`, () => heart.receive({ t: "btn", id: c.id }));
   for (const e of heart.sensorEvents()) await act(e.label, () => heart.trigger(e.event));
   if (plan.game.drive.length) await act("joystick forward", () => heart.receive({ t: "joy", p: 0, x: 0, y: 100 }), 220);
   heart.disconnect();
-  for (const r of results) console.log(`   ${r.what}: ${r.moved.length ? r.moved.join(", ") : "nothing moved or lit (sound or words only)"}`);
-  const dead = results.filter((r) => r.what !== "wake" && !r.moved.length && !/^button/.test(r.what));
+  for (const r of results) console.log(`   ${r.what}: ${r.moved.length ? r.moved.join(", ") : "nothing moved or lit"}${r.heard ? `, ${r.heard} sound or line` : ""}`);
+  const dead = results.filter((r) => r.what !== "wake" && !r.moved.length && !r.heard);
   if (!results[0].moved.length) fail("waking the kit changed nothing on the set");
   if (dead.length) fail(`these did nothing on the set: ${dead.map((r) => r.what).join(", ")}`);
   const sounds = seen.filter((m) => m.t === "sound").length;

@@ -11,11 +11,11 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createApiKey } from "../src/lib/apikeys";
 import { handleRpc } from "../src/lib/mcp";
 import { apiActor } from "../src/lib/api";
-import { markPaid, staffAction } from "../src/lib/orders";
+import { createBagCheckout, markPaid, staffAction } from "../src/lib/orders";
 import { getStore } from "../src/lib/store";
 import { partsList } from "../src/lib/engine/build";
 import { sku } from "../src/lib/kit/index";
-import { checkKit } from "../src/lib/kit/check";
+import { checkKit, isAlive } from "../src/lib/kit/check";
 import { kitHeader, newKitIdentity, wifiQrText } from "../src/lib/kit/identity";
 import { firmwareHeader, type LifePlan } from "../src/lib/life/plan";
 
@@ -50,7 +50,7 @@ console.log(`   ${got.pieceCount} pieces, engine ${got.engine}`);
 step(2, "Bring to life");
 const life: LifePlan & { addOnCents: number } = await call("bring_to_life", { id: made.id });
 console.log(`   ${life.nodes.length} boards (${life.nodes.map((n) => n.id).join(", ")}), electronics $${life.electronicsUsd}, add-on $${life.addOnCents / 100}`);
-if (life.nodes.length < 2) fail("nothing in this design came alive");
+if (!isAlive(life)) fail("nothing in this design came alive");
 
 step(3, "Kit check (pins, ports, rules, controls)");
 const problems = checkKit(life);
@@ -64,6 +64,12 @@ const priced = (await getStore().getOrder(ord.id)) ?? fail("order not found");
 console.log(`   ${ord.number}: kit $${priced.kit_cents / 100} + alive $${priced.life_cents / 100} + shipping $${priced.shipping_cents / 100} = $${priced.total_cents / 100}`);
 if (priced.kit_cents + priced.life_cents + priced.shipping_cents !== priced.total_cents) fail("order total doesn't add up");
 if (!ord.alive || ord.lifeCents !== life.addOnCents) fail("alive add-on missing or priced differently from Bring to life");
+
+step(4.5, "Bag: the same design once alive and once plain, one payment (demo mode)");
+const bagged = await createBagCheckout([{ designId: made.id, alive: true }, { designId: made.id, alive: false }], { country: "US", email: null }, actor as any);
+const bagOrders = await Promise.all(bagged.orders.map((o: any) => getStore().getOrder(o.id)));
+console.log(`   ${bagOrders.length} orders: ${bagOrders.map((o) => `${o?.number} alive $${(o?.life_cents ?? 0) / 100}`).join(", ")}`);
+if (!bagOrders[0]?.life_cents || bagOrders[0].life_cents !== life.addOnCents || bagOrders[1]?.life_cents) fail("the bag lost or mispriced the alive add-on");
 
 step(5, "Paid (simulated webhook) and staff approval");
 const store = getStore();
@@ -125,5 +131,12 @@ else {
   if (dead.length) fail(`these did nothing on the set: ${dead.map((r) => r.what).join(", ")}`);
   const sounds = seen.filter((m) => m.t === "sound").length;
   console.log(`   ${sounds} sounds and ${seen.filter((m) => m.t === "say").length} lines spoken on the phone`);
+}
+const playSim = new URL("../src/lib/play/sim.ts", import.meta.url);
+if (existsSync(playSim)) {
+  const { runE2E } = (await import(playSim.href)) as any;
+  const res = await runE2E(plan);
+  console.log(`   controller's own check: ${res.ok ? "passed" : "FAILED"}${res.problems.length ? ` (${res.problems.join("; ")})` : ""}`);
+  if (!res.ok) fail("the controller's simulated play found problems");
 }
 console.log("\nEND TO END: OK");

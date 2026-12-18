@@ -58,7 +58,7 @@ function AliveRow({ line }: { line: BagLine }) {
       <span className="min-w-0 flex-1">
         <span className="font-bold text-ink-900">Make it alive</span>
         <span className="font-bold text-ink-700"> +{money(q.cents)}</span>
-        <span className="block text-xs font-semibold text-ink-500">{q.parts} electronic part{q.parts === 1 ? "" : "s"}, loaded with this set&apos;s code. Your phone is the controller. Ages 14+.</span>
+        <span className="block text-xs font-semibold text-ink-500">{q.parts} electronic board{q.parts === 1 ? "" : "s"}, loaded with this set&apos;s code. Your phone is the controller. Ages 14+.</span>
       </span>
     </label>
   );

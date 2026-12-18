@@ -50,13 +50,16 @@ export function placeFigure(spec: FigureSpec): Placed[] {
   if (spec.cape) out.push({ part: "4524", color: spec.cape, m: T(0, 0, 0), surface: "plain" });
   const item = heldItem(spec.accessory);
   // the arm that holds something comes forward so the item reads clearly
+  // holding something: the arm comes a little forward and out, so the item stands beside the
+  // figure and the face stays clear (items are the real parts, at their real size)
   const liftR = item ? -0.3 : -0.12, liftL = item?.twoHands ? -0.3 : -0.24;
-  const right = chain(T(-15.552, 9, 0), RZ(0.17), RX(liftR));
+  const right = chain(T(-15.552, 9, 0), RZ(item ? 0.28 : 0.17), RX(liftR));
   const left = chain(T(15.552, 9, 0), RZ(-0.17), RX(liftL));
   out.push({ part: ARM_R, color: arms, m: right, surface: "arm" });
   out.push({ part: ARM_L, color: arms, m: left, surface: "arm" });
   // hands: just past the wrist, the grip across the forearm, the C opening away from the arm
-  const rHand = chain(right, handFrame(false));
+  // a held item's wrist turns outward, so the item leans away from the face
+  const rHand = item ? chain(right, handFrame(false), RZ(-0.85)) : chain(right, handFrame(false));
   const lHand = chain(left, handFrame(true));
   out.push({ part: HAND, color: hands, m: rHand, surface: "plain" });
   out.push({ part: HAND, color: hands, m: lHand, surface: "plain" });

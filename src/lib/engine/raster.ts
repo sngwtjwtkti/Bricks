@@ -343,18 +343,23 @@ export function renderImage(model: Pick<Model, "elements" | "baseplate" | "extra
   }
 
   // ---- downsample ----
+  // A background with alpha 0 gives a see-through picture (the site stages models on its own sky).
+  const clear = bg !== "studio" && bg[3] === 0;
   const out = new Uint8ClampedArray(W * Hh * 4);
   for (let y = 0; y < Hh; y++)
     for (let x = 0; x < W; x++) {
-      let r0 = 0, g0 = 0, b0 = 0;
+      let r0 = 0, g0 = 0, b0 = 0, c0 = 0;
       for (let j = 0; j < ss; j++)
         for (let i = 0; i < ss; i++) {
-          const k = ((y * ss + j) * w + x * ss + i) * 3;
-          r0 += col[k]; g0 += col[k + 1]; b0 += col[k + 2];
+          const q = (y * ss + j) * w + x * ss + i;
+          if (clear && ids[q] < 0) continue;
+          const k = q * 3;
+          r0 += col[k]; g0 += col[k + 1]; b0 += col[k + 2]; c0++;
         }
-      const n = ss * ss;
+      const n = clear ? Math.max(1, c0) : ss * ss;
       const o = (y * W + x) * 4;
-      out[o] = tone(r0 / n); out[o + 1] = tone(g0 / n); out[o + 2] = tone(b0 / n); out[o + 3] = 255;
+      out[o] = tone(r0 / n); out[o + 1] = tone(g0 / n); out[o + 2] = tone(b0 / n);
+      out[o + 3] = clear ? Math.round((255 * c0) / (ss * ss)) : 255;
     }
   return { width: W, height: Hh, data: out };
 }

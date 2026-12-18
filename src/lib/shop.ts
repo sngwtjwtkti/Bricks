@@ -60,10 +60,10 @@ export const characterById = (id: string) => CHARACTERS.find((c) => c.id === id)
 
 export const GIFT_AMOUNTS = [2500, 5000, 7500, 10000] as const;
 export const GIFT_STYLES = [
-  { id: "stars", label: "Wish stars", bg: "from-wish-500 to-wish-700", ink: "text-white" },
-  { id: "party", label: "Party", bg: "from-coral-400 to-coral-600", ink: "text-white" },
-  { id: "sunny", label: "Sunny", bg: "from-sun-300 to-sun-500", ink: "text-ink-900" },
-  { id: "mint", label: "Fresh", bg: "from-mint-300 to-mint-600", ink: "text-ink-900" },
+  { id: "stars", label: "Blue sky", bg: "from-wish-400 to-wish-600", ink: "text-white", hills: "day" },
+  { id: "party", label: "Sunset", bg: "from-sun-300 via-coral-400 to-coral-600", ink: "text-ink-900", hills: "clay" },
+  { id: "sunny", label: "Sunny", bg: "from-sun-200 to-sun-400", ink: "text-ink-900", hills: "clay" },
+  { id: "mint", label: "Meadow", bg: "from-wish-200 to-mint-300", ink: "text-ink-900", hills: "day" },
 ] as const;
 export type GiftStyle = (typeof GIFT_STYLES)[number]["id"];
 

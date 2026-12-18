@@ -45,7 +45,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       <div className="grid gap-4 rounded-3xl border border-stone-200 bg-white p-6 sm:grid-cols-2">
         <div className="space-y-1 text-sm">
           <p>{order.piece_count} pieces · {order.tier} kit</p>
-          <p>Kit {money(order.kit_cents, order.currency)} · Shipping {money(order.shipping_cents, order.currency)}{order.tax_cents ? ` · Tax ${money(order.tax_cents, order.currency)}` : ""}</p>
+          <p>Kit {money(order.kit_cents, order.currency)}{order.life_cents ? ` · Make it alive ${money(order.life_cents, order.currency)}` : ""} · Shipping {money(order.shipping_cents, order.currency)}{order.tax_cents ? ` · Tax ${money(order.tax_cents, order.currency)}` : ""}</p>
           <p className="font-semibold">Total {money(order.total_cents, order.currency)}</p>
         </div>
         <div className="text-sm text-stone-600">

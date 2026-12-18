@@ -59,3 +59,21 @@ sensors for that exact model, and writes the game. Download **waku_generated.h**
 3. Set `#define WAKU_NODE 0` for the Heart, `1` for the first part, `2` for the next, in the order
    the tab lists them. Upload to each board with its own number.
 4. On the phone, choose **This set (Bring to life)** from the game menu.
+
+## Every kind of part the engine drives
+
+| Port kind | Parts (see `src/lib/life/catalog.ts`) | What the game JSON does with it |
+|---|---|---|
+| motor | continuous servo, gear motor | `drive`, `set` speed -100..100 |
+| servo | positional servo, linear servo | `set` / `pulse` angle 0..180 |
+| switch | electromagnet, solenoid, mist module, vibration motor | `set` / `pulse` on/off (safety cut-off after 4 s on) |
+| leds | LED strip, ring, 8x8 matrix | `fx` solid, flash, sweep, rainbow, breathe |
+| light | single dimmable LED, mini fan | `set` 0..100 % |
+| sound | MP3 player module + speaker (DFPlayer Mini, TX on the port pin) | `play` track number; files 0001.mp3, 0002.mp3 ... on the microSD |
+| display | 0.96" OLED, I2C on D4/D5 | `text`; a screen named `score` shows the score by itself |
+| beam | IR break-beam | event `beam:node.port` |
+| button | button, tilt switch, magnet (Hall) switch | event `button:node.port` |
+| touch | copper tape or any metal part on D0-D3 or D8-D10 | event `touch:node.port` |
+| analog | light sensor | event `sensor:node.port` above `count` % |
+
+Extra libraries for screens: Adafruit SSD1306 and Adafruit GFX.

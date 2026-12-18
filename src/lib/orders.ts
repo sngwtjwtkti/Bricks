@@ -10,7 +10,8 @@ import { adminEmails, config, demoMode } from "./config";
 import { canView, DesignError, loadDesign, type Actor } from "./designs";
 import { emails, sendEmail } from "./email";
 import { partsList } from "./engine/build";
-import { KIT_PRICES, quote, SHIP_COUNTRIES } from "./pricing";
+import { planLife, type LifePlan } from "./life/plan";
+import { KIT_PRICES, lifeAddOnCents, money, quote, SHIP_COUNTRIES } from "./pricing";
 import { getStore, type OrderRow, type OrderStatus } from "./store";
 import { getSupplier } from "./suppliers";
 
@@ -24,14 +25,20 @@ export const demoCheckoutAllowed = () => !config.stripe && (demoMode() || proces
 
 const orderNumber = () => `WB-${randomBytes(4).toString("hex").toUpperCase().slice(0, 6)}`;
 
-export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null }, actor: Actor & { email?: string | null }) {
+export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null; alive?: boolean }, actor: Actor & { email?: string | null }) {
   const found = await loadDesign(input.designId, input.version);
   if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
   const { design, version } = found;
   if (!version || design.status !== "ready") throw new DesignError("The design isn't ready yet.", 409, "not_ready");
   const country = (input.country || "US").toUpperCase();
   if (!SHIP_COUNTRIES.includes(country)) throw new DesignError("We don't ship to that country yet.", 422, "country");
-  const q = quote(version.piece_count, country);
+  let life: LifePlan | null = null;
+  if (input.alive) {
+    life = planLife(version.model, design.prompt ?? design.title);
+    if (life.nodes.length < 2) throw new DesignError("Nothing in this design can be brought to life yet. Order the kit on its own, or add something that moves or lights up.", 422, "nothing_alive");
+  }
+  const lifeCents = life ? lifeAddOnCents(life.electronicsUsd) : 0;
+  const q = quote(version.piece_count, country, lifeCents);
   if (!q) throw new DesignError(`This design has ${version.piece_count} pieces, more than our largest kit (${KIT_PRICES.large.maxPieces}). Ask for a smaller version in the chat.`, 422, "too_big");
   if (!config.stripe && !demoCheckoutAllowed()) throw new DesignError("Checkout isn't switched on yet.", 503, "checkout_off");
 
@@ -47,6 +54,8 @@ export async function createCheckout(input: { designId: string; version?: number
     tier: q.tier,
     piece_count: version.piece_count,
     kit_cents: q.kitCents,
+    life_cents: q.lifeCents,
+    life_plan: life,
     shipping_cents: q.shippingCents,
     tax_cents: 0,
     total_cents: q.totalCents,
@@ -63,7 +72,7 @@ export async function createCheckout(input: { designId: string; version?: number
     status: "pending_payment",
     paid_at: null,
   });
-  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${KIT_PRICES[q.tier].label}, ${country}).`, actor: actor.userId ?? "guest" });
+  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${KIT_PRICES[q.tier].label}${life ? `, alive with ${life.nodes.length} electronic parts for ${money(q.lifeCents)}` : ""}, ${country}).`, actor: actor.userId ?? "guest" });
 
   if (!config.stripe) return { order, url: `/checkout/demo/${order.id}` };
 
@@ -80,11 +89,23 @@ export async function createCheckout(input: { designId: string; version?: number
           product_data: { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
         },
       },
+      ...(life
+        ? [
+            {
+              quantity: 1,
+              price_data: {
+                currency: q.currency,
+                unit_amount: q.lifeCents,
+                product_data: { name: `Make it alive: ${design.title}`, description: `${life.nodes.length} electronic parts, tested, labelled and loaded with this set's code. Your phone is the controller.` },
+              },
+            },
+          ]
+        : []),
     ],
     shipping_address_collection: { allowed_countries: SHIP_COUNTRIES as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] },
     shipping_options: [{ shipping_rate_data: { display_name: "Standard shipping", type: "fixed_amount", fixed_amount: { amount: q.shippingCents, currency: q.currency } } }],
     automatic_tax: { enabled: process.env.STRIPE_TAX === "1" },
-    metadata: { order_id: order.id, design_id: design.id, version: String(version.version) },
+    metadata: { order_id: order.id, design_id: design.id, version: String(version.version), alive: life ? "1" : "0" },
     success_url: `${SITE_URL}/orders/${order.id}?paid=1`,
     cancel_url: `${SITE_URL}/d/${design.id}?checkout=cancelled`,
   });

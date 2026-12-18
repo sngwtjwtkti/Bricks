@@ -8,12 +8,15 @@
 //    rules    : "when THIS happens, do THESE things"
 //
 //  Events:  wake | btn:<id> | beam:<node>.<port> | button:<node>.<port>
+//           touch:<node>.<port> | sensor:<node>.<port>
 //  Actions: ["set", "node.port", value]
 //           ["toggle", "node.port", valueWhenOn]
 //           ["pulse", "node.port", value, ms, valueAfter]
 //           ["fx", "node.port", "solid|flash|sweep|rainbow|breathe|off", "#RRGGBB", ms]
 //           ["score", "team", points]
-//           ["sound", "wake|kick|goal|bells|hoho|drop"]   (played by your phone)
+//           ["sound", "wake|kick|goal|bells|hoho|drop|roar|spell|siren|launch|storm|cheer"]  (phone)
+//           ["play", "node.port", track]          (the set's own speaker: 0001.wav = 1 ...)
+//           ["text", "node.port", "GOAL!", size]  (a screen; screens named "score" show the score)
 //           ["say", "text for the phone's log"]
 //           ["after", ms, [ more actions ]]
 //

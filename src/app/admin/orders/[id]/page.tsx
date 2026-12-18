@@ -5,6 +5,7 @@ import StatusPill from "@/components/status-pill";
 import { loadDesign } from "@/lib/designs";
 import { partsList } from "@/lib/engine/build";
 import { renderSvg } from "@/lib/files";
+import type { LifePlan } from "@/lib/life/plan";
 import { money } from "@/lib/pricing";
 import { getStore } from "@/lib/store";
 import { SUPPLIERS } from "@/lib/suppliers";
@@ -18,6 +19,7 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
   const v = found?.version ?? null;
   const parts = v ? partsList(v.model) : [];
   const r = v?.model.report;
+  const life = (order.life_cents ?? 0) > 0 ? (order.life_plan as LifePlan | null) : null;
   const files = (f: string) => `/api/designs/${order.design_id}/files/${f}?v=${order.version}`;
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
@@ -55,10 +57,38 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
         ) : (
           <p className="text-red-700">The design version for this order is missing.</p>
         )}
+        {life && (
+          <section className="space-y-3 rounded-3xl border-2 border-orange-300 bg-orange-50 p-5 text-sm">
+            <h2 className="text-lg font-bold text-stone-900">Electronics to pack ({life.nodes.length} parts)</h2>
+            <p className="text-stone-700">
+              For each part: flash the code with that part number (Arduino: board XIAO_ESP32S3, WAKU_ROLE=ROLE_GENERATED, WAKU_NODE as below, waku_generated.h from{" "}
+              <a className="underline" href={files("waku")}>this order&apos;s firmware</a>), plug in every port, run the bench test (the Heart&apos;s page shows every port), then bag and label it.
+            </p>
+            {life.nodes.map((n, i) => (
+              <div key={n.id} className="rounded-2xl bg-white p-3">
+                <p className="font-semibold text-stone-900">WAKU_NODE {i} · {n.label} <span className="font-normal text-stone-500">({n.hides})</span></p>
+                <ul className="mt-1 list-disc pl-5 text-stone-600">
+                  {n.ports.map((p) => (
+                    <li key={p.name}>{p.pin}: {p.does} <span className="text-stone-400">({p.part})</span></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <table className="w-full">
+              <thead className="text-left text-stone-500"><tr><th className="py-1">Electronics</th><th>Qty</th><th>Each</th></tr></thead>
+              <tbody>
+                {life.bom.map((b) => (
+                  <tr key={b.id} className="border-t border-orange-200"><td className="py-1">{b.name}</td><td>{b.qty}</td><td>{money(Math.round(b.each * 100))}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-xs text-stone-500">Parts at shop price: {money(Math.round(life.electronicsUsd * 100))}. Customer paid {money(order.life_cents)} for the add-on.</p>
+          </section>
+        )}
       </div>
       <aside className="space-y-6">
         <div className="rounded-3xl border border-stone-200 bg-white p-5 text-sm">
-          <p>Kit {money(order.kit_cents)} · Shipping {money(order.shipping_cents)}{order.tax_cents ? ` · Tax ${money(order.tax_cents)}` : ""}</p>
+          <p>Kit {money(order.kit_cents)}{order.life_cents ? ` · Alive ${money(order.life_cents)}` : ""} · Shipping {money(order.shipping_cents)}{order.tax_cents ? ` · Tax ${money(order.tax_cents)}` : ""}</p>
           <p className="font-semibold">Total {money(order.total_cents, order.currency)}</p>
           {order.shipping_address && (
             <p className="mt-2 text-stone-600">{[order.shipping_address.name, order.shipping_address.line1, order.shipping_address.line2, order.shipping_address.city, order.shipping_address.state, order.shipping_address.postal_code, order.shipping_address.country].filter(Boolean).join(", ")}</p>

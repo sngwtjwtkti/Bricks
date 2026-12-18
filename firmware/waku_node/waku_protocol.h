@@ -19,6 +19,7 @@ enum MsgType : uint8_t {
   MSG_STATE = 2,  // heart -> node, 50x/second: values for every output port
   MSG_EVENT = 3,  // node -> heart: an input changed (beam broken, button pressed)
   MSG_FX    = 4,  // heart -> node: light effect on an LED port
+  MSG_TEXT  = 5,  // heart -> node: text for a screen
 };
 
 struct __attribute__((packed)) Hdr {
@@ -47,6 +48,10 @@ enum FxType : uint8_t { FX_OFF = 0, FX_SOLID = 1, FX_FLASH = 2, FX_SWEEP = 3, FX
 
 struct __attribute__((packed)) MsgFx {
   Hdr h; uint8_t port; uint8_t fx; uint32_t color; uint16_t ms;
+};
+
+struct __attribute__((packed)) MsgText {
+  Hdr h; uint8_t port; uint8_t size; char text[48];
 };
 
 static inline void fillHdr(Hdr& h, MsgType t, const char* node, uint32_t seq) {

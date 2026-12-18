@@ -4,7 +4,8 @@
 //
 //  Board:     Seeed Studio XIAO ESP32S3 (any ESP32 with Wi-Fi works)
 //  Arduino:   esp32 board package 3.x or newer
-//  Libraries: Adafruit NeoPixel, ArduinoJson (7.x), WebSockets (Markus Sattler)
+//  Libraries: Adafruit NeoPixel, Adafruit SSD1306 (+ Adafruit GFX), ArduinoJson (7.x),
+//             WebSockets (Markus Sattler)
 // ============================================================================
 #include "waku_config.h"
 #include "waku_protocol.h"
@@ -72,6 +73,7 @@ void loop() {
     lastRssi = p.rssi;
     if (h->type == MSG_STATE) { const MsgState* m = (const MsgState*)p.data; portsApply(m->val, m->n); }
     else if (h->type == MSG_FX) { const MsgFx* m = (const MsgFx*)p.data; portsFx(m->port, m->fx, m->color, m->ms); }
+    else if (h->type == MSG_TEXT) { const MsgText* m = (const MsgText*)p.data; char t[49]; memcpy(t, m->text, 48); t[48] = 0; portsText(m->port, m->size, t); }
   }
   int16_t v; int port = portsPollInputs(v);
   if (port >= 0) sendEvent(port, v);

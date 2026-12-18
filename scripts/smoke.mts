@@ -24,6 +24,11 @@ if (!life.nodes.length || life.nodes[0].id !== "heart") throw new Error("bring_t
 console.log("quote", JSON.stringify((await call("quote_kit", { designId: made.id, country: "DE" })).result.structuredContent));
 const ord = (await call("order_kit", { designId: made.id, country: "US" })).result.structuredContent;
 console.log("order", ord.number, ord.status, ord.checkoutUrl);
+const living = (await call("order_kit", { designId: made.id, country: "US", alive: true })).result.structuredContent;
+console.log("living order", living.number, "alive", living.alive, "add-on", living.lifeCents, "addOnCents", life.addOnCents);
+if (!living.alive || living.lifeCents !== life.addOnCents || living.totalCents !== ord.totalCents + living.lifeCents) throw new Error("alive add-on price is wrong");
+const frozen = (await getStore().getOrder(living.id))!;
+if (!(frozen.life_plan as any)?.nodes?.length) throw new Error("living order should keep its plan");
 console.log("bad tool", JSON.stringify((await call("order_status", { id: "nope" })).result));
 // staff flow
 const store = getStore();

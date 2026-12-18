@@ -11,9 +11,9 @@
  */
 import type { Model } from "../engine/build";
 import type { Extra } from "../engine/extras";
-import { ELEC, type ElecId } from "./catalog";
+import { ELEC, SOUND_TRACKS, type ElecId, type PortKind, type SoundName } from "./catalog";
 
-export type PortKind = "motor" | "servo" | "switch" | "leds" | "beam" | "button";
+export type { PortKind };
 
 export interface LifePort {
   name: string; // max 9 characters, unique on its node
@@ -90,12 +90,24 @@ function themeOf(prompt: string, extras: Extra[]): LifePlan["theme"] {
 
 class NodeBuilder {
   ports: LifePort[] = [];
+  private used = new Set<string>();
   constructor(public id: string, public label: string, public kind: LifeNode["kind"], public zone: string | null, public at: { x: number; y: number }, public hides: string) {}
   add(name: string, kind: PortKind, part: ElecId, does: string, extra: Partial<LifePort> = {}) {
-    if (this.ports.length >= PINS.length) return null;
-    const p: LifePort = { name: clampName(name, 9), kind, pin: PINS[this.ports.length], part, does, ...extra };
+    let pin: string | undefined;
+    if (kind === "display") {
+      // the screen talks I2C on the board's fixed data pins: D4 (SDA) and D5 (SCL)
+      if (this.used.has("D4") || this.used.has("D5")) return null;
+      pin = "D4";
+      this.used.add("D5");
+    } else pin = PINS.find((x) => !this.used.has(x));
+    if (!pin) return null;
+    this.used.add(pin);
+    const p: LifePort = { name: clampName(name, 9), kind, pin, part, does, ...(kind === "display" ? { count: 0x3c } : {}), ...extra };
     this.ports.push(p);
     return p;
+  }
+  get full() {
+    return this.used.size >= PINS.length;
   }
   get node(): LifeNode {
     return { id: this.id, label: this.label, kind: this.kind, zone: this.zone, at: this.at, ports: this.ports, hides: this.hides };
@@ -124,7 +136,9 @@ export function planLife(model: Model, prompt: string): LifePlan {
 
   // ---- the Heart: always one, hidden in the largest building or under the baseplate
   const heartHome = zones.find((z) => classify(z.g, z.label, byGroup(z.g)) === "house") ?? zones[0];
-  nodes.push(new NodeBuilder("heart", "Heart", "heart", heartHome?.g ?? null, heartHome ? center(heartHome) : { x: 0, y: 0 }, heartHome ? `Inside ${heartHome.label}, plugged into a USB charger` : "Under the baseplate, plugged into a USB charger"));
+  const heart = new NodeBuilder("heart", "Heart", "heart", heartHome?.g ?? null, heartHome ? center(heartHome) : { x: 0, y: 0 }, heartHome ? `Inside ${heartHome.label}, plugged into a USB charger` : "Under the baseplate, plugged into a USB charger");
+  heart.add("speaker", "sound", "speaker", "Speaker: every sound comes from the set itself");
+  nodes.push(heart);
 
   // ---- soccer: two players on Rollers and a stadium with goals, whatever the model has
   if (theme === "soccer") {
@@ -146,6 +160,7 @@ export function planLife(model: Model, prompt: string): LifePlan {
     st.add("goalR", "beam", "beam", "Goal sensor, right goal");
     st.add("keeperL", "servo", "servo_pos", "Left goalkeeper");
     st.add("keeperR", "servo", "servo_pos", "Right goalkeeper");
+    st.add("score", "display", "oled", "Scoreboard screen");
     nodes.push(st);
     game.controls.push({ type: "joystick", player: 0 }, { type: "button", id: "kick", label: "Kick", big: true }, { type: "button", id: "magnet", label: "Magnet", toggle: true });
     game.drive.push({ player: 0, node: "striker", left: "wheelL", right: "wheelR", speed: 90 });
@@ -187,6 +202,9 @@ export function planLife(model: Model, prompt: string): LifePlan {
         nb.add("door", "servo", "servo_pos", "Front door that swings open");
         buttons.push({ id: `${id}door`, label: `Open ${z.label}`, actions: [["pulse", `${id}.door`, 100, 2500, 0], ["sound", "drop"]] });
       }
+      if (nb.add("bell", "touch", "touch", "Doorbell: touch the door knocker")) {
+        game.rules.push({ on: `touch:${id}.bell`, do: [["fx", `${id}.windows`, "flash", "#FFF6EC", 800], ["sound", "bells"], ["say", `Someone rang at ${z.label}.`]] });
+      }
       if (theme === "christmas") {
         nb.add("chimney", "beam", "beam", "Chimney sensor: notices a gift landing");
         game.rules.push({ on: `beam:${id}.chimney`, do: [["fx", `${id}.windows`, "solid", "#FFB347", 0], ["sound", "bells"], ["say", `A gift landed in ${z.label}!`]] });
@@ -213,9 +231,13 @@ export function planLife(model: Model, prompt: string): LifePlan {
       nb.add("eyes", "leds", "led_strip", "Glowing eyes", { count: 2 });
       const fire = count(xs, "fire breath", "flame") > 0 || extras.some((e) => e.t === "fire breath" && e.g === z.g);
       if (fire) nb.add("fire", "leds", "led_strip", "Fire breath that flickers", { count: 6 });
+      const smoke = nb.add("smoke", "switch", "mist", "Smoke from the nostrils (cool water mist)");
+      const shake = nb.add("rumble", "switch", "rumble", "Ground rumble when it roars");
       game.loops.push({ node: id, port: "wingL", min: 70, max: 110, period: 1800 }, { node: id, port: "wingR", min: 70, max: 110, period: 1800 });
       wake.push(["fx", `${id}.eyes`, "solid", "#FFC933", 0]);
-      const roar: GameAction[] = [["fx", `${id}.eyes`, "flash", "#FF2010", 1500], ["pulse", `${id}.wingL`, 160, 600, 90], ["pulse", `${id}.wingR`, 160, 600, 90], ["sound", "goal"], ["say", "ROAR!"]];
+      const roar: GameAction[] = [["fx", `${id}.eyes`, "flash", "#FF2010", 1500], ["pulse", `${id}.wingL`, 160, 600, 90], ["pulse", `${id}.wingR`, 160, 600, 90], ["sound", "roar"], ["say", "ROAR!"]];
+      if (smoke) roar.push(["pulse", `${id}.smoke`, 1, 2500, 0]);
+      if (shake) roar.push(["pulse", `${id}.rumble`, 1, 900, 0]);
       if (fire) roar.push(["fx", `${id}.fire`, "flash", "#FF5B22", 1500]);
       roar.push(["after", 1600, [["fx", `${id}.eyes`, "solid", "#FFC933", 0]]]);
       buttons.push({ id: `${id}roar`, label: "Dragon roar", big: true, actions: roar });
@@ -228,7 +250,7 @@ export function planLife(model: Model, prompt: string): LifePlan {
       nb.add("lantern", "leds", "led_strip", "Deck lanterns", { count: 4 });
       game.loops.push({ node: id, port: "rock", min: 80, max: 100, period: 2600 });
       wake.push(["fx", `${id}.lantern`, "breathe", "#FFB347", 0]);
-      buttons.push({ id: `${id}storm`, label: "Storm!", actions: [["fx", `${id}.lantern`, "flash", "#2EE6FF", 1200], ["pulse", `${id}.rock`, 130, 500, 90], ["sound", "goal"]] });
+      buttons.push({ id: `${id}storm`, label: "Storm!", actions: [["fx", `${id}.lantern`, "flash", "#2EE6FF", 1200], ["pulse", `${id}.rock`, 130, 500, 90], ["sound", "storm"]] });
       nodes.push(nb);
     } else if (kind === "gate") {
       const id = newId("gate");
@@ -264,7 +286,7 @@ export function planLife(model: Model, prompt: string): LifePlan {
       game.controls.push({ type: "joystick", player: 0 });
       game.drive.push({ player: 0, node: "vehicle", left: "wheelL", right: "wheelR", speed: 85 });
       wake.push(["fx", "vehicle.lights", "solid", "#FFF6EC", 0]);
-      buttons.push({ id: "siren", label: "Siren", big: true, actions: [["fx", "vehicle.lights", "flash", "#FF2010", 2500], ["sound", "goal"], ["after", 2600, [["fx", "vehicle.lights", "solid", "#FFF6EC", 0]]]] });
+      buttons.push({ id: "siren", label: "Siren", big: true, actions: [["fx", "vehicle.lights", "flash", "#FF2010", 2500], ["sound", "siren"], ["after", 2600, [["fx", "vehicle.lights", "solid", "#FFF6EC", 0]]]] });
     } else if (/dog|cat|robot|dino|animal|horse|bird|owl|monster|creature|unicorn|bear/.test(p)) {
       const nb = new NodeBuilder("creature", model.title || "Creature", "spark", null, at, "Inside the body");
       nb.add("head", "servo", "servo_pos", "Head that turns to look around");
@@ -278,7 +300,7 @@ export function planLife(model: Model, prompt: string): LifePlan {
       nb.add("engines", "leds", "led_strip", "Engine glow", { count: 6 });
       nodes.push(nb);
       wake.push(["fx", "craft.engines", "breathe", "#FF5B22", 0]);
-      buttons.push({ id: "launch", label: "Launch!", big: true, actions: [["fx", "craft.engines", "flash", "#FFC933", 2000], ["sound", "goal"], ["after", 2100, [["fx", "craft.engines", "breathe", "#FF5B22", 0]]]] });
+      buttons.push({ id: "launch", label: "Launch!", big: true, actions: [["fx", "craft.engines", "flash", "#FFC933", 2000], ["sound", "launch"], ["after", 2100, [["fx", "craft.engines", "breathe", "#FF5B22", 0]]]] });
     }
   }
 
@@ -289,13 +311,17 @@ export function planLife(model: Model, prompt: string): LifePlan {
     const nb = fxSpark();
     nb.add("glow", "leds", "led_strip", `${glow.length} glowing detail${glow.length === 1 ? "" : "s"}: lamps, fires, crystals, spells`, { count: Math.min(MAX_LEDS_PER_STRIP, glow.length) });
     wake.push(["fx", `${nb.id}.glow`, "breathe", theme === "fantasy" ? "#B05CFF" : "#FFB347", 0]);
-    if (theme === "fantasy") buttons.push({ id: "spell", label: "Cast a spell", actions: [["fx", `${nb.id}.glow`, "flash", "#2EE6FF", 1400], ["sound", "bells"], ["after", 1500, [["fx", `${nb.id}.glow`, "breathe", "#B05CFF", 0]]]] });
+    if (theme === "fantasy") buttons.push({ id: "spell", label: "Cast a spell", actions: [["fx", `${nb.id}.glow`, "flash", "#2EE6FF", 1400], ["sound", "spell"], ["after", 1500, [["fx", `${nb.id}.glow`, "breathe", "#B05CFF", 0]]]] });
   }
   const trees = extras.filter((e) => e.t === "pine tree");
   if (theme === "christmas" && trees.length) {
     const nb = fxSpark();
     nb.add("trees", "leds", "led_strip", "Christmas tree lights", { count: Math.min(MAX_LEDS_PER_STRIP, trees.length * 8) });
     wake.push(["fx", `${nb.id}.trees`, "rainbow", "#000000", 0]);
+    if (nb.add("snow", "switch", "mist", "Snow haze from under the trees (cool water mist)")) {
+      nb.add("wind", "light", "fan", "Fan that blows the haze across the village");
+      buttons.push({ id: "snow", label: "Snow", toggle: true, actions: [["toggle", `${nb.id}.snow`, 1], ["toggle", `${nb.id}.wind`, 60]] });
+    }
   }
 
   // ---- a show button that plays every part at once
@@ -305,6 +331,14 @@ export function planLife(model: Model, prompt: string): LifePlan {
     game.rules.push({ on: `btn:${b.id}`, do: b.actions });
   }
   game.rules.unshift({ on: "wake", do: wake });
+  // every sound plays on the phone and from the Heart's own speaker
+  const withSpeaker = (list: GameAction[]): GameAction[] =>
+    list.flatMap((a) => {
+      if (a[0] === "after" && Array.isArray(a[2])) return [["after", a[1], withSpeaker(a[2] as GameAction[])]];
+      if (a[0] === "sound") return [a, ["play", "heart.speaker", SOUND_TRACKS[a[1] as SoundName] ?? 1]];
+      return [a];
+    });
+  for (const r of game.rules) r.do = withSpeaker(r.do);
 
   const built = nodes.map((n) => n.node);
   const bom = billOfMaterials(built);
@@ -314,7 +348,7 @@ export function planLife(model: Model, prompt: string): LifePlan {
   const summary = moving.length
     ? `${moving.length} living part${moving.length === 1 ? "" : "s"} and a Heart: ${moving.map((n) => n.label).join(", ")}. ${mode === "game" ? "Play it with your phone as the controller." : "Your phone runs the show."}`
     : "Only a Heart so far: this design has no parts that can move or light up. Add buildings, a dragon, a ship, lamps or figures.";
-  if (built.some((n) => n.ports.length >= PINS.length)) notes.push("A part used all its pins; extra effects were left out. Split it into two parts for more.");
+  if (nodes.some((n) => n.full)) notes.push("A part used all its pins; extra effects were left out. Split it into two parts for more.");
   return { version: 1, title: model.title, mode, theme, summary, nodes: built, game, bom, electronicsUsd, notes };
 }
 
@@ -344,7 +378,7 @@ function billOfMaterials(nodes: LifeNode[]): BomLine[] {
 
 /** The C header the firmware includes: one entry per part, plus the game. Drop it into firmware/waku_node/. */
 export function firmwareHeader(plan: LifePlan): string {
-  const kindC: Record<PortKind, string> = { motor: "P_MOTOR", servo: "P_SERVO", switch: "P_SWITCH", leds: "P_LEDS", beam: "P_BEAM", button: "P_BUTTON" };
+  const kindC: Record<PortKind, string> = { motor: "P_MOTOR", servo: "P_SERVO", switch: "P_SWITCH", leds: "P_LEDS", beam: "P_BEAM", button: "P_BUTTON", light: "P_LIGHT", touch: "P_TOUCH", analog: "P_ANALOG", display: "P_DISPLAY", sound: "P_SOUND" };
   const lines: string[] = [
     "// Generated by Bring to life for: " + plan.title.replace(/[\r\n]/g, " "),
     "// Put this file in firmware/waku_node/, set WAKU_ROLE to ROLE_GENERATED in waku_config.h,",

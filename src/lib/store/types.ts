@@ -83,6 +83,10 @@ export interface OrderRow {
   tier: Tier;
   piece_count: number;
   kit_cents: number;
+  /** "Make it alive" electronics add-on (0 when the kit is ordered without it). */
+  life_cents: number;
+  /** The Bring to life plan frozen at checkout: nodes, ports, electronics to pack. */
+  life_plan: unknown | null;
   shipping_cents: number;
   tax_cents: number;
   total_cents: number;

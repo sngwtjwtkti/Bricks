@@ -87,15 +87,29 @@ static void sendFx(NodeRec* r, int idx, uint8_t fx, uint32_t color, uint16_t ms)
   esp_now_send(BCAST, (uint8_t*)&m, sizeof(m));
 }
 
+static void sendText(NodeRec* r, int idx, const char* text, uint8_t size) {
+  MsgText m; memset(&m, 0, sizeof(m)); fillHdr(m.h, MSG_TEXT, r->name, ++seqOut);
+  m.port = idx; m.size = size; strncpy(m.text, text, sizeof(m.text) - 1);
+  esp_now_send(BCAST, (uint8_t*)&m, sizeof(m));
+}
+
+// Every screen port named "score" shows the score
+static void scoreToScreens() {
+  char t[48] = {0};
+  for (uint8_t i = 0; i < nScores; i++) { char part[12]; snprintf(part, sizeof(part), i ? " - %d" : "%d", scores[i].pts); strncat(t, part, sizeof(t) - strlen(t) - 1); }
+  for (auto& r : nodes) if (r.used) for (uint8_t i = 0; i < r.n; i++)
+    if (r.ports[i].type == P_DISPLAY && !strncmp(r.ports[i].name, "score", PNAME_LEN)) sendText(&r, i, nScores ? t : "0 - 0", 3);
+}
+
 static void sendScore() {
   JsonDocument d; d["t"] = "score"; JsonObject s = d["s"].to<JsonObject>();
   for (uint8_t i = 0; i < nScores; i++) s[scores[i].team] = scores[i].pts;
   wsSend(d);
 }
 static void addScore(const char* team, int pts) {
-  for (uint8_t i = 0; i < nScores; i++) if (!strcmp(scores[i].team, team)) { scores[i].pts += pts; sendScore(); return; }
+  for (uint8_t i = 0; i < nScores; i++) if (!strcmp(scores[i].team, team)) { scores[i].pts += pts; sendScore(); scoreToScreens(); return; }
   if (nScores < 4) { strncpy(scores[nScores].team, team, 11); scores[nScores].pts = pts; nScores++; }
-  sendScore();
+  sendScore(); scoreToScreens();
 }
 
 // ---------------------------------------------------------------- rules engine
@@ -108,6 +122,13 @@ static void runAction(JsonArrayConst a) {
     if (resolve(a[1] | "", r, idx)) r->val[idx] = a[2] | 0;
   } else if (!strcmp(op, "toggle")) {
     if (resolve(a[1] | "", r, idx)) r->val[idx] = r->val[idx] ? 0 : (a[2] | 1);
+  } else if (!strcmp(op, "play")) {           // ["play","node.port",track] -> the set's own speaker
+    if (resolve(a[1] | "", r, idx)) {
+      r->val[idx] = a[2] | 1;
+      for (auto& t : timers) if (!t.used) { t.used = true; t.due = millis() + 300; t.list = a; break; }
+    }
+  } else if (!strcmp(op, "text")) {           // ["text","node.port","GOAL!",size]
+    if (resolve(a[1] | "", r, idx)) sendText(r, idx, a[2] | "", a[3] | 2);
   } else if (!strcmp(op, "pulse")) {          // ["pulse","node.port",value,ms,after]
     if (resolve(a[1] | "", r, idx)) {
       r->val[idx] = a[2] | 0;
@@ -144,7 +165,8 @@ static void runTimers() {
     if (!t.used || (int32_t)(now - t.due) < 0) continue;
     t.used = false;
     JsonArrayConst a = t.list;
-    if (!strcmp(a[0] | "", "pulse")) {          // end of a pulse: set the "after" value
+    const char* op0 = a[0] | "";
+    if (!strcmp(op0, "pulse") || !strcmp(op0, "play")) {   // end of a pulse: set the "after" value
       NodeRec* r; int idx; if (resolve(a[1] | "", r, idx)) r->val[idx] = a[4] | 0;
     } else runList(a);
   }
@@ -210,7 +232,8 @@ static void handlePacket(const Pkt& p) {
     if (m->h.seq == r->lastEvtSeq) return;             // the same event is sent 3 times
     r->lastEvtSeq = m->h.seq;
     if (m->port >= r->n || m->val != 1 || !awake) return;
-    char ev[40]; const char* kind = r->ports[m->port].type == P_BEAM ? "beam" : "button";
+    uint8_t pt = r->ports[m->port].type;
+    char ev[40]; const char* kind = pt == P_BEAM ? "beam" : pt == P_TOUCH ? "touch" : pt == P_ANALOG ? "sensor" : "button";
     snprintf(ev, sizeof(ev), "%s:%s.%.*s", kind, name, PNAME_LEN, r->ports[m->port].name);
     fire(ev);
   }

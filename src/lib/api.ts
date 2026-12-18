@@ -10,7 +10,7 @@ import type { Tier } from "./engine/blueprint";
 import { FORMATS } from "./files";
 import { planLife } from "./life/plan";
 import { canSeeOrder, createCheckout } from "./orders";
-import { KIT_PRICES, quote, SHIP_COUNTRIES } from "./pricing";
+import { KIT_PRICES, lifeAddOnCents, quote, SHIP_COUNTRIES } from "./pricing";
 import { getStore, type OrderRow } from "./store";
 
 export async function apiActor(req: Request, endpoint: string): Promise<Actor> {
@@ -58,21 +58,23 @@ export async function apiLife(actor: Actor, id: string, version?: number) {
   if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
   if (!found.version) throw new DesignError("The design isn't ready yet.", 409, "not_ready");
   const plan = planLife(found.version.model, found.design.prompt);
-  return { id, designVersion: found.version.version, ...plan, firmware: `${SITE_URL}/api/v1/designs/${id}/files/waku?v=${found.version.version}` };
+  return { id, designVersion: found.version.version, ...plan, addOnCents: lifeAddOnCents(plan.electronicsUsd), howToOrder: "Call order_kit with alive: true to add these electronics, tested and loaded with this set's code.", firmware: `${SITE_URL}/api/v1/designs/${id}/files/waku?v=${found.version.version}` };
 }
 
-export async function apiQuote(actor: Actor, input: { designId?: unknown; pieces?: unknown; country?: unknown }) {
+export async function apiQuote(actor: Actor, input: { designId?: unknown; pieces?: unknown; country?: unknown; alive?: unknown }) {
   const country = String(input.country ?? "US").toUpperCase();
   if (!SHIP_COUNTRIES.includes(country)) throw new DesignError(`We ship to: ${SHIP_COUNTRIES.join(", ")}.`, 422, "country");
   let pieces = Number(input.pieces);
+  let lifeCents = 0;
   if (input.designId) {
     const found = await loadDesign(String(input.designId));
     if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
     if (!found.version) throw new DesignError("The design isn't ready yet.", 409, "not_ready");
     pieces = found.version.piece_count;
+    if (input.alive === true || input.alive === "true") lifeCents = lifeAddOnCents(planLife(found.version.model, found.design.prompt).electronicsUsd);
   }
   if (!Number.isFinite(pieces) || pieces <= 0) throw new DesignError("Give designId or pieces.");
-  const q = quote(pieces, country);
+  const q = quote(pieces, country, lifeCents);
   if (!q) throw new DesignError(`Our largest kit holds ${KIT_PRICES.large.maxPieces} pieces.`, 422, "too_big");
   return { pieces, country, ...q, kit: KIT_PRICES[q.tier].label };
 }
@@ -85,6 +87,8 @@ const presentOrder = (o: OrderRow) => ({
   version: o.version,
   title: o.title,
   pieces: o.piece_count,
+  alive: (o.life_cents ?? 0) > 0,
+  lifeCents: o.life_cents ?? 0,
   totalCents: o.total_cents,
   currency: o.currency,
   country: o.country,
@@ -95,9 +99,9 @@ const presentOrder = (o: OrderRow) => ({
 });
 
 /** Starts checkout. The API never takes payment itself: a person opens checkoutUrl and pays. */
-export async function apiOrder(actor: Actor, input: { designId?: unknown; version?: unknown; country?: unknown; email?: unknown }) {
+export async function apiOrder(actor: Actor, input: { designId?: unknown; version?: unknown; country?: unknown; email?: unknown; alive?: unknown }) {
   const { order, url } = await createCheckout(
-    { designId: String(input.designId ?? ""), version: Number(input.version) || undefined, country: input.country ? String(input.country) : undefined, email: input.email ? String(input.email) : null },
+    { designId: String(input.designId ?? ""), version: Number(input.version) || undefined, country: input.country ? String(input.country) : undefined, email: input.email ? String(input.email) : null, alive: input.alive === true || input.alive === "true" },
     actor,
   );
   return { ...presentOrder(order), checkoutUrl: url.startsWith("http") ? url : `${SITE_URL}${url}`, note: "A person must open checkoutUrl and pay. Kits are checked by staff before they ship." };

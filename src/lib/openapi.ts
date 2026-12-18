@@ -32,6 +32,7 @@ export function openapi() {
         },
       },
       "/designs/{id}/parts": { get: { summary: "Parts list", parameters: [idParam, vParam], responses: { "200": { description: "Parts" }, "404": err } } },
+      "/modules": { get: { summary: "Every electronic module a living set can use", responses: { "200": { description: "Module library" } } } },
       "/designs/{id}/life": { get: { summary: "Bring to life: electronics, wiring and game for the design", parameters: [idParam, vParam], responses: { "200": { description: "Life plan" }, "404": err } } },
       "/designs/{id}/files/{format}": {
         get: { summary: "Download a file", parameters: [idParam, { name: "format", in: "path", required: true, schema: { enum: ["pdf", "ldr", "csv", "xml", "svg"] } }, vParam], responses: { "200": { description: "File" }, "404": err } },
@@ -39,14 +40,14 @@ export function openapi() {
       "/quotes": {
         post: {
           summary: "Price a kit",
-          requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { designId: { type: "string" }, pieces: { type: "integer" }, country: { type: "string" } } } } } },
+          requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { designId: { type: "string" }, pieces: { type: "integer" }, country: { type: "string" }, alive: { type: "boolean", description: "Include the make-it-alive electronics" } } } } } },
           responses: { "200": { description: "Quote" }, "422": err },
         },
       },
       "/orders": {
         post: {
           summary: "Start an order and get a checkout link",
-          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["designId"], properties: { designId: { type: "string" }, version: { type: "integer" }, country: { type: "string" }, email: { type: "string" } } } } } },
+          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["designId"], properties: { designId: { type: "string" }, version: { type: "integer" }, country: { type: "string" }, email: { type: "string" }, alive: { type: "boolean", description: "Add the electronics that bring the set to life" } } } } } },
           responses: { "201": { description: "Order with checkoutUrl" }, "409": err, "422": err },
         },
       },

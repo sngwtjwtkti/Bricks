@@ -48,6 +48,16 @@ export default async function MinePage({ searchParams }: PageProps<"/mine">) {
       </div>
       {designs.length === 0 && <p className="mt-3 text-sm font-semibold text-ink-500">Nothing yet. Describe something and it shows up here.</p>}
 
+      {orders.some((o) => (o.life_cents ?? 0) > 0 && o.status !== "pending_payment") && (
+        <Link href="/play" className="plate mt-8 flex items-center gap-3 p-4 transition hover:-translate-y-0.5">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink-900 text-2xl">🎮</span>
+          <span className="flex-1">
+            <span className="block font-display text-[18px] font-bold text-ink-900">Play your living kits</span>
+            <span className="block text-sm text-ink-600">Your phone is the controller.</span>
+          </span>
+        </Link>
+      )}
+
       <h2 className="mt-10 text-[24px] text-ink-900">Orders</h2>
       {orders.length === 0 ? (
         <p className="mt-2 text-sm font-semibold text-ink-500">No orders yet. <Link href="/shop" className="text-wish-700 underline">Shop sets</Link></p>

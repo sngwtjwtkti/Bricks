@@ -34,6 +34,15 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         <div className="mt-2 flex items-center gap-3"><StatusPill status={order.status} /><Link href={`/d/${order.design_id}?v=${order.version}`} className="text-sm text-wish-700 underline">See the design (version {order.version})</Link></div>
       </div>
       <AutoRefresh active={!!paidNote} />
+      {(order.life_cents ?? 0) > 0 && order.status !== "pending_payment" && (
+        <Link href={`/play/o-${order.id}`} className="plate flex items-center gap-3 p-4 transition hover:-translate-y-0.5">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink-900 text-2xl">🎮</span>
+          <span className="flex-1">
+            <span className="block font-display text-[18px] font-bold text-ink-900">Play your kit</span>
+            <span className="block text-sm text-ink-600">Try the controls now; when the box arrives, the same page connects your phone to the set.</span>
+          </span>
+        </Link>
+      )}
       {paidNote && <p className="rounded-2xl bg-sun-50 p-4 text-ink-900">Thanks! We're confirming your payment. This page updates in a few seconds.</p>}
       {reached >= 0 && (
         <ol className="grid grid-cols-5 gap-2 text-center text-xs">

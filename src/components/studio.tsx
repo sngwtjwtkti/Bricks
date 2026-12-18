@@ -551,6 +551,7 @@ function LifePanel({ d }: { d: DesignData }) {
           {buttons.map((b) => <span key={b.id} className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-ink-900">{b.label}</span>)}
           <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs text-ink-700">Wake it up</span>
         </div>
+        <a href={`/play/d-${d.id}`} className="btn-brick btn-blue mt-2 block px-3 py-2 text-center">Try the controls</a>
       </div>
       <div>
         <div className="flex items-baseline justify-between">

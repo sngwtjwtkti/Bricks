@@ -31,12 +31,25 @@ export function tierForPieces(pieces: number): Tier | null {
   return null;
 }
 
-export function quote(pieces: number, country = "US") {
+export function quote(pieces: number, country = "US", lifeCents = 0) {
   const tier = tierForPieces(pieces);
   if (!tier) return null;
   const kit = KIT_PRICES[tier].cents;
   const shipping = shippingFor(country);
-  return { tier, kitCents: kit, shippingCents: shipping, totalCents: kit + shipping, currency: "usd" as const, taxNote: "Sales tax or VAT is added at checkout where it applies." };
+  return { tier, kitCents: kit, lifeCents, shippingCents: shipping, totalCents: kit + lifeCents + shipping, currency: "usd" as const, taxNote: "Sales tax or VAT is added at checkout where it applies." };
+}
+
+/**
+ * The "make it alive" add-on: every electronic part the Bring to life planner picks, packed, tested and
+ * labelled per node, with the code loaded. Assumption (labelled, easy to change): parts at shop price
+ * x1.5 (we buy in bulk below that) plus $19 for packing, loading the code and a bench test, rounded
+ * up to the next whole dollar minus a cent.
+ */
+export const LIFE_MARKUP = 1.5;
+export const LIFE_SERVICE_CENTS = 1900;
+export function lifeAddOnCents(electronicsUsd: number) {
+  if (electronicsUsd <= 0) return 0;
+  return Math.ceil((electronicsUsd * LIFE_MARKUP * 100 + LIFE_SERVICE_CENTS) / 100) * 100 - 1;
 }
 
 export const money = (cents: number, currency = "usd") =>

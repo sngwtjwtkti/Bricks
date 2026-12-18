@@ -10,7 +10,8 @@ import { adminEmails, config, demoMode } from "./config";
 import { canView, DesignError, loadDesign, type Actor } from "./designs";
 import { emails, sendEmail } from "./email";
 import { partsList } from "./engine/build";
-import { KIT_PRICES, quote, SHIP_COUNTRIES, shippingFor } from "./pricing";
+import { planLife, type LifePlan } from "./life/plan";
+import { KIT_PRICES, lifeAddOnCents, money, quote, SHIP_COUNTRIES, shippingFor } from "./pricing";
 import { FIGURE_PRICE_CENTS, figureSpecFromNotes } from "./figure";
 import { getStore, type OrderRow, type OrderStatus } from "./store";
 import { getSupplier } from "./suppliers";
@@ -28,7 +29,7 @@ const orderNumber = () => `WB-${randomBytes(4).toString("hex").toUpperCase().sli
 type Buyer = Actor & { email?: string | null };
 
 /** Checks a design can be ordered, prices it and saves a pending order (no payment yet). */
-async function prepareOrder(input: { designId: string; version?: number; country: string; email?: string | null; shippingCents?: number }, actor: Buyer) {
+async function prepareOrder(input: { designId: string; version?: number; country: string; email?: string | null; shippingCents?: number; alive?: boolean }, actor: Buyer) {
   const found = await loadDesign(input.designId, input.version);
   if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
   const { design, version } = found;
@@ -36,10 +37,16 @@ async function prepareOrder(input: { designId: string; version?: number; country
   const country = input.country;
   if (!SHIP_COUNTRIES.includes(country)) throw new DesignError("We don't ship to that country yet.", 422, "country");
   const figure = figureSpecFromNotes(version.notes);
-  const base = quote(version.piece_count, country);
+  let life: LifePlan | null = null;
+  if (input.alive && !figure) {
+    life = planLife(version.model, design.prompt ?? design.title);
+    if (life.nodes.length < 2) throw new DesignError("Nothing in this design can be brought to life yet. Order the kit on its own, or add something that moves or lights up.", 422, "nothing_alive");
+  }
+  const lifeCents = life ? lifeAddOnCents(life.electronicsUsd) : 0;
+  const base = quote(version.piece_count, country, lifeCents);
   // a custom figure is one printed figure on a display plate, priced on its own
-  let q = figure && base ? { ...base, kitCents: FIGURE_PRICE_CENTS, totalCents: FIGURE_PRICE_CENTS + base.shippingCents } : base;
-  if (q && input.shippingCents !== undefined) q = { ...q, shippingCents: input.shippingCents, totalCents: q.kitCents + input.shippingCents };
+  let q = figure && base ? { ...base, kitCents: FIGURE_PRICE_CENTS, lifeCents: 0, totalCents: FIGURE_PRICE_CENTS + base.shippingCents } : base;
+  if (q && input.shippingCents !== undefined) q = { ...q, shippingCents: input.shippingCents, totalCents: q.kitCents + q.lifeCents + input.shippingCents };
   const itemLabel = figure ? "Custom printed figure" : q ? KIT_PRICES[q.tier].label : "";
   if (!q) throw new DesignError(`This design has ${version.piece_count} pieces, more than our largest kit (${KIT_PRICES.large.maxPieces}). Ask for a smaller version in the chat.`, 422, "too_big");
   if (!config.stripe && !demoCheckoutAllowed()) throw new DesignError("Checkout isn't switched on yet.", 503, "checkout_off");
@@ -56,6 +63,8 @@ async function prepareOrder(input: { designId: string; version?: number; country
     tier: q.tier,
     piece_count: version.piece_count,
     kit_cents: q.kitCents,
+    life_cents: q.lifeCents,
+    life_plan: life,
     shipping_cents: q.shippingCents,
     tax_cents: 0,
     total_cents: q.totalCents,
@@ -72,23 +81,34 @@ async function prepareOrder(input: { designId: string; version?: number; country
     status: "pending_payment",
     paid_at: null,
   });
-  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${itemLabel}, ${country}).`, actor: actor.userId ?? "guest" });
-  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = {
-    quantity: 1,
-    price_data: {
-      currency: q.currency,
-      unit_amount: q.kitCents,
-      product_data: figure
-        ? { name: `${BRAND.name} custom figure: ${figure.name}`, description: "One custom printed figure with a display plate" }
-        : { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
+  await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${itemLabel}${life ? `, alive with ${life.nodes.length} electronic parts for ${money(q.lifeCents)}` : ""}, ${country}).`, actor: actor.userId ?? "guest" });
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    {
+      quantity: 1,
+      price_data: {
+        currency: q.currency,
+        unit_amount: q.kitCents,
+        product_data: figure
+          ? { name: `${BRAND.name} custom figure: ${figure.name}`, description: "One custom printed figure with a display plate" }
+          : { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
+      },
     },
-  };
-  return { order, design, version, q, lineItem };
+  ];
+  if (life)
+    lineItems.push({
+      quantity: 1,
+      price_data: {
+        currency: q.currency,
+        unit_amount: q.lifeCents,
+        product_data: { name: `Make it alive: ${design.title}`, description: `${life.nodes.length} electronic parts, tested, labelled and loaded with this set's code. Your phone is the controller.` },
+      },
+    });
+  return { order, design, version, q, lineItems, life };
 }
 
-export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null }, actor: Buyer) {
+export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null; alive?: boolean }, actor: Buyer) {
   const country = (input.country || "US").toUpperCase();
-  const { order, design, version, q, lineItem } = await prepareOrder({ designId: input.designId, version: input.version, country, email: input.email }, actor);
+  const { order, design, version, q, lineItems, life } = await prepareOrder({ designId: input.designId, version: input.version, country, email: input.email, alive: input.alive }, actor);
   const store = getStore();
   if (!config.stripe) return { order, url: `/checkout/demo/${order.id}` };
 
@@ -96,11 +116,11 @@ export async function createCheckout(input: { designId: string; version?: number
     mode: "payment",
     client_reference_id: order.id,
     customer_email: order.email ?? undefined,
-    line_items: [lineItem],
+    line_items: lineItems,
     shipping_address_collection: { allowed_countries: SHIP_COUNTRIES as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] },
     shipping_options: [{ shipping_rate_data: { display_name: "Standard shipping", type: "fixed_amount", fixed_amount: { amount: q.shippingCents, currency: q.currency } } }],
     automatic_tax: { enabled: process.env.STRIPE_TAX === "1" },
-    metadata: { order_id: order.id, design_id: design.id, version: String(version.version) },
+    metadata: { order_id: order.id, design_id: design.id, version: String(version.version), alive: life ? "1" : "0" },
     success_url: `${SITE_URL}/orders/${order.id}?paid=1`,
     cancel_url: `${SITE_URL}/d/${design.id}?checkout=cancelled`,
   });
@@ -128,7 +148,7 @@ export async function createBagCheckout(designIds: string[], input: { country?: 
     mode: "payment",
     client_reference_id: first.id,
     customer_email: first.email ?? undefined,
-    line_items: prepared.map((p) => p.lineItem),
+    line_items: prepared.flatMap((p) => p.lineItems),
     shipping_address_collection: { allowed_countries: SHIP_COUNTRIES as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] },
     shipping_options: [{ shipping_rate_data: { display_name: "Standard shipping", type: "fixed_amount", fixed_amount: { amount: shipping, currency: "usd" } } }],
     automatic_tax: { enabled: process.env.STRIPE_TAX === "1" },

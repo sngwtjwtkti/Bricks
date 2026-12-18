@@ -6,7 +6,7 @@ import { drawingToSvg, renderModel } from "@/lib/engine/render";
 import { hexOf } from "@/lib/engine/catalog";
 import { extraParts } from "@/lib/engine/extras";
 import type { Model, PartLine } from "@/lib/engine/build";
-import { KIT_PRICES, money, quote, SHIP_REGIONS } from "@/lib/pricing";
+import { KIT_PRICES, lifeAddOnCents, money, quote, SHIP_REGIONS } from "@/lib/pricing";
 import { planLife } from "@/lib/life/plan";
 import { track } from "./analytics";
 
@@ -284,14 +284,18 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
   const [mail, setMail] = useState(email ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [going, setGoing] = useState(false);
-  const q = d.pieceCount ? quote(d.pieceCount, country) : null;
+  const [alive, setAlive] = useState(false);
+  const life = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
+  const canLive = !!life && life.nodes.length > 1;
+  const lifeCents = canLive ? lifeAddOnCents(life.electronicsUsd) : 0;
+  const q = d.pieceCount ? quote(d.pieceCount, country, alive && canLive ? lifeCents : 0) : null;
   if (!q)
     return <p className="text-sm text-ink-600">This design has {d.pieceCount} pieces, more than our largest kit ({KIT_PRICES.large.maxPieces}). Use the Change tab to ask for a smaller version.</p>;
   const order = async () => {
     setErr(null);
     setGoing(true);
-    track("checkout_started", { tier: q.tier, country });
-    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ designId: d.id, version: d.shownVersion ?? d.version, country, email: mail || undefined }) });
+    track("checkout_started", { tier: q.tier, country, alive: alive && canLive });
+    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ designId: d.id, version: d.shownVersion ?? d.version, country, email: mail || undefined, alive: alive && canLive }) });
     const data = await res.json();
     if (!res.ok) {
       setErr(data.error?.message ?? "Checkout failed.");
@@ -307,6 +311,16 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
         <span className="font-display text-3xl font-semibold">{money(q.kitCents)}</span>
       </div>
       <p className="text-sm text-ink-600">All {d.pieceCount} pieces in a box with a printed instruction booklet.</p>
+      {canLive && (
+        <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 text-sm transition ${alive ? "border-sun-400 bg-sun-50 shadow-[0_3px_0_var(--color-sun-300)]" : "border-ink-100 bg-white shadow-[0_3px_0_var(--color-ink-100)] hover:border-sun-300"}`}>
+          <input type="checkbox" checked={alive} onChange={(e) => setAlive(e.target.checked)} className="mt-1 h-4 w-4 accent-wish-600" />
+          <span>
+            <span className="font-bold text-ink-900">Make it alive (+{money(lifeCents)})</span>
+            <br />
+            <span className="text-ink-600">{life.nodes.length} electronic parts, tested and loaded with this set&apos;s code. {life.mode === "game" ? "Play it from your phone." : "Your phone runs the show."} See the Alive tab for what&apos;s inside.</span>
+          </span>
+        </label>
+      )}
       <label className="block text-sm">
         <span className="text-ink-600">Ship to</span>
         <select value={country} onChange={(e) => setCountry(e.target.value)} className="field mt-1">
@@ -323,13 +337,14 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
       )}
       <div className="space-y-1 border-t border-ink-100 pt-3 text-sm">
         <Row k="Kit" v={money(q.kitCents)} />
+        {q.lifeCents > 0 && <Row k="Make it alive" v={money(q.lifeCents)} />}
         <Row k="Shipping" v={money(q.shippingCents)} />
         <Row k="Total" v={money(q.totalCents)} bold />
         <p className="text-xs text-ink-400">{q.taxNote}</p>
       </div>
       {err && <p className="rounded-xl bg-coral-50 px-3 py-2 text-sm font-semibold text-coral-700">{err}</p>}
       <button onClick={order} disabled={going || d.status !== "ready"} className="btn-brick w-full px-5 py-3 text-lg">
-        {going ? "Opening checkout…" : `Order this kit for ${money(q.totalCents)}`}
+        {going ? "Opening checkout…" : `Order this ${q.lifeCents ? "living kit" : "kit"} for ${money(q.totalCents)}`}
       </button>
       <p className="text-xs text-ink-500">We check every design by hand before it's packed. Ships in about 1 to 2 weeks.</p>
     </div>

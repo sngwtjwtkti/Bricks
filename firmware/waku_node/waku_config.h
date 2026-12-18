@@ -45,7 +45,12 @@ enum PortType : uint8_t {
   P_SWITCH = 3,  // on/off output through a driver module (magnet, solenoid). 0/1
   P_LEDS   = 4,  // addressable LED strip. effects sent by the Heart
   P_BEAM   = 5,  // infrared break-beam receiver. reports 1 = beam broken
-  P_BUTTON = 6,  // push button. reports 1 = pressed
+  P_BUTTON = 6,  // push button, tilt switch, magnet (Hall) switch. reports 1 = pressed
+  P_LIGHT  = 7,  // dimmable single LED or a small fan. value 0..100 %
+  P_TOUCH  = 8,  // touch pad (copper tape, a metal part). reports 1 = touched
+  P_ANALOG = 9,  // analog sensor (light sensor...). reports 1 above `count` % of full scale
+  P_DISPLAY = 10, // 0.96" I2C OLED on D4 (SDA) / D5 (SCL). `count` = I2C address (60 = 0x3C)
+  P_SOUND  = 11, // MP3 player module (DFPlayer Mini) RX on this pin. value = track number to play
 };
 
 struct PortDef {

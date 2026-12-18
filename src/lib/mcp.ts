@@ -53,7 +53,7 @@ export const TOOLS: Tool[] = [
   {
     name: "quote_kit",
     description: "Price a kit for a design (or a piece count) shipped to a country. Prices in USD; tax is added at checkout.",
-    inputSchema: { type: "object", properties: { designId: str("Design id"), pieces: { type: "integer" }, country: str("Two-letter country code, e.g. US, GB, DE") } },
+    inputSchema: { type: "object", properties: { designId: str("Design id"), pieces: { type: "integer" }, country: str("Two-letter country code, e.g. US, GB, DE"), alive: { type: "boolean", description: "Include the make-it-alive electronics (needs designId)" } } },
     run: (actor, a) => apiQuote(actor, a),
   },
   {
@@ -61,7 +61,7 @@ export const TOOLS: Tool[] = [
     description: "Start an order for a design and get a checkout link. This never charges anyone: the person must open checkoutUrl and pay themselves. Always show them the link and the price.",
     inputSchema: {
       type: "object",
-      properties: { designId: str("Design id"), version: { type: "integer" }, country: str("Two-letter country code"), email: str("Email for order updates (optional)") },
+      properties: { designId: str("Design id"), version: { type: "integer" }, country: str("Two-letter country code"), email: str("Email for order updates (optional)"), alive: { type: "boolean", description: "Add the electronics that bring this set to life (see bring_to_life for what is in it and the price)" } },
       required: ["designId", "country"],
     },
     run: (actor, a) => apiOrder(actor, a),
@@ -88,7 +88,7 @@ export async function handleRpc(msg: Rpc, actor: Actor): Promise<object | null> 
         protocolVersion: typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : MCP_PROTOCOL,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: BRAND.name.toLowerCase(), title: BRAND.name, version: "1.0.0" },
-        instructions: `${BRAND.name} designs custom brick models from a description and ships them as kits. Design first, poll get_design until ready, then quote_kit and order_kit. Orders are paid by a person via the checkout link.`,
+        instructions: `${BRAND.name} designs custom brick models from a description and ships them as kits. Design first, poll get_design until ready, then quote_kit and order_kit. bring_to_life shows the electronics that make a set move, light up and play from a phone; order_kit with alive: true adds them. Orders are paid by a person via the checkout link.`,
       });
     case "ping":
       return ok(msg.id, {});

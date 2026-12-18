@@ -49,7 +49,7 @@ function tone(f,t0,d,type,v){const a=ac();if(!a)return;const o=a.createOscillato
 function noise(){const a=ac();if(!a)return;const n=a.sampleRate*1.4,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.min(1,i/3000)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=900;s.buffer=b;s.connect(f).connect(a.destination);s.start();}
 const SOUNDS={wake:()=>{tone(1800,0,.06,'square',.08);tone(523,.15,.5);tone(659,.35,.5);tone(784,.55,.9);},kick:()=>tone(160,0,.12,'square',.25),
  goal:()=>{noise();tone(392,0,.3,'sawtooth',.1);tone(523,.25,.7,'sawtooth',.1);},bells:()=>[1319,1568,1760,1568,1319].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.12)),
- hoho:()=>{try{const u=new SpeechSynthesisUtterance('Ho ho ho!');u.pitch=.3;u.rate=.8;speechSynthesis.speak(u);}catch(e){}},drop:()=>tone(700,0,.25,'triangle',.15)};
+ hoho:()=>{try{const u=new SpeechSynthesisUtterance('Ho ho ho!');u.pitch=.3;u.rate=.8;speechSynthesis.speak(u);}catch(e){}},drop:()=>tone(700,0,.25,'triangle',.15),roar:()=>{noise();tone(90,0,.9,'sawtooth',.25);},spell:()=>[880,1175,1568,2093].forEach((f,i)=>tone(f,i*.08,.4,'sine',.12)),siren:()=>[0,.4,.8,1.2].forEach((t,i)=>tone(i%2?660:880,t,.38,'square',.08)),launch:()=>{noise();tone(120,0,1.5,'sawtooth',.15);},storm:()=>{noise();tone(70,0,1.2,'sawtooth',.2);},cheer:()=>{noise();}};
 function buildControls(c){const b=$('btns');b.innerHTML='';$('joy').hidden=true;
   c.forEach(k=>{if(k.type==='joystick'){$('joy').hidden=false;player=k.player||0;return;}
     const e=document.createElement('button');e.textContent=k.label;if(k.big)e.className='big';if(k.toggle)e.setAttribute('aria-pressed','false');

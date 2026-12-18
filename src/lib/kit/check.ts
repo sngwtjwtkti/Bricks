@@ -64,6 +64,7 @@ export function checkKit(plan: LifePlan): KitProblem[] {
       } else if (verb === "sound") {
         if (!(String(t) in SOUND_TRACKS)) bad(`${where} sound`, `unknown sound ${String(t)}`);
       } else if (verb === "play") target(`${where} play`, t, ["sound"]);
+      else if (verb === "text") target(`${where} text`, t, ["display"]);
       else if (verb === "after") actions(`${where} after`, (a[2] ?? []) as GameAction[]);
       else if (verb !== "say" && verb !== "score") bad(where, `unknown action ${String(verb)}`);
     }
@@ -78,6 +79,8 @@ export function checkKit(plan: LifePlan): KitProblem[] {
   }
   if (!ruleEvents.has("wake")) bad("game", "no wake rule: nothing happens when the kit wakes up");
   for (const c of g.controls) if (c.type === "button" && c.id && !ruleEvents.has(`btn:${c.id}`)) bad(`button ${c.id}`, "has no rule, pressing it does nothing");
+  // sliders (controller protocol: {t:"val"}) set one port directly
+  for (const c of g.controls as { type: string; id?: string; target?: string }[]) if (c.type === "slider") target(`slider ${c.id ?? "?"}`, c.target, ["servo", "motor", "light"]);
   for (const d of g.drive) {
     target(`drive ${d.node}`, `${d.node}.${d.left}`, ["motor"]);
     target(`drive ${d.node}`, `${d.node}.${d.right}`, ["motor"]);

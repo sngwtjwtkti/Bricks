@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/gabarito";
 @import "@fontsource-variable/figtree";
 
 /*
@@ -7,7 +7,7 @@
  * The full rules are in the brand book. In short:
  *   - Every model is shown on a "stage": open sky, a warm sun, a soft ground shadow, tilt-shift blur.
  *   - Paper-cut hills are the one illustration style. Brick lettering (StudType) for big headlines only.
- *   - Type: Bricolage Grotesque for headings, Figtree for text.
+ *   - Type: Gabarito for headings, Figtree for text.
  * Token names are kept from the first design so every page picks up the new colours:
  *   wish  = Sky (brand blue)        coral = Tangerine (the one call to action)
  *   sun   = Sun (highlights, badges) mint = Meadow (ready, success, grass)
@@ -16,7 +16,7 @@
  */
 @theme {
   --font-sans: "Figtree Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
 
   /* Night */
   --color-ink-50: #f6f6f9;
@@ -105,7 +105,6 @@ h3,
   font-family: var(--font-display);
   font-weight: 800;
   letter-spacing: -0.025em;
-  font-variation-settings: "wdth" 100;
 }
 
 /* ---------- the stage: how every model is shown ---------- */

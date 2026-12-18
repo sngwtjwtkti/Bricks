@@ -2,7 +2,7 @@ import { BRAND } from "@/lib/brand";
 
 /**
  * The Wishbrick mark (Dec 18 2026): a sun rising over the studded top of a green brick, inside a square of sky.
- * Read it as "a wish coming up over the bricks". Works down to 16 px; the wordmark is lowercase Bricolage Grotesque.
+ * Read it as "a wish coming up over the bricks". Works down to 16 px; the wordmark is lowercase Gabarito Black.
  */
 export function LogoMark({ size = 34, className = "" }: { size?: number; className?: string }) {
   return (
@@ -37,7 +37,7 @@ export function LogoMark({ size = 34, className = "" }: { size?: number; classNa
 }
 
 export function Wordmark({ className = "text-ink-900" }: { className?: string }) {
-  return <span aria-hidden className={`font-display text-[25px] font-extrabold leading-none tracking-[-0.045em] ${className}`}>wishbrick</span>;
+  return <span aria-hidden className={`font-display text-[25px] font-black leading-none tracking-[-0.04em] ${className}`}>wishbrick</span>;
 }
 
 export default function Logo({ size = 32, className = "text-ink-900" }: { size?: number; className?: string }) {

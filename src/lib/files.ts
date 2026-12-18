@@ -3,6 +3,7 @@ import { BRAND, SITE_URL } from "./brand";
 import { makeBooklet } from "./engine/booklet";
 import { toBrickLinkXml, toCsv, toLdr } from "./engine/export";
 import { drawingToSvg, renderModel } from "./engine/render";
+import { firmwareHeader, planLife } from "./life/plan";
 import type { VersionRow } from "./store";
 
 export const FORMATS = {
@@ -11,6 +12,8 @@ export const FORMATS = {
   csv: { type: "text/csv; charset=utf-8", ext: "csv", label: "Parts list (CSV)" },
   xml: { type: "application/xml; charset=utf-8", ext: "xml", label: "BrickLink wanted list (XML)" },
   svg: { type: "image/svg+xml", ext: "svg", label: "Picture (SVG)" },
+  life: { type: "application/json; charset=utf-8", ext: "life.json", label: "Bring to life plan: electronics, wiring and game (JSON)" },
+  waku: { type: "text/x-c; charset=utf-8", ext: "h", label: "Firmware set file (waku_generated.h) for WAKU Engine v0" },
 } as const;
 export type Format = keyof typeof FORMATS;
 
@@ -32,5 +35,9 @@ export async function makeFile(v: VersionRow, format: Format, prompt: string, de
       return toBrickLinkXml(v.model);
     case "svg":
       return renderSvg(v);
+    case "life":
+      return JSON.stringify(planLife(v.model, prompt), null, 2);
+    case "waku":
+      return firmwareHeader(planLife(v.model, prompt));
   }
 }

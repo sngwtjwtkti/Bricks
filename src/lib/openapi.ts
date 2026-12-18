@@ -32,6 +32,7 @@ export function openapi() {
         },
       },
       "/designs/{id}/parts": { get: { summary: "Parts list", parameters: [idParam, vParam], responses: { "200": { description: "Parts" }, "404": err } } },
+      "/designs/{id}/life": { get: { summary: "Bring to life: electronics, wiring and game for the design", parameters: [idParam, vParam], responses: { "200": { description: "Life plan" }, "404": err } } },
       "/designs/{id}/files/{format}": {
         get: { summary: "Download a file", parameters: [idParam, { name: "format", in: "path", required: true, schema: { enum: ["pdf", "ldr", "csv", "xml", "svg"] } }, vParam], responses: { "200": { description: "File" }, "404": err } },
       },

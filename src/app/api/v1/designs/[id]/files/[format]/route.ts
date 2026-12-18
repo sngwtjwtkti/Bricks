@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/v1/designs/[id]/
     const f = FORMATS[format as Format];
     const body = await makeFile(found.version, format as Format, found.design.prompt, id);
     return new Response(body as BodyInit, {
-      headers: { "content-type": f.type, "content-disposition": `attachment; filename="${slug(found.design.title)}-v${found.version.version}.${f.ext}"` },
+      headers: { "content-type": f.type, "content-disposition": `attachment; filename="${format === "waku" ? "waku_generated.h" : `${slug(found.design.title)}-v${found.version.version}.${f.ext}`}"` },
     });
   } catch (err) {
     return errorResponse(err);

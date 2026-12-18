@@ -6,6 +6,7 @@ import { hexOf } from "@/lib/engine/catalog";
 import { extraParts } from "@/lib/engine/extras";
 import type { Model, PartLine } from "@/lib/engine/build";
 import { KIT_PRICES, money, quote, SHIP_REGIONS } from "@/lib/pricing";
+import { planLife } from "@/lib/life/plan";
 import { track } from "./analytics";
 
 const BrickViewer = dynamic(() => import("./brick-viewer"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-stone-400">Loading 3D view…</div> });
@@ -40,7 +41,7 @@ export interface DesignData {
   versions: VersionInfo[];
 }
 
-type Tab = "order" | "steps" | "parts" | "edit" | "files";
+type Tab = "order" | "steps" | "parts" | "alive" | "edit" | "files";
 
 const COUNTRIES: { code: string; label: string }[] = [
   { code: "US", label: "United States" },
@@ -124,8 +125,8 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
         {d.status === "ready" || d.model ? (
           <>
             <Facts d={d} />
-            <nav className="grid grid-cols-5 gap-1 rounded-2xl bg-stone-100 p-1 text-sm font-medium">
-              {(["order", "steps", "parts", "edit", "files"] as Tab[]).map((t) => (
+            <nav className="grid grid-cols-6 gap-1 rounded-2xl bg-stone-100 p-1 text-sm font-medium">
+              {(["order", "steps", "parts", "alive", "edit", "files"] as Tab[]).map((t) => (
                 <button key={t} onClick={() => setTab(t)} className={`rounded-xl px-2 py-2 capitalize ${tab === t ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:text-stone-800"}`}>
                   {t === "edit" ? "Change" : t}
                 </button>
@@ -135,6 +136,7 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
               {tab === "order" && <OrderPanel d={d} signedIn={signedIn} email={email} />}
               {tab === "steps" && <StepsInfo />}
               {tab === "parts" && <PartsTable parts={d.parts ?? []} />}
+              {tab === "alive" && <LifePanel d={d} />}
               {tab === "edit" && <EditPanel d={d} busy={busy} onStarted={() => { setViewVersion(null); setD({ ...d, status: "queued" }); }} />}
               {tab === "files" && <Files d={d} />}
             </div>
@@ -440,5 +442,80 @@ function Files({ d }: { d: DesignData }) {
       ))}
       <li className="pt-1 text-xs text-stone-400">Shipping regions: {Object.values(SHIP_REGIONS).map((r) => r.label).join(", ")}.</li>
     </ul>
+  );
+}
+
+const FIRMWARE_URL = "https://github.com/sngwtjwtkti/bricks/tree/claude/brick-kit-platform-n63iu4/firmware";
+const KIND_LABEL = { heart: "The Heart", roller: "Drives", spark: "Smart part" } as const;
+
+/** Bring to life: what moves, lights up and senses in this design, the electronics and the game. */
+function LifePanel({ d }: { d: DesignData }) {
+  const plan = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
+  if (!plan) return <p className="text-sm text-stone-600">The plan appears when the design is ready.</p>;
+  const v = d.shownVersion ?? d.version;
+  const buttons = plan.game.controls.filter((c) => c.type === "button");
+  const joystick = plan.game.controls.some((c) => c.type === "joystick");
+  return (
+    <div className="max-h-[560px] space-y-4 overflow-auto text-sm">
+      <div>
+        <p className="font-semibold text-stone-900">Bring it to life</p>
+        <p className="text-stone-600">{plan.summary}</p>
+      </div>
+      <ul className="space-y-2">
+        {plan.nodes.map((n) => (
+          <li key={n.id} className="rounded-xl bg-stone-50 px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-stone-900">{n.label}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${n.kind === "heart" ? "bg-stone-900 text-white" : "bg-orange-100 text-orange-800"}`}>{KIND_LABEL[n.kind]}</span>
+            </div>
+            <p className="text-xs text-stone-500">{n.hides}</p>
+            {n.ports.length > 0 && (
+              <ul className="mt-1 space-y-0.5">
+                {n.ports.map((p) => (
+                  <li key={p.name} className="flex justify-between gap-2 text-xs">
+                    <span className="text-stone-700">{p.does}</span>
+                    <span className="shrink-0 font-mono text-stone-400">{p.pin}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div>
+        <p className="font-semibold text-stone-900">On your phone</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {joystick && <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs text-sky-900">Joystick</span>}
+          {buttons.map((b) => <span key={b.id} className="rounded-full bg-orange-100 px-2.5 py-1 text-xs text-orange-900">{b.label}</span>)}
+          <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700">Wake it up</span>
+        </div>
+      </div>
+      <div>
+        <div className="flex items-baseline justify-between">
+          <p className="font-semibold text-stone-900">Electronics</p>
+          <p className="font-semibold text-stone-900">{money(Math.round(plan.electronicsUsd * 100))}</p>
+        </div>
+        <table className="mt-1 w-full text-xs">
+          <tbody>
+            {plan.bom.map((l) => (
+              <tr key={l.id} className="border-b border-stone-100">
+                <td className="py-1 pr-2 text-stone-700">{l.name}</td>
+                <td className="py-1 text-right text-stone-500">×{l.qty}</td>
+                <td className="py-1 pl-2 text-right text-stone-700">{money(Math.round(l.total * 100))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-xs text-stone-400">Prototype parts that plug together without soldering. Typical shop prices; check before buying.</p>
+      </div>
+      {plan.notes.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-stone-600">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      <div className="space-y-2">
+        <a href={`/api/designs/${d.id}/files/waku?v=${v}`} onClick={() => track("file_download", { format: "waku" })} className="block rounded-xl bg-stone-900 px-3 py-2 text-center font-semibold text-white">Download the firmware set file</a>
+        <a href={`/api/designs/${d.id}/files/life?v=${v}`} onClick={() => track("file_download", { format: "life" })} className="block rounded-xl border border-stone-200 px-3 py-2 text-center text-stone-800 hover:border-orange-400">Download the full plan (JSON)</a>
+        <p className="text-xs text-stone-500">
+          Put the set file in the <a className="text-orange-700 underline" href={FIRMWARE_URL}>WAKU Engine firmware</a> folder and load it onto each board; the firmware README walks through it.
+        </p>
+      </div>
+    </div>
   );
 }

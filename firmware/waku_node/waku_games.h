@@ -33,7 +33,10 @@ static const char GAME_KICKOFF[] PROGMEM = R"JSON(
     {"type": "button", "id": "kick", "label": "Kick", "big": true},
     {"type": "button", "id": "magnet", "label": "Magnet", "toggle": true}
   ],
-  "drive": [ {"player": 0, "node": "striker", "left": "wheelL", "right": "wheelR", "speed": 90} ],
+  "drive": [
+    {"player": 0, "node": "striker", "left": "wheelL", "right": "wheelR", "speed": 90},
+    {"player": 1, "node": "rival",   "left": "wheelL", "right": "wheelR", "speed": 90}
+  ],
   "loops": [
     {"node": "stadium", "port": "keeperL", "min": 55, "max": 125, "period": 3200},
     {"node": "stadium", "port": "keeperR", "min": 55, "max": 125, "period": 2700}
@@ -52,6 +55,12 @@ static const char GAME_KICKOFF[] PROGMEM = R"JSON(
       ["sound", "kick"]
     ]},
     {"on": "btn:magnet", "do": [ ["toggle", "striker.magnet", 1] ]},
+    {"on": "btn:kick2", "do": [
+      ["set", "rival.magnet", 0],
+      ["pulse", "rival.leg", 165, 220, 25],
+      ["sound", "kick"]
+    ]},
+    {"on": "btn:magnet2", "do": [ ["toggle", "rival.magnet", 1] ]},
     {"on": "beam:stadium.goalR", "do": [
       ["score", "orange", 1], ["fx", "stadium.lights", "flash", "#FF5B22", 1800],
       ["sound", "goal"], ["say", "GOAL for orange!"],

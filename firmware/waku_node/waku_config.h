@@ -37,6 +37,19 @@
 #define WAKU_AP_NAME   "WAKU-HEART"
 #define WAKU_AP_PASS   "wakeitup"        // 8+ characters. Change it for your set.
 
+// ---- motor, servo and light tuning (matches the Kickoff parts list) ----
+// Wheels: Geekservo-style continuous servos stop at 1500 us and reach full
+// speed at 500 / 2500 us (KittenBot spec). If a wheel creeps when it should
+// stop, nudge MOTOR_STOP_US by 10 at a time (for example 1490 or 1510).
+#define MOTOR_STOP_US    1500
+#define MOTOR_SPAN_US    1000   // full speed = stop +/- this many microseconds
+// Legs and keepers: the grey Geekservo is a 270-degree servo (500..2500 us).
+// If you use a 180-degree servo instead, change this to 180. Games always use
+// real degrees 0..180 with 90 = the middle of the servo's travel.
+#define SERVO_RANGE_DEG  270
+// LED strips: 0..255. Lower it if lights flicker or a board restarts.
+#define WAKU_LED_BRIGHTNESS 90
+
 // ---- port types ----
 enum PortType : uint8_t {
   P_NONE   = 0,
@@ -68,6 +81,8 @@ struct PortDef {
   #define NODE_NAME "heart"
   static const PortDef PORTS[] = { {"status", P_LEDS, D0, 8, false} };
 #elif WAKU_ROLE == ROLE_STRIKER || WAKU_ROLE == ROLE_RIVAL
+  // Wiring: D0 left wheel, D1 right wheel, D2 leg servo, D3 magnet driver IN,
+  // D4 eye LEDs DIN. Servos and LEDs take power from the 5V rail.
   #if WAKU_ROLE == ROLE_STRIKER
     #define NODE_NAME "striker"
   #else
@@ -81,6 +96,10 @@ struct PortDef {
     {"eyes",   P_LEDS,   D4, 2, false},   // optional: 2 LEDs as glowing eyes
   };
 #elif WAKU_ROLE == ROLE_STADIUM
+  // Wiring: D0 LED strip DIN, D1 left goal receiver, D2 right goal receiver,
+  // D3 left keeper servo, D4 right keeper servo. Beam RECEIVERS take power
+  // from the 3V3 pin (so their signal can never reach 5 V); beam SENDERS,
+  // servos and the strip take the 5V rail.
   #define NODE_NAME "stadium"
   static const PortDef PORTS[] = {
     {"lights",  P_LEDS,  D0, 30, false},

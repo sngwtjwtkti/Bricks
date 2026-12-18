@@ -32,7 +32,7 @@ export const ELEC = {
   servo_cont: m({ name: "Brick-compatible servo, continuous rotation", primitive: "rotate", port: "motor", usd: 10, mA: 250, v0: true, why: "Wheels, turntables, track carriages, propellers", buy: "Geekservo continuous rotation (LEGO-compatible)" }),
   gearmotor: m({ name: "N20 gear motor with encoder + driver", primitive: "rotate", port: "motor", usd: 9, mA: 200, v0: false, why: "Smaller, faster drive for the production Roller", buy: "N20 gear motor encoder 3V + DRV8833" }),
   // push, swing, lift
-  servo_pos: m({ name: "Brick-compatible servo, positional", primitive: "push", port: "servo", usd: 10, mA: 250, v0: true, why: "Legs, arms, wings, doors, gates, flags, keepers, hatches", buy: "Geekservo 2kg 360 (positional)" }),
+  servo_pos: m({ name: "Brick-compatible servo, positional", primitive: "push", port: "servo", usd: 10, mA: 250, v0: true, why: "Legs, arms, wings, doors, gates, flags, keepers, hatches", buy: "Geekservo 270° servo, grey (positional)" }),
   linear_servo: m({ name: "Micro linear servo, 10 mm stroke", primitive: "push", port: "servo", usd: 8, mA: 200, v0: true, why: "Pistons, lifts, pop-up surprises", buy: "micro linear servo 1.5g 10mm" }),
   solenoid: m({ name: "Mini push solenoid 5 V with driver", primitive: "push", port: "switch", usd: 6, mA: 600, v0: true, why: "Kicks, launchers, quick taps", buy: "5V push pull solenoid + MOSFET module" }),
   // grip

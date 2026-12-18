@@ -42,6 +42,7 @@ select{width:100%;margin-bottom:12px;background:var(--p)}
 <script>
 {
 const $=id=>document.getElementById(id);let ws,awake=false,joy={x:0,y:0,active:false},player=0;
+const P2=new URLSearchParams(location.search).get('p')==='2';  // second phone: http://192.168.4.1/?p=2
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
 function log(m){const d=document.createElement('div');d.textContent=m;$('log').prepend(d);}
 let AC;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}return AC;}
@@ -51,11 +52,11 @@ const SOUNDS={wake:()=>{tone(1800,0,.06,'square',.08);tone(523,.15,.5);tone(659,
  goal:()=>{noise();tone(392,0,.3,'sawtooth',.1);tone(523,.25,.7,'sawtooth',.1);},bells:()=>[1319,1568,1760,1568,1319].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.12)),
  hoho:()=>{try{const u=new SpeechSynthesisUtterance('Ho ho ho!');u.pitch=.3;u.rate=.8;speechSynthesis.speak(u);}catch(e){}},drop:()=>tone(700,0,.25,'triangle',.15),roar:()=>{noise();tone(90,0,.9,'sawtooth',.25);},spell:()=>[880,1175,1568,2093].forEach((f,i)=>tone(f,i*.08,.4,'sine',.12)),siren:()=>[0,.4,.8,1.2].forEach((t,i)=>tone(i%2?660:880,t,.38,'square',.08)),launch:()=>{noise();tone(120,0,1.5,'sawtooth',.15);},storm:()=>{noise();tone(70,0,1.2,'sawtooth',.2);},cheer:()=>{noise();}};
 function buildControls(c){const b=$('btns');b.innerHTML='';$('joy').hidden=true;
-  c.forEach(k=>{if(k.type==='joystick'){$('joy').hidden=false;player=k.player||0;return;}
+  c.forEach(k=>{if(k.type==='joystick'){$('joy').hidden=false;player=P2?1:(k.player||0);return;}
     const e=document.createElement('button');e.textContent=k.label;if(k.big)e.className='big';if(k.toggle)e.setAttribute('aria-pressed','false');
-    e.onclick=()=>{ac();if(k.toggle)e.setAttribute('aria-pressed',e.getAttribute('aria-pressed')!=='true');send({t:'btn',id:k.id});};b.appendChild(e);});}
+    e.onclick=()=>{ac();if(k.toggle)e.setAttribute('aria-pressed',e.getAttribute('aria-pressed')!=='true');send({t:'btn',id:P2?k.id+'2':k.id});};b.appendChild(e);});}
 function connect(){ws=new WebSocket('ws://'+location.hostname+':81/');
-  ws.onopen=()=>{$('dot').className='dot on';$('st').textContent='connected to the Heart';};
+  ws.onopen=()=>{$('dot').className='dot on';$('st').textContent='connected to the Heart'+(P2?' · player 2':'');};
   ws.onclose=()=>{$('dot').className='dot';$('st').textContent='reconnecting…';setTimeout(connect,1000);};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
     if(m.t==='game'){const g=$('game');g.innerHTML='';m.games.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.label;if(x.id===m.id)o.selected=true;g.appendChild(o);});buildControls(m.controls);}

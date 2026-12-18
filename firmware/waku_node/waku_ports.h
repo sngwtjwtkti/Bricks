@@ -42,18 +42,28 @@ struct PortRT {
   Adafruit_NeoPixel* strip = nullptr;
   uint8_t  fx = FX_OFF; uint32_t color = 0; uint16_t fxMs = 0; uint32_t fxStart = 0;
   uint16_t base = 0;         // touch / analog baseline
+  uint32_t stopSince = 0;    // motor: when it was last told to stop
 };
 static PortRT RT[MAX_PORTS];
 static int16_t prevSound[MAX_PORTS] = {0};
 static uint32_t lastStateAt = 0;
 
-static void writeMotor(const PortDef& p, int v) {           // v -100..100
+static const uint16_t MOTOR_IDLE_MS = 300;  // after this long at "stop", send no pulses at all
+
+static void writeMotor(const PortDef& p, int v, PortRT& r) { // v -100..100
   v = constrain(v, -100, 100); if (p.invert) v = -v;
-  ledcWrite(p.pin, usToDuty(1500 + v * 5));                 // 1000..2000 us, 1500 = stop
+  if (v != 0) { r.stopSince = 0; ledcWrite(p.pin, usToDuty(MOTOR_STOP_US + v * MOTOR_SPAN_US / 100)); return; }
+  // Stop: send the stop pulse for a moment, then no pulses. A continuous servo
+  // with no pulses stands still, so a wheel whose stop point is slightly off
+  // can't creep.
+  if (!r.stopSince) r.stopSince = millis() | 1;
+  ledcWrite(p.pin, millis() - r.stopSince < MOTOR_IDLE_MS ? usToDuty(MOTOR_STOP_US) : 0);
 }
-static void writeServo(const PortDef& p, int deg) {         // 0..180
+// Games use real degrees with 90 = the middle of the servo's travel, so a
+// game works the same on a 180-degree or a 270-degree servo.
+static void writeServo(const PortDef& p, int deg) {         // 0..180, 90 = middle
   deg = constrain(deg, 0, 180);
-  ledcWrite(p.pin, usToDuty(500 + deg * 2000 / 180));
+  ledcWrite(p.pin, usToDuty(1500 + (deg - 90) * 2000 / SERVO_RANGE_DEG));
 }
 static void writeSwitch(const PortDef& p, int on, PortRT& r) {
   if (on && !r.onSince) r.onSince = millis();
@@ -66,12 +76,12 @@ static void portsBegin() {
   for (uint8_t i = 0; i < NPORTS; i++) {
     const PortDef& p = PORTS[i];
     switch (p.type) {
-      case P_MOTOR: ledcAttach(p.pin, SERVO_HZ, SERVO_BITS); writeMotor(p, 0); break;
+      case P_MOTOR: ledcAttach(p.pin, SERVO_HZ, SERVO_BITS); writeMotor(p, 0, RT[i]); break;
       case P_SERVO: ledcAttach(p.pin, SERVO_HZ, SERVO_BITS); RT[i].val = 90; writeServo(p, 90); break;
       case P_SWITCH: pinMode(p.pin, OUTPUT); writeSwitch(p, 0, RT[i]); break;
       case P_LEDS:
         RT[i].strip = new Adafruit_NeoPixel(p.count, p.pin, NEO_GRB + NEO_KHZ800);
-        RT[i].strip->begin(); RT[i].strip->setBrightness(90); RT[i].strip->clear(); RT[i].strip->show(); break;
+        RT[i].strip->begin(); RT[i].strip->setBrightness(WAKU_LED_BRIGHTNESS); RT[i].strip->clear(); RT[i].strip->show(); break;
       case P_BEAM: case P_BUTTON: pinMode(p.pin, INPUT_PULLUP); break;
       case P_LIGHT: ledcAttach(p.pin, 5000, 10); ledcWrite(p.pin, 0); break;
       case P_TOUCH: { uint32_t sum = 0; for (int k = 0; k < 8; k++) { sum += touchRead(p.pin); delay(5); } RT[i].base = sum / 8; } break;
@@ -96,7 +106,7 @@ static void portsApply(const int16_t* vals, uint8_t n) {
   lastStateAt = millis();
   for (uint8_t i = 0; i < NPORTS && i < n; i++) {
     const PortDef& p = PORTS[i]; RT[i].val = vals[i];
-    if (p.type == P_MOTOR) writeMotor(p, vals[i]);
+    if (p.type == P_MOTOR) writeMotor(p, vals[i], RT[i]);
     else if (p.type == P_SERVO) writeServo(p, vals[i]);
     else if (p.type == P_SWITCH) writeSwitch(p, vals[i], RT[i]);
     else if (p.type == P_LIGHT) ledcWrite(p.pin, constrain(vals[i], 0, 100) * 1023 / 100);
@@ -175,7 +185,7 @@ static void portsFailsafe() {
   if (millis() - lastStateAt < FAILSAFE_MS) return;
   for (uint8_t i = 0; i < NPORTS; i++) {
     const PortDef& p = PORTS[i];
-    if (p.type == P_MOTOR) { RT[i].val = 0; writeMotor(p, 0); }
+    if (p.type == P_MOTOR) { RT[i].val = 0; writeMotor(p, 0, RT[i]); }
     if (p.type == P_SWITCH) { RT[i].val = 0; writeSwitch(p, 0, RT[i]); }
     if (p.type == P_LIGHT) { RT[i].val = 0; ledcWrite(p.pin, 0); }
   }

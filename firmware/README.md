@@ -35,6 +35,22 @@ One firmware runs on every part. Each part tells the Heart what it has
 2. On your phone, join Wi-Fi **WAKU-HEART** (password `wakeitup`).
 3. Open **http://192.168.4.1**. Tap **Wake it up**.
 
+## Two players
+
+The first phone drives the orange striker at **http://192.168.4.1**. A second phone
+on the same Wi-Fi drives the cyan rival at **http://192.168.4.1/?p=2**.
+
+## Wiring notes (checked Dec 18)
+
+- Use a **400-hole half breadboard** (it has the long + and − rails). The tiny
+  170-hole ones have no rails.
+- Beam **receivers** take power from the board's **3V3** pin, not 5V, so their
+  signal wire can never put 5 V on a board pin. Senders, servos and LEDs use 5V.
+- Push a **1000 µF capacitor** across the 5V and GND rails of each moving part
+  (long leg to +). Three servos starting at once can dip the power and restart the board.
+- Wheel speed, servo travel and LED brightness are set at the top of `waku_config.h`
+  (`MOTOR_STOP_US`, `MOTOR_SPAN_US`, `SERVO_RANGE_DEG`, `WAKU_LED_BRIGHTNESS`).
+
 ## Make a new game
 
 Copy a game in `waku_games.h`, change its controls and rules, add it to the
@@ -46,8 +62,8 @@ that file.
 Copy a preset in `waku_config.h`, give it a name and ports, upload. The Heart
 discovers it automatically.
 
-Compiled and checked for every role against the esp32 board package and the
-three libraries above. Not yet run on real hardware.
+Compiled for every role with esp32 core 3.3.13, Adafruit NeoPixel 1.16, ArduinoJson,
+WebSockets, Adafruit SSD1306 2.5 and GFX 2.0 (Dec 18). Not yet run on real hardware.
 
 ## A set planned by "Bring to life"
 

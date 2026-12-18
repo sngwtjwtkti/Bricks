@@ -103,6 +103,12 @@ export const MODULE_COSTS: Record<ElecId, ModuleCost> = {
   servo_ext: { v0: ELEC.servo_ext.usd, carrier: 0.2, core: 0.12, from: "lcsc", note: "" },
   turntable: { v0: ELEC.turntable.usd, carrier: 0.3, core: 0.1, from: "gobricks", note: "" },
   track_loop: { v0: ELEC.track_loop.usd, carrier: 6, core: 3, from: "gobricks", note: "" },
+  // added by the engine thread with the wiring plan (Dec 18): small parts every board needs
+  capacitor: { v0: ELEC.capacitor.usd, carrier: 0.05, core: 0.02, from: "lcsc", note: "Moves onto the carrier/core board" },
+  diode: { v0: ELEC.diode.usd, carrier: 0.02, core: 0.01, from: "lcsc", note: "Replaced by a level shifter on the board" },
+  resistor: { v0: ELEC.resistor.usd, carrier: 0.01, core: 0.005, from: "lcsc", note: "Moves onto the board" },
+  mosfet: { v0: ELEC.mosfet.usd, carrier: 0.15, core: 0.05, from: "lcsc", note: "Moves onto the board" },
+  wheels: { v0: ELEC.wheels.usd, carrier: 1, core: 0.6, from: "gobricks", note: "" },
 };
 
 export const supplierName = (id: string) => SUPPLIERS_DIR.find((s) => s.id === id)?.name ?? id;

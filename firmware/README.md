@@ -73,6 +73,11 @@ Copy a game in `waku_games.h`, change its controls and rules, add it to the
 `GAMES` list, upload to the Heart. Events and actions are listed at the top of
 that file.
 
+## The Heart drives parts too
+
+The Heart runs its own ports like any other board (speaker, lights, servos, sensors), so a small
+living kit needs one board. Parts that drive about, or sit too far for a 30 cm extension, get their own.
+
 ## Make a new kind of part
 
 Copy a preset in `waku_config.h`, give it a name and ports, upload. The Heart

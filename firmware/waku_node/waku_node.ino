@@ -12,8 +12,10 @@
 
 #if WAKU_IS_HEART
 // ------------------------------------------------------------------ the Heart
+// The Heart drives its own ports too (speaker, lights, servos...), so a small set needs one board.
+#include "waku_ports.h"
 #include "waku_heart.h"
-void setup() { Serial.begin(115200); delay(300); heartSetup(); }
+void setup() { Serial.begin(115200); delay(300); portsBegin(); heartSetup(); }
 void loop()  { heartLoop(); }
 
 #else

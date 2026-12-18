@@ -44,7 +44,9 @@ const SHOWCASES: { prompt: string; bp: Blueprint; keys: (keyof typeof W)[] }[] =
 
 /** Which scene words the prompt uses (empty when it is a plain object like "a red car"). */
 export function sceneWords(prompt: string) {
-  return (Object.keys(W) as (keyof typeof W)[]).filter((k) => has(prompt, W[k]));
+  // "monster truck" is a truck, not a monster
+  const p = prompt.replace(/\bmonster (truck|jam|car)s?\b/gi, "big-wheel $1");
+  return (Object.keys(W) as (keyof typeof W)[]).filter((k) => has(p, W[k]));
 }
 
 export function isScenePrompt(prompt: string) {

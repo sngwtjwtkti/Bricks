@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/designs/[id]/fil
   if (!found || !found.version || !canView(found.design, await getViewer())) return json({ error: { code: "not_found", message: "Design not found." } }, 404);
   const f = FORMATS[format as Format];
   const body = await makeFile(found.version, format as Format, found.design.prompt, id);
-  const name = `${slug(found.design.title)}-v${found.version.version}.${f.ext}`;
+  const name = format === "waku" ? "waku_generated.h" : `${slug(found.design.title)}-v${found.version.version}.${f.ext}`;
   return new Response(body as BodyInit, {
     headers: {
       "content-type": f.type,

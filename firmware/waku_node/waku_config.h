@@ -1,0 +1,119 @@
+// ============================================================================
+//  WAKU Engine v0 - node configuration
+//  ONE firmware runs on EVERY board. Pick what this board is, then upload.
+//
+//  1. Change WAKU_ROLE below to the part you are flashing.
+//  2. Upload. Repeat for the next board.
+//
+//  Every board tells the Heart what it has ("ports") when it powers on.
+//  The Heart then runs whatever game you choose with those ports.
+//  To make a NEW kind of part, copy a preset and change its ports. That's all.
+// ============================================================================
+#pragma once
+#include <Arduino.h>
+
+// ---- choose ONE ----
+#define ROLE_HEART    1   // the console: Wi-Fi for your phone, runs the game
+#define ROLE_STRIKER  2   // orange player: 2 wheels, kicking leg, optional magnet
+#define ROLE_RIVAL    3   // cyan player: same parts, different name
+#define ROLE_STADIUM  4   // lights, 2 goal sensors, 2 goalkeepers
+#define ROLE_SLEIGH   5   // Santa: rail motor, waving arm, gift latch, red nose
+#define ROLE_HOUSE1   6   // a house: window lights + chimney sensor
+#define ROLE_HOUSE2   7   // a second house
+#define ROLE_TREE     8   // Christmas tree lights
+#define ROLE_GENERATED 99 // a set planned by "Bring to life": uses waku_generated.h + WAKU_NODE
+
+#ifndef WAKU_ROLE
+#define WAKU_ROLE ROLE_STRIKER
+#endif
+
+// Only for ROLE_GENERATED: which part of the planned set this board is (0 = the Heart)
+#ifndef WAKU_NODE
+#define WAKU_NODE 0
+#endif
+
+// ---- radio / Wi-Fi (all boards must use the same channel) ----
+#define WAKU_CHANNEL   1
+#define WAKU_AP_NAME   "WAKU-HEART"
+#define WAKU_AP_PASS   "wakeitup"        // 8+ characters. Change it for your set.
+
+// ---- port types ----
+enum PortType : uint8_t {
+  P_NONE   = 0,
+  P_MOTOR  = 1,  // continuous-rotation servo (wheels, rail carriage). value -100..100
+  P_SERVO  = 2,  // positional servo (leg, arm, keeper, latch). value 0..180 degrees
+  P_SWITCH = 3,  // on/off output through a driver module (magnet, solenoid). 0/1
+  P_LEDS   = 4,  // addressable LED strip. effects sent by the Heart
+  P_BEAM   = 5,  // infrared break-beam receiver. reports 1 = beam broken
+  P_BUTTON = 6,  // push button. reports 1 = pressed
+};
+
+struct PortDef {
+  const char* name;   // max 9 characters
+  PortType    type;
+  int         pin;
+  int         count;  // LEDs on a strip; ignored otherwise
+  bool        invert; // motors mounted mirror-image; outputs that are active-low
+};
+
+// Pin names D0..D10 are the labels printed on the Seeed XIAO ESP32S3 board.
+#if WAKU_ROLE == ROLE_GENERATED
+  #include "waku_generated.h"   // download it from the design's Bring to life tab
+#elif WAKU_ROLE == ROLE_HEART
+  #define NODE_NAME "heart"
+  static const PortDef PORTS[] = { {"status", P_LEDS, D0, 8, false} };
+#elif WAKU_ROLE == ROLE_STRIKER || WAKU_ROLE == ROLE_RIVAL
+  #if WAKU_ROLE == ROLE_STRIKER
+    #define NODE_NAME "striker"
+  #else
+    #define NODE_NAME "rival"
+  #endif
+  static const PortDef PORTS[] = {
+    {"wheelL", P_MOTOR,  D0, 0, false},
+    {"wheelR", P_MOTOR,  D1, 0, true },   // right wheel faces the other way
+    {"leg",    P_SERVO,  D2, 0, false},
+    {"magnet", P_SWITCH, D3, 0, false},   // optional: leave unplugged if not fitted
+    {"eyes",   P_LEDS,   D4, 2, false},   // optional: 2 LEDs as glowing eyes
+  };
+#elif WAKU_ROLE == ROLE_STADIUM
+  #define NODE_NAME "stadium"
+  static const PortDef PORTS[] = {
+    {"lights",  P_LEDS,  D0, 30, false},
+    {"goalL",   P_BEAM,  D1, 0,  false},
+    {"goalR",   P_BEAM,  D2, 0,  false},
+    {"keeperL", P_SERVO, D3, 0,  false},
+    {"keeperR", P_SERVO, D4, 0,  false},
+  };
+#elif WAKU_ROLE == ROLE_SLEIGH
+  #define NODE_NAME "sleigh"
+  static const PortDef PORTS[] = {
+    {"carriage", P_MOTOR, D0, 0, false},
+    {"arm",      P_SERVO, D1, 0, false},
+    {"latch",    P_SERVO, D2, 0, false},
+    {"nose",     P_LEDS,  D3, 1, false},
+  };
+#elif WAKU_ROLE == ROLE_HOUSE1 || WAKU_ROLE == ROLE_HOUSE2
+  #if WAKU_ROLE == ROLE_HOUSE1
+    #define NODE_NAME "house1"
+  #else
+    #define NODE_NAME "house2"
+  #endif
+  static const PortDef PORTS[] = {
+    {"windows", P_LEDS, D0, 6, false},
+    {"chimney", P_BEAM, D1, 0, false},
+  };
+#elif WAKU_ROLE == ROLE_TREE
+  #define NODE_NAME "tree"
+  static const PortDef PORTS[] = { {"lights", P_LEDS, D0, 20, false} };
+#else
+  #error "Unknown WAKU_ROLE"
+#endif
+
+static const uint8_t NPORTS = sizeof(PORTS) / sizeof(PORTS[0]);
+
+// Is this board the Heart?
+#if WAKU_ROLE == ROLE_HEART || (WAKU_ROLE == ROLE_GENERATED && WAKU_NODE == 0)
+  #define WAKU_IS_HEART 1
+#else
+  #define WAKU_IS_HEART 0
+#endif

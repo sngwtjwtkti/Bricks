@@ -2,7 +2,7 @@
  * A small MCP server (Streamable HTTP, stateless JSON responses) so AI assistants can design and order kits.
  * Spec: JSON-RPC 2.0 over POST. Supports initialize, ping, tools/list and tools/call.
  */
-import { apiCreateDesign, apiEditDesign, apiGetDesign, apiOrder, apiOrderStatus, apiParts, apiQuote } from "./api";
+import { apiCreateDesign, apiEditDesign, apiGetDesign, apiOrder, apiOrderStatus, apiLife, apiParts, apiQuote } from "./api";
 import { BRAND } from "./brand";
 import { DesignError, type Actor } from "./designs";
 
@@ -43,6 +43,12 @@ export const TOOLS: Tool[] = [
     description: "List every part in a design: part number, name, colour and quantity.",
     inputSchema: { type: "object", properties: { id: str("Design id"), version: { type: "integer" } }, required: ["id"] },
     run: (actor, a) => apiParts(actor, String(a.id), Number(a.version) || undefined),
+  },
+  {
+    name: "bring_to_life",
+    description: "Plan a living version of a design: which parts move, light up or sense, the boards, motors, lights and sensors for each, the pin wiring, the electronics cost, and the game the Heart runs (phone controls and rules).",
+    inputSchema: { type: "object", properties: { id: str("Design id"), version: { type: "integer" } }, required: ["id"] },
+    run: (actor, a) => apiLife(actor, String(a.id), Number(a.version) || undefined),
   },
   {
     name: "quote_kit",

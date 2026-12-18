@@ -8,6 +8,7 @@ import { canEdit, canView, DesignError, loadDesign, presentDesign, startDesign, 
 import { partsList } from "./engine/build";
 import type { Tier } from "./engine/blueprint";
 import { FORMATS } from "./files";
+import { planLife } from "./life/plan";
 import { canSeeOrder, createCheckout } from "./orders";
 import { KIT_PRICES, quote, SHIP_COUNTRIES } from "./pricing";
 import { getStore, type OrderRow } from "./store";
@@ -49,6 +50,15 @@ export async function apiParts(actor: Actor, id: string, version?: number) {
   if (!found.version) throw new DesignError("The design isn't ready yet.", 409, "not_ready");
   const parts = partsList(found.version.model);
   return { id, version: found.version.version, pieceCount: found.version.piece_count, parts };
+}
+
+/** Bring to life: the electronics, wiring and game for a design. */
+export async function apiLife(actor: Actor, id: string, version?: number) {
+  const found = await loadDesign(id, version);
+  if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
+  if (!found.version) throw new DesignError("The design isn't ready yet.", 409, "not_ready");
+  const plan = planLife(found.version.model, found.design.prompt);
+  return { id, designVersion: found.version.version, ...plan, firmware: `${SITE_URL}/api/v1/designs/${id}/files/waku?v=${found.version.version}` };
 }
 
 export async function apiQuote(actor: Actor, input: { designId?: unknown; pieces?: unknown; country?: unknown }) {

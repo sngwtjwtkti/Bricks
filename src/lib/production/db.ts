@@ -5,6 +5,7 @@
  */
 import { demoMode } from "../config";
 import { ELEC, type ElecId } from "../life/catalog";
+import type { BoardRecord, KitIdentity } from "../kit";
 import { supabaseAdmin } from "../store/supabase";
 
 export interface StepRow { order_id: string; key: string; done_by: string; done_at: string; note: string | null }
@@ -27,7 +28,11 @@ export interface PoRow {
 }
 export interface ParcelRow { order_id: string; weight_g: number | null; box: string | null; carrier: string | null; tracking: string | null; updated_at: string }
 
+export interface JobRow { order_id: string; identity: KitIdentity | null; fw_sha: string | null; created_by: string; created_at: string; updated_at: string }
+
 const mem = {
+  jobs: new Map<string, JobRow>(),
+  boards: new Map<string, BoardRecord>(),
   steps: new Map<string, StepRow>(),
   stock: new Map<string, StockRow>(),
   pos: new Map<string, PoRow>(),
@@ -140,4 +145,30 @@ export async function saveParcel(p: Omit<ParcelRow, "updated_at">) {
   const row = { ...p, updated_at: now() };
   if (demoMode()) mem.parcels.set(p.order_id, row);
   else must(await db().from("parcels").upsert(row));
+}
+
+// ---- production job (kit identity) and boards ----
+export async function getJob(orderId: string): Promise<JobRow | null> {
+  if (demoMode()) return mem.jobs.get(orderId) ?? null;
+  return must(await db().from("production_jobs").select().eq("order_id", orderId).maybeSingle());
+}
+
+export async function saveJob(j: Pick<JobRow, "order_id" | "identity" | "fw_sha" | "created_by">) {
+  const row: JobRow = { ...j, created_at: now(), updated_at: now() };
+  if (demoMode()) {
+    const cur = mem.jobs.get(j.order_id);
+    mem.jobs.set(j.order_id, { ...row, created_at: cur?.created_at ?? row.created_at });
+    return;
+  }
+  must(await db().from("production_jobs").upsert({ order_id: j.order_id, identity: j.identity, fw_sha: j.fw_sha, created_by: j.created_by, updated_at: now() }));
+}
+
+export async function listBoards(orderId: string): Promise<BoardRecord[]> {
+  if (demoMode()) return [...mem.boards.values()].filter((b) => b.order_id === orderId);
+  return must(await db().from("production_boards").select().eq("order_id", orderId)) ?? [];
+}
+
+export async function saveBoard(b: BoardRecord) {
+  if (demoMode()) mem.boards.set(`${b.order_id}|${b.node_id}`, b);
+  else must(await db().from("production_boards").upsert(b));
 }

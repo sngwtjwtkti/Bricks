@@ -1,6 +1,6 @@
 import { buildDrafts, setPoStatus } from "../actions";
-import { listPos } from "@/lib/ops/db";
-import { supplierName, SUPPLIERS_DIR } from "@/lib/ops/sources";
+import { listPos } from "@/lib/production/db";
+import { supplierName, SUPPLIERS_DIR } from "@/lib/production/sources";
 
 export const metadata = { title: "Supplier orders" };
 

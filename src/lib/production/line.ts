@@ -26,7 +26,7 @@ export const STATIONS: Station[] = [
   { id: "bag", name: "Bag", does: "Count bricks into numbered bags that follow the booklet, plus a small spares bag", who: "Picker", minutes: { perKit: 2, perHundredPieces: 2 } },
   { id: "flash", name: "Load the code", does: "Plug each board into the flashing station, load the order's firmware with its part number, write the board ID on the label", who: "Bench tech", minutes: { perKit: 1, perNode: 2 } },
   { id: "test", name: "Bench test", does: "On the test jig: every motor turns both ways, every servo sweeps, every light shows red, green, blue, every sensor triggers, radio finds the Heart", who: "Bench tech", minutes: { perKit: 2, perNode: 2 } },
-  { id: "pack", name: "Pack", does: "Box: brick bags, printed booklet, one pouch per part (labelled with its name), battery charged to storage level, cable, quick-start card", who: "Packer", minutes: { perKit: 5 } },
+  { id: "pack", name: "Pack", does: "Box: brick bags, printed booklet, one pouch per part (labelled with its name), cables, microSD with the sounds, pairing card with the kit Wi-Fi QR", who: "Packer", minutes: { perKit: 5 } },
   { id: "label", name: "Weigh and label", does: "Weigh, print the shipping label and the customs form (toys with lithium batteries in them), photo of the open box for the record", who: "Packer", minutes: { perKit: 2 } },
   { id: "ship", name: "Hand over", does: "Carrier pickup, tracking number into the order, the customer gets the shipped email", who: "Packer", minutes: { perKit: 0.5 } },
 ];
@@ -63,7 +63,7 @@ export function checklistFor(input: { pieces: number; bags: number; life: Pick<L
     { key: "bag", station: "bag", label: `Bricks counted into ${input.bags} numbered bag${input.bags === 1 ? "" : "s"} + spares bag` },
   ];
   if (input.life) {
-    s.push({ key: "pick_elec", station: "pick", label: "Electronics picked for every part (see list)" });
+    s.push({ key: "pick_electronics", station: "pick", label: "Electronics picked for every part (see list)" });
     input.life.nodes.forEach((n, i) => {
       s.push({ key: `flash_${i}`, station: "flash", label: `Code loaded: WAKU_NODE ${i}, ${n.label}`, detail: `Radio name ${n.id}. Write the board ID on its label.` });
       s.push({ key: `test_${i}`, station: "test", label: `Bench test passed: ${n.label}`, detail: n.ports.length ? n.ports.map((p) => `${p.pin} ${p.does}`).join(" · ") : "Heart: phone connects, page shows every part" });
@@ -72,7 +72,7 @@ export function checklistFor(input: { pieces: number; bags: number; life: Pick<L
   }
   s.push(
     { key: "booklet", station: "pack", label: "Booklet printed and checked against the order number" },
-    { key: "pack", station: "pack", label: input.life ? "Packed: bags, booklet, labelled pouches, batteries at storage charge, cable, quick-start card" : "Packed: bags, booklet, card" },
+    { key: "pack", station: "pack", label: input.life ? "Packed: bags, booklet, one labelled pouch per part, cables, microSD, pairing card (any battery at storage charge)" : "Packed: bags, booklet, card" },
     { key: "label", station: "label", label: input.country === "US" ? "Weighed and labelled" : "Weighed, labelled, customs form attached", detail: input.life ? "Lithium batteries packed in equipment: battery mark on the box" : undefined },
     { key: "ship", station: "ship", label: "Handed to the carrier, tracking entered" },
   );
@@ -105,4 +105,9 @@ export function capacityPlan(): Capacity[] {
     { kitsPerMonth: 100, minutesPerKit: Math.round(avg * 0.8), hoursPerMonth: h(100, 0.8), people: "1 part-time packer/bench tech (about 2 days a week)", setup: "Shelves for the 200 most used part/colour pairs, a 4-port flashing hub, a test jig with every port type, label printer and scale", fulfilment: "Own bench; courier pickup (DHL/UPS) for abroad, Israel Post/HFD at home", buying: "Monthly bulk bricks (Gobricks), XIAO by the 100, carrier boards from JLCPCB, Geekservo trade account" },
     { kitsPerMonth: 1000, minutesPerKit: Math.round(avg * 0.55), hoursPerMonth: h(1000, 0.55), people: "Ops lead + 3 full-time (picker, bench tech, packer); a second shift at holiday peaks", setup: "Pick-to-light shelves, an 8-port flashing station run by a script, 2 test jigs, bagging scale that counts by weight, thermal label printer", fulfilment: "Bench near a 3PL; ready-made shop sets stocked at a US/EU 3PL (ShipBob/ShipMonk)", buying: "Core boards by the 1,000 from JLCPCB, OEM servos and LiPos with shipping papers, bricks by the kg by sea, printed boxes by the 2,000" },
   ];
+}
+
+/** Firmware version the bench flashes: the site's own commit (the firmware lives in the same repo). */
+export function benchFirmware() {
+  return (process.env.VERCEL_GIT_COMMIT_SHA || "dev").slice(0, 7);
 }

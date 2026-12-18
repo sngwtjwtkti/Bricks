@@ -1,5 +1,26 @@
--- Operations: production checklist ticks, stock moves, draft supplier orders, parcels.
+-- Production line: one job per paid order (with the kit identity), per-board flash/test records,
+-- checklist ticks, stock moves, draft supplier orders, parcels. Contract section 5.
 -- Staff only: the service role (server) reads and writes; anon and signed-in users cannot.
+
+create table if not exists public.production_jobs (
+  order_id uuid primary key references public.orders (id) on delete cascade,
+  identity jsonb,
+  fw_sha text,
+  created_by text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on column public.production_jobs.identity is 'KitIdentity (src/lib/kit/identity.ts): Wi-Fi name and password, radio key. Needed for card reprints and support.';
+
+create table if not exists public.production_boards (
+  order_id uuid not null references public.orders (id) on delete cascade,
+  node_id text not null,
+  board_mac text,
+  fw_sha text not null,
+  test_passed boolean,
+  tested_at timestamptz,
+  primary key (order_id, node_id)
+);
 
 create table if not exists public.production_steps (
   order_id uuid not null references public.orders (id) on delete cascade,
@@ -47,10 +68,14 @@ create table if not exists public.parcels (
   updated_at timestamptz not null default now()
 );
 
+alter table public.production_jobs enable row level security;
+alter table public.production_boards enable row level security;
 alter table public.production_steps enable row level security;
 alter table public.purchase_orders enable row level security;
 alter table public.stock_moves enable row level security;
 alter table public.parcels enable row level security;
+revoke all on public.production_jobs from anon, authenticated;
+revoke all on public.production_boards from anon, authenticated;
 revoke all on public.production_steps from anon, authenticated;
 revoke all on public.purchase_orders from anon, authenticated;
 revoke all on public.stock_moves from anon, authenticated;

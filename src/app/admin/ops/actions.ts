@@ -1,9 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getViewer } from "@/lib/auth";
+import { newKitIdentity } from "@/lib/kit";
 import { getStore } from "@/lib/store";
-import { createPo, getPo, listPos, listStock, moveStock, saveParcel, setReorderAt, setStep, updatePo, type PoStatus } from "@/lib/ops/db";
-import { brickDraft, coveredOrders, electronicsDrafts, lifeOf, poTotal, WAITING } from "@/lib/ops/purchasing";
+import { createPo, getJob, getPo, saveBoard, saveJob, listPos, listStock, moveStock, saveParcel, setReorderAt, setStep, updatePo, type PoStatus } from "@/lib/production/db";
+import { benchFirmware } from "@/lib/production/line";
+import { brickDraft, coveredOrders, electronicsDrafts, lifeOf, poTotal, WAITING } from "@/lib/production/purchasing";
 
 async function staff() {
   const v = await getViewer();
@@ -79,4 +81,34 @@ export async function saveParcelForm(form: FormData) {
   const w = Number(form.get("weight_g"));
   await saveParcel({ order_id: orderId, weight_g: Number.isFinite(w) && w > 0 ? Math.round(w) : null, box: String(form.get("box") || "") || null, carrier: String(form.get("carrier") || "") || null, tracking: String(form.get("tracking") || "") || null });
   revalidatePath(`/admin/orders/${orderId}/label`);
+}
+
+/** Make the kit's identity (Wi-Fi name/password, radio key) once per order. Never replaced once made. */
+export async function makeIdentity(form: FormData) {
+  const by = await staff();
+  const orderId = String(form.get("order"));
+  const order = await getStore().getOrder(orderId);
+  if (!order || (await getJob(orderId))?.identity) return;
+  const fw = benchFirmware();
+  await saveJob({ order_id: orderId, identity: newKitIdentity(order.number, fw), fw_sha: fw, created_by: by });
+  await getStore().addOrderEvent({ order_id: orderId, kind: "production", message: "Kit identity made (Wi-Fi name and radio key)", actor: by });
+  revalidatePath(`/admin/orders/${orderId}`);
+}
+
+/** One board flashed and tested: record its MAC and the result; a pass ticks its test step. */
+export async function recordBoard(form: FormData) {
+  const by = await staff();
+  const orderId = String(form.get("order"));
+  const index = Number(form.get("index"));
+  const order = await getStore().getOrder(orderId);
+  const node = order ? lifeOf(order)?.nodes[index] : null;
+  if (!order || !node) return;
+  const passed = form.get("result") === "pass";
+  const mac = String(form.get("mac") ?? "").trim().toUpperCase().replace(/[^0-9A-F:]/g, "").slice(0, 17) || null;
+  const job = await getJob(orderId);
+  await saveBoard({ order_id: orderId, node_id: node.id, board_mac: mac, fw_sha: job?.fw_sha ?? benchFirmware(), test_passed: passed, tested_at: new Date().toISOString() });
+  await setStep(orderId, `flash_${index}`, true, by);
+  await setStep(orderId, `test_${index}`, passed, by, passed ? undefined : "failed bench test");
+  await getStore().addOrderEvent({ order_id: orderId, kind: "production", message: `Board ${node.label} (${mac ?? "no MAC"}) ${passed ? "passed" : "FAILED"} the bench test`, actor: by });
+  revalidatePath(`/admin/orders/${orderId}`);
 }

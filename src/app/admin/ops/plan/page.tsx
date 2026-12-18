@@ -1,9 +1,9 @@
 import { ELEC, type ElecId } from "@/lib/life/catalog";
 import type { LifePlan } from "@/lib/life/plan";
-import { compareLife, overheadShare, PROPOSED_BASE_USD, PROPOSED_MULTIPLIER } from "@/lib/ops/costdown";
-import { capacityPlan, STATIONS } from "@/lib/ops/line";
-import { lifeOf } from "@/lib/ops/purchasing";
-import { MODULE_COSTS, SUPPLIERS_DIR } from "@/lib/ops/sources";
+import { compareLife, overheadShare, PROPOSED_BASE_USD, PROPOSED_MULTIPLIER } from "@/lib/production/costdown";
+import { capacityPlan, STATIONS } from "@/lib/production/line";
+import { lifeOf } from "@/lib/production/purchasing";
+import { MODULE_COSTS, SUPPLIERS_DIR } from "@/lib/production/sources";
 import { money } from "@/lib/pricing";
 import { getStore } from "@/lib/store";
 

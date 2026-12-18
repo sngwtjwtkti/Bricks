@@ -1,6 +1,6 @@
 import { getViewer } from "@/lib/auth";
-import { getPo } from "@/lib/ops/db";
-import { poToBrickLinkXml, poToCsv } from "@/lib/ops/purchasing";
+import { getPo } from "@/lib/production/db";
+import { poToBrickLinkXml, poToCsv } from "@/lib/production/purchasing";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const v = await getViewer();

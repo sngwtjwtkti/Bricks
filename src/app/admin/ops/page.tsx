@@ -1,9 +1,9 @@
 import Link from "next/link";
 import StatusPill from "@/components/status-pill";
 import { loadDesign } from "@/lib/designs";
-import { bagPlan, checklistFor, STATIONS } from "@/lib/ops/line";
-import { listSteps } from "@/lib/ops/db";
-import { lifeOf } from "@/lib/ops/purchasing";
+import { bagPlan, checklistFor, STATIONS } from "@/lib/production/line";
+import { listSteps } from "@/lib/production/db";
+import { lifeOf } from "@/lib/production/purchasing";
 import { getStore } from "@/lib/store";
 
 export const metadata = { title: "Production line" };

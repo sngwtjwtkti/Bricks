@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { saveParcelForm } from "@/app/admin/ops/actions";
 import { loadDesign } from "@/lib/designs";
-import { getParcel } from "@/lib/ops/db";
-import { bagPlan } from "@/lib/ops/line";
-import { lifeOf } from "@/lib/ops/purchasing";
-import { boxFor, customsFor, estimateWeight } from "@/lib/ops/ship";
+import { getJob, getParcel } from "@/lib/production/db";
+import { HEART_URL } from "@/lib/kit";
+import { bagPlan } from "@/lib/production/line";
+import { lifeOf } from "@/lib/production/purchasing";
+import { boxFor, customsFor, estimateWeight } from "@/lib/production/ship";
 import { money } from "@/lib/pricing";
 import { getStore } from "@/lib/store";
 
@@ -21,7 +22,7 @@ export default async function LabelPage({ params }: PageProps<"/admin/orders/[id
   const found = await loadDesign(order.design_id, order.version);
   const life = lifeOf(order);
   const bags = found?.version ? bagPlan(found.version.model) : [];
-  const parcel = await getParcel(order.id);
+  const [parcel, job] = await Promise.all([getParcel(order.id), life ? getJob(order.id) : null]);
   const customs = customsFor(order, life);
   const weight = parcel?.weight_g ?? estimateWeight(order, life);
   const a = order.shipping_address ?? {};
@@ -36,7 +37,8 @@ export default async function LabelPage({ params }: PageProps<"/admin/orders/[id
           <li>Spares bag</li>
           <li>Printed booklet (order {order.number})</li>
           {life?.nodes.map((n, i) => <li key={n.id}>Pouch {i + 1}: {n.label} (WAKU_NODE {i}, radio {n.id}) with {n.ports.length} plug{n.ports.length === 1 ? "" : "s"}</li>)}
-          {life && <li>Charging cable and quick-start card (scan to open the controller)</li>}
+          {life && <li>Pairing card: Wi-Fi {job?.identity ? <b className="font-mono">{job.identity.ssid}</b> : "(make the kit identity first)"}{job?.identity ? <> password <b className="font-mono">{job.identity.pass}</b></> : null}, then open {HEART_URL}</li>}
+          {life && <li>microSD card with the sounds (in the Heart&apos;s speaker), USB cable</li>}
         </ul>
         {life && (
           <table className="mt-3 w-full">

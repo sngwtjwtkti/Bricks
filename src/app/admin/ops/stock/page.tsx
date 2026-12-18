@@ -1,7 +1,7 @@
 import { adjustStock } from "../actions";
 import { ELEC, type ElecId } from "@/lib/life/catalog";
-import { listStock } from "@/lib/ops/db";
-import { MODULE_COSTS, supplierName } from "@/lib/ops/sources";
+import { listStock } from "@/lib/production/db";
+import { MODULE_COSTS, supplierName } from "@/lib/production/sources";
 
 export const metadata = { title: "Electronics stock" };
 

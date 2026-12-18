@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
-    "@fontsource-variable/fredoka": "^5.3.1",
-    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/gabarito": "^5.3.1",
     "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",

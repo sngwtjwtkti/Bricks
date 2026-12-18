@@ -58,7 +58,7 @@ export default function BagView() {
   if (!lines.length)
     return (
       <div className="mt-10 flex flex-col items-center text-center">
-        <span className="grid h-20 w-20 place-items-center rounded-full bg-wish-50 text-wish-700"><IconBag size={36} /></span>
+        <span className="stage grid h-24 w-24 place-items-center rounded-[1.75rem] text-ink-900"><IconBag size={38} /></span>
         <p className="mt-4 font-display text-2xl font-semibold text-ink-900">Your bag is empty</p>
         <p className="mt-1 text-[15px] font-semibold text-ink-500">Tap the + on any set or character to add it.</p>
         <div className="mt-5 grid w-full max-w-xs gap-2">
@@ -74,8 +74,8 @@ export default function BagView() {
         {lines.map((l) => {
           const d = describe(l);
           return (
-            <li key={l.key} className="flex gap-3 rounded-2xl bg-white p-3 ring-2 ring-ink-100">
-              <div className="grid h-20 w-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-ink-50">{d.pic}</div>
+            <li key={l.key} className="plate flex gap-3 p-3">
+              <div className="stage grid h-20 w-24 shrink-0 place-items-center overflow-hidden rounded-xl">{d.pic}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start gap-2">
                   {d.href ? <Link href={d.href} className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold text-ink-900">{d.title}</Link> : <p className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold text-ink-900">{d.title}</p>}
@@ -84,7 +84,7 @@ export default function BagView() {
                 <p className="truncate text-sm font-semibold text-ink-500">{d.sub}</p>
                 <div className="mt-2 flex items-center justify-between">
                   {l.kind === "gift" ? <span className="text-sm font-bold text-ink-500">1 card</span> : (
-                    <span className="flex items-center rounded-full ring-2 ring-ink-100">
+                    <span className="flex items-center rounded-full bg-cream">
                       <button type="button" onClick={() => setQty(l.key, l.qty - 1)} className="h-8 w-8 text-lg font-bold" aria-label="One less">−</button>
                       <span className="w-6 text-center font-bold" aria-live="polite">{l.qty}</span>
                       <button type="button" onClick={() => setQty(l.key, l.qty + 1)} className="h-8 w-8 text-lg font-bold" aria-label="One more" disabled={l.qty >= 5}>+</button>
@@ -99,13 +99,13 @@ export default function BagView() {
       </ul>
 
       {gifts.length > 0 && (
-        <p className="rounded-2xl bg-sun-50 p-3 text-sm font-semibold text-ink-800">
+        <p className="rounded-2xl bg-sun-100 p-3 text-sm font-semibold text-ink-800">
           Gift cards go on sale when real payments are switched on. We keep {gifts.length === 1 ? "yours" : "them"} in your bag until then{buyable.length ? ", and you can check out the rest now" : ""}.
         </p>
       )}
 
       {buyable.length > 0 && (
-        <div className="rounded-2xl bg-white p-4 ring-2 ring-ink-100">
+        <div className="plate p-4">
           <label className="flex items-center justify-between gap-3 whitespace-nowrap text-sm font-bold text-ink-700">
             Ship to
             <select value={country} onChange={(e) => setCountry(e.target.value)} className="field w-auto py-1.5">
@@ -115,7 +115,7 @@ export default function BagView() {
           <dl className="mt-3 space-y-1.5 text-[15px]">
             <div className="flex justify-between"><dt className="text-ink-600">Items</dt><dd className="font-bold">{money(sub)}</dd></div>
             <div className="flex justify-between"><dt className="text-ink-600">Shipping, once for the whole bag</dt><dd className="font-bold">{money(ship)}</dd></div>
-            <div className="flex justify-between border-t-2 border-ink-100 pt-2 text-lg"><dt className="font-display font-semibold">Total</dt><dd className="font-display font-semibold">{money(sub + ship)}</dd></div>
+            <div className="flex justify-between border-t border-dashed border-ink-900/20 pt-2 text-lg"><dt className="font-display font-semibold">Total</dt><dd className="font-display font-semibold">{money(sub + ship)}</dd></div>
           </dl>
           <p className="mt-1 text-xs font-semibold text-ink-500">Tax is added at checkout where it applies.</p>
           {err && <p className="mt-3 rounded-xl bg-coral-50 px-3 py-2 text-sm font-semibold text-coral-700">{err}</p>}

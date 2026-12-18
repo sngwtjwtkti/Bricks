@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Stage, Tilt, type StageTone } from "./brand";
 
-export type Slide = { href: string; kicker: string; title: string; cta: string; image: string; bg: string; ink?: string };
+/** A slide is a model on its stage: day, golden hour, dusk or meadow light. */
+export type Slide = { href: string; kicker: string; title: string; cta: string; image: string; tone: StageTone; light?: boolean };
 
 export default function HeroCarousel({ slides }: { slides: Slide[] }) {
   const row = useRef<HTMLDivElement>(null);
@@ -34,23 +36,26 @@ export default function HeroCarousel({ slides }: { slides: Slide[] }) {
 
   return (
     <section aria-roledescription="carousel" aria-label="Highlights" onPointerDown={() => setPaused(true)} onFocus={() => setPaused(true)}>
-      <div ref={row} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[1.8rem]">
+      <div ref={row} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-[2rem] shadow-[0_18px_40px_-18px_rgba(120,72,20,0.45)]">
         {slides.map((s, i) => (
-          <Link key={s.title} href={s.href} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}: ${s.title}`} className={`relative flex min-h-[300px] w-full shrink-0 snap-start flex-col justify-between overflow-hidden p-6 sm:min-h-[340px] ${s.bg} ${s.ink ?? "text-white"}`}>
-            <div className="relative z-10 max-w-[70%]">
-              <p className="text-xs font-extrabold uppercase tracking-wider opacity-80">{s.kicker}</p>
-              <h2 className="mt-1 text-[28px] font-semibold leading-[1.05] sm:text-4xl">{s.title}</h2>
-            </div>
-            <span className="relative z-10 w-fit rounded-full bg-white px-4 py-2 font-display text-[15px] font-semibold text-ink-900 shadow-[0_3px_0_rgba(0,0,0,0.18)]">{s.cta}</span>
-            <div className="absolute -bottom-3 -right-6 w-[60%] max-w-[420px] rotate-[-4deg] rounded-[1.4rem] bg-white p-2 shadow-xl">
-              <Image src={s.image} alt="" width={720} height={540} className="h-auto w-full rounded-xl" priority={i === 0} sizes="(max-width: 640px) 72vw, 420px" />
-            </div>
+          <Link key={s.title} href={s.href} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}: ${s.title}`} className="relative block w-full shrink-0 snap-start">
+            <Stage tone={s.tone} className="h-[400px] sm:h-[440px]">
+              <div className={`relative z-10 p-6 ${s.light ? "text-white" : "text-ink-900"}`}>
+                <p className="eyebrow opacity-80">{s.kicker}</p>
+                <h2 className="mt-1.5 max-w-[16ch] text-[32px] leading-[0.98] sm:text-[42px]">{s.title}</h2>
+              </div>
+              <div className="absolute inset-x-[3%] bottom-[-4%] mx-auto max-w-[620px] animate-bob">
+                <Image src={s.image} alt="" width={960} height={720} className="h-auto w-full drop-shadow-[0_18px_18px_rgba(60,40,10,0.18)]" priority={i === 0} sizes="(max-width: 768px) 100vw, 620px" />
+              </div>
+              <Tilt bottomOnly />
+              <span className="absolute bottom-5 left-5 z-10 rounded-full bg-ink-900 px-4 py-2.5 font-display text-[15px] font-extrabold text-white shadow-[0_4px_0_#000]">{s.cta} →</span>
+            </Stage>
           </Link>
         ))}
       </div>
       <div className="mt-3 flex justify-center gap-1.5" role="tablist" aria-label="Choose a slide">
         {slides.map((s, i) => (
-          <button key={s.title} type="button" role="tab" aria-selected={at === i} aria-label={`Show ${s.title}`} onClick={() => { setPaused(true); go(i); }} className={`h-2.5 rounded-full transition-all ${at === i ? "w-7 bg-ink-900" : "w-2.5 bg-ink-200"}`} />
+          <button key={s.title} type="button" role="tab" aria-selected={at === i} aria-label={`Show ${s.title}`} onClick={() => { setPaused(true); go(i); }} className={`h-2.5 rounded-full transition-all ${at === i ? "w-7 bg-coral-500" : "w-2.5 bg-ink-900/15"}`} />
         ))}
       </div>
     </section>

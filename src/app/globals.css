@@ -1,71 +1,96 @@
 @import "tailwindcss";
-@import "@fontsource-variable/fredoka";
-@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/figtree";
 
 /*
- * Wishbrick design system: a toy-box feel built from our own parts. Chunky rounded type (Fredoka for
- * headings, Nunito for text), studded plates and brick buttons, and our own palette:
- *   wish  = cobalt blue (brand), coral = the wish-star accent and main call to action,
- *   sun   = sunny yellow highlights, mint = success and "ready", ink = navy text and lines.
- * No third-party brand marks, logos or figure designs are used anywhere.
+ * Wishbrick brand: "Sunday light" (Dec 18 2026). Tiny brick worlds on a sunny afternoon.
+ * The full rules are in the brand book. In short:
+ *   - Every model is shown on a "stage": open sky, a warm sun, a soft ground shadow, tilt-shift blur.
+ *   - Paper-cut hills are the one illustration style. Brick lettering (StudType) for big headlines only.
+ *   - Type: Gabarito for headings, Figtree for text.
+ * Token names are kept from the first design so every page picks up the new colours:
+ *   wish  = Sky (brand blue)        coral = Tangerine (the one call to action)
+ *   sun   = Sun (highlights, badges) mint = Meadow (ready, success, grass)
+ *   ink   = Night (text, dark bars)  cream = Paper (page)          clay = Clay (warm panels)
+ * No third-party brand marks, logos, box designs or characters are used anywhere.
  */
 @theme {
-  --font-sans: "Nunito Variable", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Fredoka Variable", "Nunito Variable", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
 
-  --color-ink-50: #f6f7fb;
-  --color-ink-100: #eceef6;
-  --color-ink-200: #d9dded;
-  --color-ink-300: #b9bfd8;
-  --color-ink-400: #8d95b6;
-  --color-ink-500: #646d92;
-  --color-ink-600: #4a5376;
-  --color-ink-700: #353d5e;
-  --color-ink-800: #222a48;
-  --color-ink-900: #121a36;
-  --color-ink-950: #0a1024;
+  /* Night */
+  --color-ink-50: #f6f6f9;
+  --color-ink-100: #ececf2;
+  --color-ink-200: #dadbe6;
+  --color-ink-300: #b9bbcf;
+  --color-ink-400: #8e91ab;
+  --color-ink-500: #666a87;
+  --color-ink-600: #4c506d;
+  --color-ink-700: #373b57;
+  --color-ink-800: #252942;
+  --color-ink-900: #161a30;
+  --color-ink-950: #0d1022;
 
-  --color-wish-50: #eef3ff;
-  --color-wish-100: #dbe5ff;
-  --color-wish-200: #bccfff;
-  --color-wish-300: #8eacff;
-  --color-wish-400: #5a82fb;
-  --color-wish-500: #3563f0;
-  --color-wish-600: #2150dc;
-  --color-wish-700: #1a3fb4;
-  --color-wish-800: #19368f;
-  --color-wish-900: #172f70;
+  /* Sky */
+  --color-wish-50: #eef8ff;
+  --color-wish-100: #d8effe;
+  --color-wish-200: #b3e0fc;
+  --color-wish-300: #80cbf9;
+  --color-wish-400: #4fb3f6;
+  --color-wish-500: #2a9aec;
+  --color-wish-600: #1a80d1;
+  --color-wish-700: #1766a8;
+  --color-wish-800: #175487;
+  --color-wish-900: #16456e;
 
-  --color-coral-50: #fff2ef;
-  --color-coral-100: #ffe1da;
-  --color-coral-200: #ffc2b4;
-  --color-coral-300: #ff9a85;
-  --color-coral-400: #ff7158;
-  --color-coral-500: #ff5338;
-  --color-coral-600: #ec3a1f;
-  --color-coral-700: #c52b15;
-  --color-coral-800: #9f2716;
+  /* Tangerine */
+  --color-coral-50: #fff3ec;
+  --color-coral-100: #ffe2d1;
+  --color-coral-200: #ffc3a1;
+  --color-coral-300: #ff9c68;
+  --color-coral-400: #ff7a38;
+  --color-coral-500: #eb5a12;
+  --color-coral-600: #d24c0c;
+  --color-coral-700: #a83c0b;
+  --color-coral-800: #84300d;
 
-  --color-sun-50: #fff9e6;
-  --color-sun-100: #fff0bf;
-  --color-sun-200: #ffe285;
-  --color-sun-300: #ffd24a;
-  --color-sun-400: #ffc21f;
-  --color-sun-500: #f5a800;
-  --color-sun-600: #cc8500;
+  /* Sun */
+  --color-sun-50: #fffaeb;
+  --color-sun-100: #fff1c7;
+  --color-sun-200: #ffe38f;
+  --color-sun-300: #ffd45c;
+  --color-sun-400: #ffc93c;
+  --color-sun-500: #f5ae0a;
+  --color-sun-600: #cf8c00;
 
-  --color-mint-50: #eafbf4;
-  --color-mint-100: #c9f4e2;
-  --color-mint-300: #6fdcb0;
-  --color-mint-500: #17b27a;
-  --color-mint-600: #0e9363;
-  --color-mint-700: #0b744f;
+  /* Meadow */
+  --color-mint-50: #ecfaf1;
+  --color-mint-100: #cff2dd;
+  --color-mint-300: #7ed9a3;
+  --color-mint-500: #2fb36b;
+  --color-mint-600: #229456;
+  --color-mint-700: #1b7545;
 
-  --color-cream: #fff8ec;
+  /* Clay */
+  --color-clay-50: #fdf3ea;
+  --color-clay-100: #fbe3d0;
+  --color-clay-300: #f2b48a;
+  --color-clay-500: #d9814e;
+  --color-clay-700: #9c5530;
+
+  --color-cream: #fff6e9;
+
+  --animate-bob: bob 5s ease-in-out infinite;
 }
 
-:root {
-  --stud: 22px;
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 body {
@@ -78,52 +103,87 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
-/* a baseplate texture: faint studs on the page background */
-.stud-bg {
-  background-color: var(--color-cream);
-  background-image:
-    radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.9) 0 4.5px, transparent 5px),
-    radial-gradient(circle at 50% 54%, rgba(33, 80, 220, 0.09) 0 5.5px, transparent 6px);
-  background-size: var(--stud) var(--stud);
-}
-.stud-bg-blue {
-  background-color: var(--color-wish-600);
-  background-image:
-    radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.16) 0 5px, transparent 5.5px),
-    radial-gradient(circle at 50% 56%, rgba(0, 0, 0, 0.16) 0 5.5px, transparent 6px);
-  background-size: var(--stud) var(--stud);
-}
-
-/* a row of studs along the top edge of a plate or brick */
-.studs-top {
+/* ---------- the stage: how every model is shown ---------- */
+.stage {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 82% 8%, rgba(255, 214, 120, 0.85) 0, rgba(255, 214, 120, 0) 42%),
+    linear-gradient(180deg, #7cc6f7 0%, #b4e0fb 52%, #f3f8f0 78%, #e8f2dc 100%);
 }
-.studs-top::before {
+.stage::before {
+  /* soft clouds */
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: -7px;
-  height: 8px;
-  border-radius: 4px 4px 0 0;
-  background-image: radial-gradient(ellipse 7px 4.5px at 50% 100%, var(--stud-color, var(--color-ink-200)) 0 6.5px, transparent 7px);
-  background-size: 24px 8px;
-  background-repeat: repeat-x;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(18% 9% at 18% 22%, rgba(255, 255, 255, 0.95) 0 55%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(12% 7% at 27% 19%, rgba(255, 255, 255, 0.95) 0 55%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(14% 6% at 64% 34%, rgba(255, 255, 255, 0.7) 0 50%, rgba(255, 255, 255, 0) 100%);
+}
+/* tilt-shift: put <Tilt /> over the model and the top and bottom edges go soft, like a photo of something tiny */
+.stage-tilt {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
   pointer-events: none;
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  mask-image: linear-gradient(180deg, #000 0, transparent 20%, transparent 80%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 20%, transparent 80%, #000 100%);
+}
+.stage-tilt-bottom {
+  mask-image: linear-gradient(180deg, transparent 0, transparent 78%, #000 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 78%, #000 100%);
+}
+.stage-golden {
+  background:
+    radial-gradient(110% 80% at 80% 10%, rgba(255, 196, 92, 0.95) 0, rgba(255, 196, 92, 0) 46%),
+    linear-gradient(180deg, #ffb46b 0%, #ffd6a0 48%, #fff0d9 78%, #f6e6c9 100%);
+}
+.stage-dusk {
+  background:
+    radial-gradient(110% 80% at 78% 12%, rgba(255, 170, 90, 0.9) 0, rgba(255, 170, 90, 0) 44%),
+    linear-gradient(180deg, #2e3b72 0%, #8d5a8f 46%, #f08a5d 76%, #ffc58a 100%);
+}
+.stage-meadow {
+  background:
+    radial-gradient(110% 80% at 85% 6%, rgba(255, 226, 140, 0.9) 0, rgba(255, 226, 140, 0) 40%),
+    linear-gradient(180deg, #9fdcf8 0%, #cdeefb 50%, #dff3d1 78%, #c7e8a9 100%);
+}
+/* the soft contact shadow under a staged model */
+.stage-shadow {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 9%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 52, 30, 0.28), rgba(40, 52, 30, 0));
+  z-index: 0;
 }
 
-/* plate: the standard card */
+/* ---------- surfaces ---------- */
+/* card: paper-white, soft warm shadow, no hard outlines */
 .plate {
-  border-radius: 1.25rem;
-  border: 2px solid var(--color-ink-100);
+  border-radius: 1.5rem;
   background: #fff;
-  box-shadow: 0 5px 0 var(--color-ink-100);
+  box-shadow:
+    0 1px 0 rgba(22, 26, 48, 0.04),
+    0 10px 28px -12px rgba(120, 72, 20, 0.22);
+}
+.paper-grain {
+  background-image: radial-gradient(rgba(120, 80, 30, 0.06) 1px, transparent 1.2px);
+  background-size: 6px 6px;
 }
 
-/* brick buttons: chunky, with a pressed-in look */
+/* ---------- buttons: they click down like a brick ---------- */
 .btn-brick {
   --b: var(--color-coral-500);
   --b-dark: var(--color-coral-700);
@@ -132,22 +192,22 @@ h3,
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.9rem;
+  border-radius: 999px;
   background: var(--b);
   color: #fff;
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   box-shadow:
     0 4px 0 var(--b-dark),
-    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    inset 0 2px 0 rgba(255, 255, 255, 0.28);
   transition:
     transform 0.08s ease,
     box-shadow 0.08s ease,
     filter 0.15s ease;
 }
 .btn-brick:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
 }
 .btn-brick:active {
   transform: translateY(3px);
@@ -175,59 +235,46 @@ h3,
 }
 .btn-ink {
   --b: var(--color-ink-900);
-  --b-dark: var(--color-ink-950);
+  --b-dark: #000;
 }
 .btn-ghost {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 0.9rem;
-  border: 2px solid var(--color-ink-200);
+  border-radius: 999px;
+  border: 2px solid var(--color-ink-900);
   background: #fff;
-  font-weight: 700;
-  box-shadow: 0 3px 0 var(--color-ink-200);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--color-ink-900);
   transition: transform 0.08s ease;
 }
 .btn-ghost:hover {
-  border-color: var(--color-wish-400);
+  background: var(--color-sun-100);
 }
 .btn-ghost:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--color-ink-200);
+  box-shadow: 0 1px 0 var(--color-ink-900);
 }
 
-/* chips: small round tags, like 1x1 round tiles */
+/* chips: idea tags, paper with a pencil-dark edge */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   border-radius: 999px;
-  border: 2px solid var(--color-ink-100);
+  border: 1.5px solid rgba(22, 26, 48, 0.14);
   background: #fff;
-  padding: 0.25rem 0.8rem;
-  font-weight: 600;
-}
-
-/* the multicolour brick strip under the header */
-.brick-strip {
-  height: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--color-wish-500) 0 22%,
-    var(--color-coral-500) 22% 41%,
-    var(--color-sun-400) 41% 63%,
-    var(--color-mint-500) 63% 80%,
-    var(--color-wish-800) 80% 100%
-  );
+  padding: 0.35rem 0.85rem;
+  font-weight: 650;
 }
 
 /* inputs */
 .field {
   width: 100%;
-  border-radius: 0.9rem;
-  border: 2px solid var(--color-ink-200);
+  border-radius: 1rem;
+  border: 1.5px solid var(--color-ink-200);
   background: #fff;
-  padding: 0.6rem 0.9rem;
+  padding: 0.65rem 0.95rem;
   outline: none;
 }
 .field:focus {
@@ -235,10 +282,36 @@ h3,
   box-shadow: 0 0 0 4px var(--color-wish-100);
 }
 
+/* small caps label above a section */
+.eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- kept from the first design (pages that still use them get the new colours) ---------- */
+.stud-bg {
+  background-color: var(--color-cream);
+}
+.stud-bg-blue {
+  background-color: var(--color-wish-600);
+}
+.studs-top {
+  position: relative;
+}
+.brick-strip {
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-wish-400) 0 25%, var(--color-sun-400) 25% 50%, var(--color-coral-500) 50% 75%, var(--color-mint-500) 75% 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-brick,
   .btn-ghost {
     transition: none;
+  }
+  .animate-bob {
+    animation: none;
   }
 }
 

@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bagCount, useBag } from "./bag";
 import { IconBag, IconBricks, IconClose, IconFigure, IconGift, IconGrid, IconMenu, IconPlus, IconSearch, IconUser } from "./icons";
+import { Hills } from "./brand";
 import Logo from "./logo";
 
 const APP_ROUTES = ["/create", "/mine", "/bag"];
@@ -20,7 +21,7 @@ function BagBadge({ size = 22 }: { size?: number }) {
   return (
     <span className="relative inline-flex">
       <IconBag size={size} />
-      {n > 0 && <span className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral-500 px-1 text-[11px] font-extrabold leading-none text-white ring-2 ring-white">{n}</span>}
+      {n > 0 && <span className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-sun-400 px-1 text-[11px] font-extrabold leading-none text-ink-900 ring-2 ring-cream">{n}</span>}
     </span>
   );
 }
@@ -37,15 +38,15 @@ export function SiteHeader({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: 
   if (path.startsWith("/admin")) return <AdminHeader />;
   const app = isApp(path);
   const onShop = path === "/shop" || path.startsWith("/shop/");
-  const round = "grid h-11 w-11 place-items-center rounded-full text-ink-800 hover:bg-ink-100";
+  const round = "grid h-11 w-11 place-items-center rounded-full text-ink-900 hover:bg-clay-100";
   return (
     <>
       {!app && (
-        <div className="bg-ink-900 px-4 py-2 text-center text-[13px] font-bold text-white">
-          Designing is free · Real bricks, shipped worldwide · <Link href="/gift-cards" className="text-sun-300 underline-offset-2 hover:underline">Gift cards</Link>
+        <div className="bg-sun-400 px-4 py-2 text-center text-[13px] font-bold text-ink-900">
+          Designing is free · Real bricks, posted worldwide · <Link href="/gift-cards" className="underline decoration-2 underline-offset-2">Gift cards</Link>
         </div>
       )}
-      <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 bg-cream/90 shadow-[0_1px_0_rgba(120,72,20,0.08)] backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-3">
           <div className="flex items-center">
             {!app && (
@@ -83,7 +84,7 @@ export function SiteHeader({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: 
 
 function AdminHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-ink-100 bg-white">
+    <header className="sticky top-0 z-30 bg-cream shadow-[0_1px_0_rgba(120,72,20,0.08)]">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
         <Link href="/" aria-label="Wishbrick home"><Logo /></Link>
         <span className="chip text-sm">Staff</span>
@@ -93,7 +94,8 @@ function AdminHeader() {
 }
 
 function MenuDrawer({ close, signedIn, isAdmin }: { close: () => void; signedIn: boolean; isAdmin: boolean }) {
-  const link = "flex items-center gap-3 rounded-2xl px-3 py-3 text-lg font-bold text-ink-900 hover:bg-wish-50";
+  const link = "flex items-center gap-3 rounded-2xl px-3 py-2.5 font-display text-[19px] font-extrabold tracking-tight text-ink-900 hover:bg-clay-100";
+  const tiles = ["bg-coral-500 text-white", "bg-wish-500 text-white", "bg-sun-400 text-ink-900", "bg-mint-500 text-white", "bg-clay-300 text-ink-900", "bg-ink-900 text-white"];
   const items: [string, string, React.ReactNode][] = [
     ["/create", "Create a model", <IconPlus key="c" />],
     ["/shop", "Shop sets", <IconBricks key="s" />],
@@ -105,22 +107,23 @@ function MenuDrawer({ close, signedIn, isAdmin }: { close: () => void; signedIn:
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
       <button type="button" aria-label="Close menu" onClick={close} className="absolute inset-0 bg-ink-950/40" />
-      <nav className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] flex-col overflow-y-auto bg-white p-4 shadow-2xl" onClick={(e) => (e.target as HTMLElement).closest("a") && close()}>
+      <nav className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] flex-col overflow-y-auto bg-cream p-4 shadow-2xl" onClick={(e) => (e.target as HTMLElement).closest("a") && close()}>
         <div className="mb-3 flex items-center justify-between">
           <Logo />
           <button type="button" onClick={close} className="grid h-11 w-11 place-items-center rounded-full hover:bg-ink-100" aria-label="Close menu"><IconClose /></button>
         </div>
-        {items.map(([href, label, icon]) => (
+        {items.map(([href, label, icon], i) => (
           <Link key={href} href={href} className={link}>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-wish-50 text-wish-700">{icon}</span>
+            <span className={`grid h-10 w-10 place-items-center rounded-[0.8rem] shadow-[inset_0_-3px_0_rgba(0,0,0,0.16)] ${tiles[i]}`}>{icon}</span>
             {label}
           </Link>
         ))}
-        <div className="my-3 h-px bg-ink-100" />
+        <div className="my-3 h-px bg-ink-900/10" />
         <Link href="/#how" className={link}>How it works</Link>
         <Link href="/developers" className={link}>For developers</Link>
         {isAdmin && <Link href="/admin" className={link}>Staff</Link>}
         <Link href={signedIn ? "/account" : "/login"} className={link}>{signedIn ? "Account" : "Sign in"}</Link>
+        <div className="-mx-4 -mb-4 mt-auto pt-8"><Hills /></div>
       </nav>
     </div>
   );
@@ -138,7 +141,7 @@ export function BottomBar({ signedIn }: { signedIn: boolean }) {
   ];
   return (
     <nav aria-label="Quick menu" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(14px,env(safe-area-inset-bottom))]">
-      <div className="pointer-events-auto flex items-center gap-1 rounded-full border-2 border-ink-100 bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(18,26,54,0.18)] backdrop-blur">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-ink-900/95 p-1.5 shadow-[0_14px_34px_-8px_rgba(13,16,34,0.55)] ring-1 ring-white/10 backdrop-blur">
         {items.map(([href, label, icon, active], i) => (
           <Link
             key={label}
@@ -146,7 +149,7 @@ export function BottomBar({ signedIn }: { signedIn: boolean }) {
             aria-label={label}
             aria-current={active ? "page" : undefined}
             className={`flex h-12 items-center justify-center gap-1.5 rounded-full font-display text-[15px] font-semibold transition ${
-              i === 0 ? "bg-coral-500 px-4 text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)] hover:bg-coral-600" : active ? "w-14 bg-wish-50 text-wish-700" : "w-14 text-ink-600 hover:bg-ink-50"
+              i === 0 ? "bg-coral-500 px-4 font-extrabold text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)] hover:bg-coral-400" : active ? "w-14 bg-white/12 text-sun-300" : "w-14 text-white/80 hover:bg-white/10 hover:text-white"
             }`}
           >
             {icon}

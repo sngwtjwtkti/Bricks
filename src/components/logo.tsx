@@ -1,28 +1,50 @@
 import { BRAND } from "@/lib/brand";
 
-/** The Wishbrick mark: a cobalt 2x2 brick whose front stud is a sun-yellow wish star. */
-export function LogoMark({ size = 34 }: { size?: number }) {
+/**
+ * The Wishbrick mark (Dec 18 2026): a sun rising over the studded top of a green brick, inside a square of sky.
+ * Read it as "a wish coming up over the bricks". Works down to 16 px; the wordmark is lowercase Gabarito Black.
+ */
+export function LogoMark({ size = 34, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
-      <rect x="3" y="12" width="34" height="25" rx="6" fill="#1a3fb4" />
-      <rect x="3" y="10" width="34" height="23" rx="6" fill="#2150dc" />
-      <ellipse cx="13" cy="10" rx="6" ry="3.2" fill="#1a3fb4" />
-      <rect x="7" y="4.5" width="12" height="5.5" fill="#2150dc" />
-      <ellipse cx="13" cy="4.5" rx="6" ry="3.2" fill="#5a82fb" />
-      <path d="M28 2.2l2.2 4.5 4.9.7-3.6 3.4.9 4.9-4.4-2.3-4.4 2.3.9-4.9-3.6-3.4 4.9-.7z" fill="#ffc21f" stroke="#cc8500" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M12 21.5c2.5 3.2 7 4.6 11 3" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className={className}>
+      <defs>
+        <linearGradient id="wb-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4fb3f6" />
+          <stop offset="1" stopColor="#a9dcfb" />
+        </linearGradient>
+        <clipPath id="wb-tile">
+          <rect width="40" height="40" rx="11" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#wb-tile)">
+        <rect width="40" height="40" fill="url(#wb-sky)" />
+        <circle cx="20" cy="24" r="14" fill="#ffd45c" opacity="0.35" />
+        <circle cx="20" cy="24" r="9.5" fill="#ffc93c" />
+        <circle cx="17" cy="21" r="3" fill="#ffe38f" />
+        {/* the brick: three studs on top, then the body */}
+        <rect x="4.5" y="22.5" width="7" height="5" rx="1.6" fill="#2fb36b" />
+        <rect x="16.5" y="22.5" width="7" height="5" rx="1.6" fill="#2fb36b" />
+        <rect x="28.5" y="22.5" width="7" height="5" rx="1.6" fill="#2fb36b" />
+        <rect x="4.5" y="22.5" width="7" height="1.6" rx="0.8" fill="#7ed9a3" />
+        <rect x="16.5" y="22.5" width="7" height="1.6" rx="0.8" fill="#7ed9a3" />
+        <rect x="28.5" y="22.5" width="7" height="1.6" rx="0.8" fill="#7ed9a3" />
+        <rect x="0" y="26.5" width="40" height="14" fill="#2fb36b" />
+        <rect x="0" y="26.5" width="40" height="2" fill="#7ed9a3" />
+        <rect x="0" y="36" width="40" height="5" fill="#1b7545" opacity="0.45" />
+      </g>
     </svg>
   );
 }
 
-export default function Logo() {
+export function Wordmark({ className = "text-ink-900" }: { className?: string }) {
+  return <span aria-hidden className={`font-display text-[25px] font-black leading-none tracking-[-0.04em] ${className}`}>wishbrick</span>;
+}
+
+export default function Logo({ size = 32, className = "text-ink-900" }: { size?: number; className?: string }) {
   return (
     <span className="flex items-center gap-2">
-      <LogoMark />
-      <span className="font-display text-2xl font-semibold tracking-tight text-ink-900">
-        <span className="text-wish-600">Wish</span>
-        <span className="text-coral-500">brick</span>
-      </span>
+      <LogoMark size={size} />
+      <Wordmark className={className} />
       <span className="sr-only">{BRAND.name}</span>
     </span>
   );

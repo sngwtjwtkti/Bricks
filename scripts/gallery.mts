@@ -26,7 +26,7 @@ mkdirSync("public/gallery", { recursive: true });
 const out = ITEMS.map((it) => {
   const m = buildModel(templateBlueprint(it.prompt, it.tier), it.tier);
   if (!process.env.NO_GEO) loadModelGeos(m);
-const img = renderImage(m, { width: 720, height: 540, yaw: it.yaw ?? -30, ss: 2, background: [255, 255, 255, 255] });
+const img = renderImage(m, { width: 960, height: 720, yaw: it.yaw ?? -30, ss: 3, background: [255, 255, 255, 0] });
   writeFileSync(`public/gallery/${it.slug}.png`, encodePng(img));
   console.log(it.slug, m.pieceCount, m.report.ok);
   return { slug: it.slug, prompt: it.prompt, tier: it.tier, title: m.title, pieces: m.pieceCount };

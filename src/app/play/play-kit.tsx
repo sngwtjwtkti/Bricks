@@ -81,7 +81,7 @@ function Connect({ kit }: { kit: PlayKit }) {
         </Step>
         <Step n={3} title="Open the controller">
           Come back to this page and tap the button. It opens the controller that lives on the set and puts this kit's game on it.
-          <a href={url} className="btn-brick mt-3 block px-4 py-3 text-center text-[17px]">Open the controller</a>
+          <a href={url} className="btn-brick mt-3 px-4 py-3 text-center text-[17px]" style={{ display: "flex", width: "100%", justifyContent: "center" }}>Open the controller</a>
           {twoPlayer && (
             <a href={url2} className="mt-2 block rounded-xl border-2 border-ink-900 bg-white px-4 py-2.5 text-center font-extrabold text-ink-900 shadow-[0_3px_0_var(--color-ink-900)]">
               I'm player 2 (on a second phone)

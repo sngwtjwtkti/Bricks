@@ -5,8 +5,8 @@ export const CONTROLLER_CSS = `
  font:16px/1.35 var(--font-sans,"Figtree Variable"),ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
  padding:14px 14px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;
  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.wb-play *{box-sizing:border-box}
-.wb-play button{font:inherit;color:inherit;border:0;cursor:pointer}
+:where(.wb-play) *{box-sizing:border-box}
+:where(.wb-play) button{font:inherit;color:inherit;border:0;cursor:pointer}
 .wb-play b,.wbp-wake,.wbp-hero,.wbp-btn,.wbp-team b{font-family:var(--font-display,"Gabarito Variable"),ui-rounded,system-ui,sans-serif}
 .wbp-top{display:flex;align-items:center;gap:8px}
 .wbp-title{flex:1;min-width:0}
@@ -54,7 +54,7 @@ export const CONTROLLER_CSS = `
 .wbp-bars{width:14px;height:12px;background:linear-gradient(90deg,var(--c1,#555) 0 26%,transparent 26% 37%,var(--c2,#555) 37% 63%,transparent 63% 74%,var(--c3,#555) 74%);clip-path:polygon(0 100%,100% 0,100% 100%)}
 .wbp-bars.b1{--c1:var(--sun)}.wbp-bars.b2{--c1:var(--mint);--c2:var(--mint)}.wbp-bars.b3{--c1:var(--mint);--c2:var(--mint);--c3:var(--mint)}
 .wbp-setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.wbp-node{background:var(--panel);border-radius:14px;padding:8px 10px;display:grid;gap:5px;font-size:13px}
+.wbp-node{background:var(--panel);border-radius:14px;padding:8px 10px;display:grid;gap:5px;font-size:13px;align-content:start}
 .wbp-node>b{font-size:15px}
 .wbp-port{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:6px;color:var(--mut)}
 .wbp-pname{font-weight:800;color:var(--paper)}.wbp-pval{font-size:12px;text-align:right}

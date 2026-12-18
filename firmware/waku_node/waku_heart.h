@@ -13,10 +13,23 @@
 #include <ArduinoJson.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#include <Preferences.h>
+#include <Update.h>
 #include "waku_config.h"
 #include "waku_protocol.h"
 #include "waku_games.h"
 #include "waku_page.h"
+
+// Filled in per order by production (living-kit-contract.md section 3); defaults for hand-built sets.
+#ifndef WAKU_FW
+  #define WAKU_FW "v0.2-dev"
+#endif
+#ifndef WAKU_KIT_ORDER
+  #define WAKU_KIT_ORDER ""
+#endif
+#ifndef WAKU_KIT_ID
+  #define WAKU_KIT_ID ""
+#endif
 
 static const uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static const uint8_t MAX_NODES = 12;
@@ -36,7 +49,12 @@ static QueueHandle_t rxq;
 static WebServer http(80);
 static WebSocketsServer ws(81);
 static JsonDocument game;
-static int gameIdx = 0;
+static int gameIdx = 0;            // index in GAMES, or -1 = the game the phone installed ("kit")
+static Preferences prefs;
+static String kitGame, kitHash, kitId;   // installed from the phone, kept in flash
+static const size_t KIT_GAME_MAX = 12000;
+static int8_t slotOf[16];          // player slot per phone (WebSocket client number), -1 = none
+static uint32_t testUntil = 0;     // self-test running until this time
 static bool awake = false;
 static uint32_t seqOut = 0;
 
@@ -173,21 +191,32 @@ static void runTimers() {
 }
 
 // ---------------------------------------------------------------- phone messages
+static bool listHasScore(JsonArrayConst list) {
+  for (JsonVariantConst v : list) {
+    const char* op = v[0] | "";
+    if (!strcmp(op, "score")) return true;
+    if (!strcmp(op, "after") && listHasScore(v[2].as<JsonArrayConst>())) return true;
+  }
+  return false;
+}
 static void sendGame() {
-  JsonDocument d; d["t"] = "game"; d["id"] = GAMES[gameIdx].id; d["name"] = game["name"];
-  d["controls"] = game["controls"];
+  JsonDocument d; d["t"] = "game"; d["id"] = gameIdx < 0 ? "kit" : GAMES[gameIdx].id; d["name"] = game["name"];
+  d["controls"] = game["controls"]; d["drive"] = game["drive"];
+  bool sc = false; for (JsonVariantConst r : game["rules"].as<JsonArrayConst>()) if (listHasScore(r["do"].as<JsonArrayConst>())) sc = true;
+  d["score"] = sc;
   JsonArray gs = d["games"].to<JsonArray>();
+  if (kitGame.length()) { JsonObject o = gs.add<JsonObject>(); o["id"] = "kit"; o["label"] = "Your kit"; }
   for (uint8_t i = 0; i < NGAMES; i++) { JsonObject o = gs.add<JsonObject>(); o["id"] = GAMES[i].id; o["label"] = GAMES[i].label; }
   wsSend(d);
   JsonDocument w; w["t"] = "awake"; w["v"] = awake; wsSend(w);
 }
 static void loadGame(int i) {
-  if (i < 0 || i >= NGAMES) return;
+  if (i < -1 || i >= NGAMES || (i == -1 && !kitGame.length())) return;
   for (auto& t : timers) t.used = false;
   for (auto& r : nodes) if (r.used) { memset(r.val, 0, sizeof(r.val)); memset(r.fx, 0, sizeof(r.fx)); }
   game.clear();
-  DeserializationError e = deserializeJson(game, GAMES[i].json);
-  if (e) { Serial.printf("Game JSON error: %s\n", e.c_str()); return; }
+  DeserializationError e = i < 0 ? deserializeJson(game, kitGame) : deserializeJson(game, GAMES[i].json);
+  if (e) { Serial.printf("Game JSON error: %s\n", e.c_str()); if (i < 0) loadGame(0); return; }
   gameIdx = i; nScores = 0; awake = false;
   sendGame(); sendScore(); say("Game loaded. Tap Wake it up.");
 }
@@ -199,15 +228,66 @@ static void sendNodes() {
   }
   wsSend(d);
 }
+static void sendInfo(int num = -1) {
+  JsonDocument d; d["t"] = "info"; d["kit"] = kitId.length() ? kitId.c_str() : WAKU_KIT_ID; d["order"] = WAKU_KIT_ORDER;
+  d["fw"] = WAKU_FW; d["ap"] = WAKU_AP_NAME; d["installed"] = gameIdx < 0 ? "kit" : GAMES[gameIdx].id; d["hash"] = kitHash;
+  String s; serializeJson(d, s); if (num < 0) ws.broadcastTXT(s); else ws.sendTXT(num, s);
+}
+static bool hasRule(const char* ev) {
+  for (JsonVariantConst r : game["rules"].as<JsonArrayConst>()) if (!strcmp(r["on"] | "", ev)) return true;
+  return false;
+}
+// Each phone gets a player slot 0..3: first free, or the one it asks for if free.
+static void joinPlayer(uint8_t num, int want) {
+  if (num >= sizeof(slotOf)) return;
+  bool taken[4] = {false, false, false, false};
+  for (uint8_t i = 0; i < sizeof(slotOf); i++) if (i != num && slotOf[i] >= 0) taken[slotOf[i]] = true;
+  int p = (want >= 0 && want < 4 && !taken[want]) ? want : -1;
+  for (int i = 0; p < 0 && i < 4; i++) if (!taken[i]) p = i;
+  if (p < 0) p = 0;   // more than 4 phones: they share player 1
+  slotOf[num] = p;
+  int players = 0; for (uint8_t i = 0; i < sizeof(slotOf); i++) if (slotOf[i] >= 0) players++;
+  JsonDocument d; d["t"] = "you"; d["p"] = p; d["players"] = players; String s; serializeJson(d, s); ws.sendTXT(num, s);
+}
+// The phone hands over the kit's game file; keep it in flash and run it.
+static void installKit(JsonVariantConst m) {
+  String g; serializeJson(m["game"], g);
+  if (g.length() < 20 || g.length() > KIT_GAME_MAX) { say("That game file is too big for the Heart."); return; }
+  JsonDocument test; if (deserializeJson(test, g) || !test["rules"].is<JsonArrayConst>()) { say("That game file didn't read right."); return; }
+  kitGame = g; kitHash = (const char*)(m["hash"] | ""); kitId = (const char*)(m["kit"] | "");
+  prefs.begin("waku", false); prefs.putString("game", kitGame); prefs.putString("hash", kitHash); prefs.putString("kit", kitId); prefs.end();
+  loadGame(-1); sendInfo(); say("Your kit's game is on the set now.");
+}
+
 static void onWs(uint8_t num, WStype_t type, uint8_t* payload, size_t len) {
-  if (type == WStype_CONNECTED) { sendGame(); sendScore(); sendNodes(); return; }
+  if (type == WStype_CONNECTED) { if (num < sizeof(slotOf)) slotOf[num] = -1; sendInfo(num); sendGame(); sendScore(); sendNodes(); return; }
+  if (type == WStype_DISCONNECTED) { if (num < sizeof(slotOf)) slotOf[num] = -1; return; }
   if (type != WStype_TEXT) return;
   JsonDocument m; if (deserializeJson(m, payload, len)) return;
   const char* t = m["t"] | "";
-  if (!strcmp(t, "joy")) { int p = constrain(m["p"] | 0, 0, 3); joys[p].x = m["x"] | 0; joys[p].y = m["y"] | 0; joys[p].at = millis(); }
-  else if (!strcmp(t, "btn")) { if (awake) { char ev[32]; snprintf(ev, sizeof(ev), "btn:%s", (const char*)(m["id"] | "")); fire(ev); } }
+  int mine = num < sizeof(slotOf) && slotOf[num] >= 0 ? slotOf[num] : 0;
+  if (!strcmp(t, "joy")) { int p = constrain(m["p"] | mine, 0, 3); joys[p].x = m["x"] | 0; joys[p].y = m["y"] | 0; joys[p].at = millis(); }
+  else if (!strcmp(t, "btn")) {
+    if (awake) {
+      int p = constrain(m["p"] | 0, 0, 3);   // the old page sends no p and adds "2" to the id itself
+      char ev[40]; snprintf(ev, sizeof(ev), "btn:%s", (const char*)(m["id"] | ""));
+      if (p > 0) { char own[40]; snprintf(own, sizeof(own), "%s%d", ev, p + 1); if (hasRule(own)) strcpy(ev, own); }
+      fire(ev);
+    }
+  }
+  else if (!strcmp(t, "hello")) sendInfo(num);
+  else if (!strcmp(t, "join")) joinPlayer(num, m["want"] | -1);
+  else if (!strcmp(t, "install")) installKit(m.as<JsonVariantConst>());
+  else if (!strcmp(t, "test")) { testUntil = millis() + 1500; say("Self-test: every part moves and lights up once.");
+    for (auto& r : nodes) if (r.used) for (uint8_t i = 0; i < r.n; i++) if (r.ports[i].type == P_LEDS) sendFx(&r, i, FX_FLASH, 0xFFFFFF, 1200); }
+  else if (!strcmp(t, "val")) {   // a slider: {type:"slider", id, target:"node.port", min, max}
+    if (awake) for (JsonVariantConst c : game["controls"].as<JsonArrayConst>()) {
+      if (strcmp(c["type"] | "", "slider") || strcmp(c["id"] | "", m["id"] | "")) continue;
+      NodeRec* r; int idx; if (resolve(c["target"] | "", r, idx)) r->val[idx] = constrain((int)(m["v"] | 0), (int)(c["min"] | 0), (int)(c["max"] | 180));
+    }
+  }
   else if (!strcmp(t, "wake")) { awake = true; fire("wake"); JsonDocument w; w["t"] = "awake"; w["v"] = true; wsSend(w); }
-  else if (!strcmp(t, "load")) { const char* id = m["id"] | ""; for (uint8_t i = 0; i < NGAMES; i++) if (!strcmp(GAMES[i].id, id)) loadGame(i); }
+  else if (!strcmp(t, "load")) { const char* id = m["id"] | ""; if (!strcmp(id, "kit")) loadGame(-1); for (uint8_t i = 0; i < NGAMES; i++) if (!strcmp(GAMES[i].id, id)) loadGame(i); sendInfo(); }
 }
 
 // ---------------------------------------------------------------- radio
@@ -263,6 +343,15 @@ static void streamStates() {
     } else {
       for (uint8_t i = 0; i < r.n; i++) if (r.ports[i].type == P_MOTOR) m.val[i] = 0;   // asleep: wheels still
     }
+    if ((int32_t)(testUntil - now) > 0) {    // self-test: 3 steps of 500 ms, every output once
+      uint8_t ph = (testUntil - now) / 500;   // 2, 1, 0
+      for (uint8_t i = 0; i < r.n; i++) {
+        uint8_t k = r.ports[i].type;
+        if (k == P_SERVO) m.val[i] = ph == 2 ? 120 : ph == 1 ? 60 : 90;
+        else if (k == P_MOTOR) m.val[i] = ph == 2 ? 40 : ph == 1 ? -40 : 0;
+        else if (k == P_SWITCH || k == P_LIGHT) m.val[i] = ph == 1 ? 1 : 0;
+      }
+    }
     esp_now_send(BCAST, (uint8_t*)&m, sizeof(Hdr) + 1 + 2 * MAX_PORTS);
   }
 }
@@ -281,10 +370,27 @@ static void heartSetup() {
   esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BCAST, 6);
   peer.channel = WAKU_CHANNEL; peer.ifidx = WIFI_IF_AP; peer.encrypt = false; esp_now_add_peer(&peer);
   esp_now_register_recv_cb(onRecv);
-  http.on("/", []() { http.send_P(200, "text/html", CONTROLLER_HTML); });
+  for (auto& s : slotOf) s = -1;
+  prefs.begin("waku", true); kitGame = prefs.getString("game", ""); kitHash = prefs.getString("hash", ""); kitId = prefs.getString("kit", ""); prefs.end();
+  http.on("/", []() {
+    http.sendHeader("Content-Encoding", "gzip"); http.sendHeader("Cache-Control", "no-cache");
+    http.send_P(200, "text/html", (const char*)CONTROLLER_HTML_GZ, CONTROLLER_HTML_GZ_LEN);
+  });
+  // Firmware update from the controller page: POST /update with the .bin as a file field.
+  http.on("/update", HTTP_POST, []() {
+    bool ok = !Update.hasError();
+    http.sendHeader("Connection", "close"); http.send(ok ? 200 : 500, "text/plain", ok ? "OK" : Update.errorString());
+    if (ok) { delay(300); ESP.restart(); }
+  }, []() {
+    HTTPUpload& u = http.upload();
+    if (u.status == UPLOAD_FILE_START) { awake = false; if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial); }
+    else if (u.status == UPLOAD_FILE_WRITE) { if (Update.write(u.buf, u.currentSize) != u.currentSize) Update.printError(Serial); }
+    else if (u.status == UPLOAD_FILE_END) { if (!Update.end(true)) Update.printError(Serial); }
+    else if (u.status == UPLOAD_FILE_ABORTED) Update.abort();
+  });
   http.onNotFound([]() { http.sendHeader("Location", "/"); http.send(302); });
   http.begin(); ws.begin(); ws.onEvent(onWs);
-  loadGame(0);
+  loadGame(kitGame.length() ? -1 : 0);
   Serial.printf("Heart ready. Join Wi-Fi %s and open http://%s\n", WAKU_AP_NAME, WiFi.softAPIP().toString().c_str());
 }
 static void heartLoop() {

@@ -1,0 +1,38 @@
+# Compiles the WAKU Engine firmware for every board role, so a change can't break a set's boards.
+# Runs only when firmware/ or the controller (src/lib/play, which is baked into the Heart's page) changes.
+# The Heart's .bin is kept as a download (Actions > this run > Artifacts) for the controller's
+# "Update the Heart's firmware" button.
+name: firmware
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/**", "src/lib/play/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**", "src/lib/play/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the esp32 core and libraries
+        run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32@3.3.13 --additional-urls $URL
+          arduino-cli lib install "Adafruit NeoPixel" "ArduinoJson" "WebSockets" "Adafruit SSD1306" "Adafruit GFX Library"
+      - name: Compile every role
+        run: |
+          set -e
+          for role in ROLE_HEART ROLE_STRIKER ROLE_STADIUM ROLE_SLEIGH ROLE_HOUSE1 ROLE_TREE; do
+            rm -rf /tmp/sk && mkdir -p /tmp/sk/waku_node && cp firmware/waku_node/* /tmp/sk/waku_node/
+            sed -i "s/^#define WAKU_ROLE .*/#define WAKU_ROLE $role/" /tmp/sk/waku_node/waku_config.h
+            echo "== $role"
+            arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --output-dir build/$role /tmp/sk/waku_node
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waku-heart-firmware
+          path: build/ROLE_HEART/waku_node.ino.bin

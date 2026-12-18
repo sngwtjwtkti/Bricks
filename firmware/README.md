@@ -16,7 +16,7 @@ One firmware runs on every part. Each part tells the Heart what it has
 | `firmware/waku_node/waku_ports.h` | Motors, servos, lights, sensors, and the safety stop. |
 | `firmware/waku_node/waku_protocol.h` | The radio messages between parts (ESP-NOW). |
 | `firmware/waku_node/waku_games.h` | The games: Kickoff soccer and Santa's village. |
-| `firmware/waku_node/waku_page.h` | The controller page your phone opens. |
+| `firmware/waku_node/waku_page.h` | The controller page your phone opens (generated from `src/lib/play` by `scripts/build-controller.mts`; don't edit by hand). |
 
 ## Upload in 6 steps
 
@@ -35,10 +35,26 @@ One firmware runs on every part. Each part tells the Heart what it has
 2. On your phone, join Wi-Fi **WAKU-HEART** (password `wakeitup`).
 3. Open **http://192.168.4.1**. Tap **Wake it up**.
 
+Or, from the Wishbrick site: open **Play** (or **Try the controls** on a design), tap
+**Connect your set**, then **Open the controller**. That opens the same page on the set and puts
+that kit's game on the Heart (kept in flash, listed as "Your kit" in the game menu).
+
+The controller's **⋯** menu switches games, runs **Check every part** (each motor, servo, switch
+and light moves once) and has **Update the Heart's firmware**: pick a `.bin` and the Heart flashes
+itself and restarts. Each firmware change is compiled for every role by GitHub Actions
+(`.github/workflows/firmware.yml`); the Heart's `.bin` is in that run's Artifacts.
+
 ## Two players
 
-The first phone drives the orange striker at **http://192.168.4.1**. A second phone
-on the same Wi-Fi drives the cyan rival at **http://192.168.4.1/?p=2**.
+Every phone that opens the controller gets its own player number (shown top right; tap it to
+swap). In Kickoff, player 1 drives the orange striker and player 2 the cyan rival.
+**http://192.168.4.1/?p=2** still asks for player 2 directly.
+
+## Testing the controller without boards
+
+`npx -y -p esbuild -p tsx -p ws tsx scripts/mock-heart.mts` runs a pretend Heart on your computer
+(same rules engine as the site's simulated set) and serves the page at http://localhost:8080.
+`scripts/test-controller.mts` checks the whole phone-to-Heart conversation against it.
 
 ## Wiring notes (checked Dec 18)
 

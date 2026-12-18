@@ -10,11 +10,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { bagCount, openBag, useBag } from "./bag";
-import { IconBag, IconBricks, IconClose, IconFigure, IconGift, IconGrid, IconMenu, IconPlus, IconSearch, IconStore, IconUser } from "./icons";
+import { IconBag, IconBricks, IconClose, IconFigure, IconGamepad, IconGift, IconGrid, IconMenu, IconPlus, IconSearch, IconStore, IconUser } from "./icons";
 import { Hills } from "./brand";
 import Logo from "./logo";
 
-const APP_ROUTES = ["/create", "/mine", "/bag"];
+const APP_ROUTES = ["/create", "/mine", "/bag", "/play"];
 const isApp = (p: string) => APP_ROUTES.some((r) => p === r || p.startsWith(`${r}/`));
 
 function BagBadge({ size = 22 }: { size?: number }) {
@@ -101,6 +101,7 @@ function MenuDrawer({ close, signedIn, isAdmin }: { close: () => void; signedIn:
     ["/shop?group=characters", "Characters", <IconGrid key="ch" />],
     ["/figure", "Your own figure", <IconFigure key="f" />],
     ["/gift-cards", "Gift cards", <IconGift key="g" />],
+    ["/play", "Play your kits", <IconGamepad key="p" />],
     ["/mine", "Mine", <IconBricks key="m" />],
   ];
   return (

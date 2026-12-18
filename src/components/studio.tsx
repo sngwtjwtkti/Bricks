@@ -507,36 +507,36 @@ function FlatView({ model, visible, highlight }: { model: Model; visible: number
   );
 }
 
-const FIRMWARE_URL = "https://github.com/sngwtjwtkti/bricks/tree/claude/brick-kit-platform-n63iu4/firmware";
+const FIRMWARE_URL = "https://github.com/sngwtjwtkti/bricks/tree/main/firmware";
 const KIND_LABEL = { heart: "The Heart", roller: "Drives", spark: "Smart part" } as const;
 
 /** Bring to life: what moves, lights up and senses in this design, the electronics and the game. */
 function LifePanel({ d }: { d: DesignData }) {
   const plan = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
-  if (!plan) return <p className="text-sm text-stone-600">The plan appears when the design is ready.</p>;
+  if (!plan) return <p className="text-sm text-ink-600">The plan appears when the design is ready.</p>;
   const v = d.shownVersion ?? d.version;
   const buttons = plan.game.controls.filter((c) => c.type === "button");
   const joystick = plan.game.controls.some((c) => c.type === "joystick");
   return (
     <div className="max-h-[560px] space-y-4 overflow-auto text-sm">
       <div>
-        <p className="font-semibold text-stone-900">Bring it to life</p>
-        <p className="text-stone-600">{plan.summary}</p>
+        <p className="font-semibold text-ink-900">Bring it to life</p>
+        <p className="text-ink-600">{plan.summary}</p>
       </div>
       <ul className="space-y-2">
         {plan.nodes.map((n) => (
-          <li key={n.id} className="rounded-xl bg-stone-50 px-3 py-2">
+          <li key={n.id} className="rounded-xl border-2 border-ink-100 bg-white px-3 py-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-stone-900">{n.label}</span>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${n.kind === "heart" ? "bg-stone-900 text-white" : "bg-orange-100 text-orange-800"}`}>{KIND_LABEL[n.kind]}</span>
+              <span className="font-medium text-ink-900">{n.label}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${n.kind === "heart" ? "bg-ink-900 text-white" : "bg-sun-100 text-ink-900"}`}>{KIND_LABEL[n.kind]}</span>
             </div>
-            <p className="text-xs text-stone-500">{n.hides}</p>
+            <p className="text-xs text-ink-500">{n.hides}</p>
             {n.ports.length > 0 && (
               <ul className="mt-1 space-y-0.5">
                 {n.ports.map((p) => (
                   <li key={p.name} className="flex justify-between gap-2 text-xs">
-                    <span className="text-stone-700">{p.does}</span>
-                    <span className="shrink-0 font-mono text-stone-400">{p.pin}</span>
+                    <span className="text-ink-700">{p.does}</span>
+                    <span className="shrink-0 font-mono text-ink-400">{p.pin}</span>
                   </li>
                 ))}
               </ul>
@@ -545,37 +545,37 @@ function LifePanel({ d }: { d: DesignData }) {
         ))}
       </ul>
       <div>
-        <p className="font-semibold text-stone-900">On your phone</p>
+        <p className="font-semibold text-ink-900">On your phone</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
-          {joystick && <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs text-sky-900">Joystick</span>}
-          {buttons.map((b) => <span key={b.id} className="rounded-full bg-orange-100 px-2.5 py-1 text-xs text-orange-900">{b.label}</span>)}
-          <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700">Wake it up</span>
+          {joystick && <span className="rounded-full bg-wish-100 px-2.5 py-1 text-xs font-semibold text-wish-900">Joystick</span>}
+          {buttons.map((b) => <span key={b.id} className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-ink-900">{b.label}</span>)}
+          <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs text-ink-700">Wake it up</span>
         </div>
       </div>
       <div>
         <div className="flex items-baseline justify-between">
-          <p className="font-semibold text-stone-900">Electronics</p>
-          <p className="font-semibold text-stone-900">{money(Math.round(plan.electronicsUsd * 100))}</p>
+          <p className="font-semibold text-ink-900">Electronics</p>
+          <p className="font-semibold text-ink-900">{money(Math.round(plan.electronicsUsd * 100))}</p>
         </div>
         <table className="mt-1 w-full text-xs">
           <tbody>
             {plan.bom.map((l) => (
-              <tr key={l.id} className="border-b border-stone-100">
-                <td className="py-1 pr-2 text-stone-700">{l.name}</td>
-                <td className="py-1 text-right text-stone-500">×{l.qty}</td>
-                <td className="py-1 pl-2 text-right text-stone-700">{money(Math.round(l.total * 100))}</td>
+              <tr key={l.id} className="border-b border-ink-100">
+                <td className="py-1 pr-2 text-ink-700">{l.name}</td>
+                <td className="py-1 text-right text-ink-500">×{l.qty}</td>
+                <td className="py-1 pl-2 text-right text-ink-700">{money(Math.round(l.total * 100))}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-1 text-xs text-stone-400">Prototype parts that plug together without soldering. Typical shop prices; check before buying.</p>
+        <p className="mt-1 text-xs text-ink-400">Prototype parts that plug together without soldering. Typical shop prices; check before buying.</p>
       </div>
-      {plan.notes.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-stone-600">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      {plan.notes.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-ink-600">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       <div className="space-y-2">
-        <a href={`/api/designs/${d.id}/files/waku?v=${v}`} onClick={() => track("file_download", { format: "waku" })} className="block rounded-xl bg-stone-900 px-3 py-2 text-center font-semibold text-white">Download the firmware set file</a>
-        <a href={`/api/designs/${d.id}/files/life?v=${v}`} onClick={() => track("file_download", { format: "life" })} className="block rounded-xl border border-stone-200 px-3 py-2 text-center text-stone-800 hover:border-orange-400">Download the full plan (JSON)</a>
-        <p className="text-xs text-stone-500">
-          Put the set file in the <a className="text-orange-700 underline" href={FIRMWARE_URL}>WAKU Engine firmware</a> folder and load it onto each board; the firmware README walks through it.
+        <a href={`/api/designs/${d.id}/files/waku?v=${v}`} onClick={() => track("file_download", { format: "waku" })} className="btn-brick btn-blue block px-3 py-2 text-center">Download the firmware set file</a>
+        <a href={`/api/designs/${d.id}/files/life?v=${v}`} onClick={() => track("file_download", { format: "life" })} className="block rounded-xl border-2 border-ink-100 bg-white px-3 py-2 font-semibold shadow-[0_3px_0_var(--color-ink-100)] text-center text-ink-800 hover:border-wish-300">Download the full plan (JSON)</a>
+        <p className="text-xs text-ink-500">
+          Put the set file in the <a className="text-wish-700 underline" href={FIRMWARE_URL}>WAKU Engine firmware</a> folder and load it onto each board; the firmware README walks through it.
         </p>
       </div>
     </div>

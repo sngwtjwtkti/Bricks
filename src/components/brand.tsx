@@ -84,12 +84,12 @@ export function StudType({ text, size = 6, color = "mix", className = "", as: Ta
           const X = x * p, Y = y * p;
           return (
             <g key={`${x}-${y}`}>
-              <rect x={X + 0.4} y={Y + 1.2} width={p - 0.8} height={p - 0.8} rx={1.6} fill={dark} />
-              <rect x={X + 0.4} y={Y + 0.2} width={p - 0.8} height={p - 0.8} rx={1.6} fill={face} />
-              <rect x={X + 1.4} y={Y + 0.9} width={p - 2.8} height={1.1} rx={0.55} fill={light} opacity={0.75} />
-              <circle cx={X + p / 2} cy={Y + p / 2 + 0.5} r={2.5} fill={dark} opacity={0.35} />
-              <circle cx={X + p / 2} cy={Y + p / 2} r={2.5} fill={face} />
-              <circle cx={X + p / 2 - 0.7} cy={Y + p / 2 - 0.8} r={1} fill={light} opacity={0.9} />
+              <rect x={X + 0.2} y={Y + 1} width={p - 0.4} height={p - 0.2} rx={1.2} fill={dark} />
+              <rect x={X + 0.2} y={Y + 0.1} width={p - 0.4} height={p - 0.6} rx={1.2} fill={face} />
+              <rect x={X + 1} y={Y + 0.7} width={p - 2} height={1} rx={0.5} fill={light} opacity={0.6} />
+              <circle cx={X + p / 2} cy={Y + p / 2 + 0.6} r={2.7} fill={dark} opacity={0.22} />
+              <circle cx={X + p / 2} cy={Y + p / 2} r={2.7} fill={face} />
+              <circle cx={X + p / 2 - 0.8} cy={Y + p / 2 - 0.9} r={1} fill={light} opacity={0.7} />
             </g>
           );
         })}

@@ -77,6 +77,17 @@ static NodeRec* findOrAdd(const char* name) {
   for (auto& x : nodes) if (!x.used) { x = NodeRec(); x.used = true; strncpy(x.name, name, NAME_LEN - 1); return &x; }
   return nullptr;
 }
+// The Heart's own ports (waku_ports.h) live in the node table like any other part, as "self".
+static NodeRec* self = nullptr;
+static void selfRegister() {
+  self = findOrAdd(NODE_NAME); if (!self) return;
+  self->n = min<uint8_t>(NPORTS, MAX_PORTS);
+  for (uint8_t i = 0; i < self->n; i++) {
+    memset(&self->ports[i], 0, sizeof(PortInfo));
+    strncpy(self->ports[i].name, PORTS[i].name, PNAME_LEN - 1); self->ports[i].type = PORTS[i].type; self->ports[i].count = PORTS[i].count;
+  }
+  self->lastSeen = millis();
+}
 static int portIndex(NodeRec* r, const char* port) {
   if (!r) return -1;
   for (uint8_t i = 0; i < r->n; i++) if (!strncmp(r->ports[i].name, port, PNAME_LEN)) return i;
@@ -101,11 +112,13 @@ static void say(const char* m) { JsonDocument d; d["t"] = "say"; d["m"] = m; wsS
 static void sound(const char* n) { JsonDocument d; d["t"] = "sound"; d["n"] = n; wsSend(d); }
 
 static void sendFx(NodeRec* r, int idx, uint8_t fx, uint32_t color, uint16_t ms) {
+  if (r == self) { portsFx(idx, fx, color, ms); return; }
   MsgFx m; fillHdr(m.h, MSG_FX, r->name, ++seqOut); m.port = idx; m.fx = fx; m.color = color; m.ms = ms;
   esp_now_send(BCAST, (uint8_t*)&m, sizeof(m));
 }
 
 static void sendText(NodeRec* r, int idx, const char* text, uint8_t size) {
+  if (r == self) { portsText(idx, size, text); return; }
   MsgText m; memset(&m, 0, sizeof(m)); fillHdr(m.h, MSG_TEXT, r->name, ++seqOut);
   m.port = idx; m.size = size; strncpy(m.text, text, sizeof(m.text) - 1);
   esp_now_send(BCAST, (uint8_t*)&m, sizeof(m));
@@ -352,6 +365,7 @@ static void streamStates() {
         else if (k == P_SWITCH || k == P_LIGHT) m.val[i] = ph == 1 ? 1 : 0;
       }
     }
+    if (&r == self) { r.lastSeen = now; portsApply(m.val, m.n); continue; }   // the Heart's own ports
     esp_now_send(BCAST, (uint8_t*)&m, sizeof(Hdr) + 1 + 2 * MAX_PORTS);
   }
 }
@@ -390,16 +404,27 @@ static void heartSetup() {
   });
   http.onNotFound([]() { http.sendHeader("Location", "/"); http.send(302); });
   http.begin(); ws.begin(); ws.onEvent(onWs);
+  selfRegister();
   loadGame(kitGame.length() ? -1 : 0);
   Serial.printf("Heart ready. Join Wi-Fi %s and open http://%s\n", WAKU_AP_NAME, WiFi.softAPIP().toString().c_str());
 }
 static void heartLoop() {
-  static uint32_t tStream = 0, tFx = 0, tNodes = 0;
+  static uint32_t tStream = 0, tFx = 0, tNodes = 0, tLeds = 0;
   http.handleClient(); ws.loop();
   Pkt p; while (xQueueReceive(rxq, &p, 0) == pdTRUE) handlePacket(p);
+  // the Heart's own sensors fire events like any part's
+  int16_t v; int port = portsPollInputs(v);
+  if (port >= 0 && v == 1 && awake && self) {
+    uint8_t pt = PORTS[port].type;
+    char ev[40]; const char* kind = pt == P_BEAM ? "beam" : pt == P_TOUCH ? "touch" : pt == P_ANALOG ? "sensor" : "button";
+    snprintf(ev, sizeof(ev), "%s:%s.%.*s", kind, NODE_NAME, PNAME_LEN, PORTS[port].name);
+    fire(ev);
+  }
+  portsFailsafe();
   runTimers();
   uint32_t now = millis();
   if (now - tStream >= STREAM_MS) { tStream = now; streamStates(); }
   if (now - tFx >= FX_RESEND_MS) { tFx = now; resendFx(); }
   if (now - tNodes >= 1000) { tNodes = now; sendNodes(); }
+  if (now - tLeds >= 20) { tLeds = now; renderLeds(); }
 }

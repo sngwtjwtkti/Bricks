@@ -1,5 +1,5 @@
 // ============================================================================
-//  WAKU Engine v0 - port drivers (runs on every part except the Heart)
+//  WAKU Engine v0 - port drivers (runs on every part, the Heart included)
 //
 //  Turns numbers from the Heart into real movement and light, reads sensors,
 //  and stops everything safely if the Heart goes quiet.
@@ -125,6 +125,8 @@ static void portsText(uint8_t port, uint8_t size, const char* text) {
 
 static void portsFx(uint8_t port, uint8_t fx, uint32_t color, uint16_t ms) {
   if (port >= NPORTS || PORTS[port].type != P_LEDS) return;
+  // the Heart resends lasting effects now and then: keep the animation running smoothly
+  if (ms == 0 && RT[port].fx == fx && RT[port].color == color && RT[port].fxMs == 0) return;
   RT[port].fx = fx; RT[port].color = color; RT[port].fxMs = ms; RT[port].fxStart = millis();
 }
 

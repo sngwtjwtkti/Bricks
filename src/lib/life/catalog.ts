@@ -63,10 +63,15 @@ export const ELEC = {
   wall_adapter: m({ name: "USB wall charger, 5 V 2 A", primitive: "power", port: null, usd: 6, mA: 0, v0: true, why: "Powers the Heart", buy: "5V 2A USB charger" }),
   lipo: m({ name: "1-cell LiPo with protection, 500 mAh", primitive: "power", port: null, usd: 5, mA: 0, v0: false, why: "Built-in battery for the production parts", buy: "503035 LiPo PCM" }),
   // connect
-  breadboard: m({ name: "Mini breadboard, 170 holes", primitive: "connect", port: null, usd: 1.5, mA: 0, v0: true, why: "Plugs the wires together, no soldering", buy: "170 tie-point mini breadboard" }),
+  breadboard: m({ name: "Half breadboard, 400 holes, with power rails", primitive: "connect", port: null, usd: 3, mA: 0, v0: true, why: "Plugs the wires together, no soldering", buy: "400 tie-point half breadboard" }),
   jumpers: m({ name: "Jumper wire pack (male-male and male-female)", primitive: "connect", port: null, usd: 5, mA: 0, v0: true, why: "All the connections", buy: "dupont jumper wires 40 pcs" }),
   usb_cable: m({ name: "Short USB-C cable", primitive: "connect", port: null, usd: 3, mA: 0, v0: true, why: "Power and loading the code", buy: "USB-C cable 30cm" }),
   servo_ext: m({ name: "Servo extension cable 30 cm", primitive: "connect", port: null, usd: 0.5, mA: 0, v0: true, why: "Reach motors far from the board", buy: "servo extension 30cm" }),
+  capacitor: m({ name: "Capacitor 1000 µF 10 V", primitive: "connect", port: null, usd: 0.4, mA: 0, v0: true, why: "Across the + and − rails of a board with motors, so starting servos can't restart it", buy: "1000uF 10V electrolytic capacitor" }),
+  diode: m({ name: "Diode 1N4001", primitive: "connect", port: null, usd: 0.2, mA: 0, v0: true, why: "In the LED strips' 5 V wire, so the board's 3.3 V data reads clearly", buy: "1N4001 diode" }),
+  resistor: m({ name: "Resistor 330 Ω (LED data) or 1 kΩ (MP3 player)", primitive: "connect", port: null, usd: 0.05, mA: 0, v0: true, why: "Protects the data line of each LED strip and the MP3 player", buy: "330 ohm + 1k resistor pack" }),
+  mosfet: m({ name: "Small MOSFET switch module (3 pins: IN, V+, GND)", primitive: "connect", port: null, usd: 1, mA: 0, v0: true, why: "Lets a board pin run a fan or lamp cluster that needs more current than a pin gives", buy: "IRLZ44N or AO3400 MOSFET module" }),
+  wheels: m({ name: "Pair of brick wheels with tyres, cross-axle hub, about 30 mm", primitive: "mechanics", port: null, usd: 2, mA: 0, v0: true, why: "The Roller base's drive wheels, straight on the servos' axles", buy: "brick compatible wheel 30mm cross axle" }),
   // mechanics (brick-compatible)
   turntable: m({ name: "Brick turntable 4x4", primitive: "mechanics", port: null, usd: 1, mA: 0, v0: true, why: "Lets a group of figures or a tower top turn", buy: "turntable 4x4 brick compatible" }),
   track_loop: m({ name: "Brick train track, small loop", primitive: "mechanics", port: null, usd: 15, mA: 0, v0: true, why: "A flight path for sleighs, dragons and planes on pillars", buy: "brick compatible train track curves + straights" }),

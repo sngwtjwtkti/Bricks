@@ -1,11 +1,15 @@
 "use client";
-/** The describe box from the sketch: text, + (kit size and photo), mic (speak it) and send, with idea chips under it. */
+/**
+ * The describe box from the sketch: text, + (kit size and photo), mic (speak it) and send, with idea chips under it.
+ * A photo is read on the phone (what it is and its colours) and turned into words for the designer; it is never uploaded.
+ */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { KIT_PRICES, money } from "@/lib/pricing";
 import { track } from "./analytics";
-import { IconArrowUp, IconCamera, IconCheck, IconMic, IconPlus } from "./icons";
+import { IconArrowUp, IconCamera, IconCheck, IconClose, IconMic, IconPlus } from "./icons";
+import { photoPrompt, photoSubject, type PhotoHints } from "@/lib/life/intent";
 
 export const IDEAS = ["A castle with a dragon", "A soccer stadium", "A lighthouse on an island", "A birthday cake", "A friendly green dinosaur", "A pirate ship", "A tiny house with a garden", "A rocket and astronauts"];
 type Tier = "small" | "medium" | "large";
@@ -23,6 +27,26 @@ export default function DescribeBox({ autoFocus = false, initial = "", compact =
   const [listening, setListening] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
   const rec = useRef<Rec | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; hints: PhotoHints | null } | null>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
+  const words = photo?.hints ? photoPrompt(prompt, photo.hints) : prompt;
+
+  const pickPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setMenu(false);
+    setErr(null);
+    const url = URL.createObjectURL(f);
+    setPhoto({ url, hints: null });
+    try {
+      const { readPhoto } = await import("@/lib/life/photo-read");
+      const hints = await readPhoto(f);
+      setPhoto({ url, hints });
+      track("design_photo_read", { found: hints.labels.length > 0 });
+    } catch {
+      setPhoto(null);
+      setErr("That picture couldn't be read. Try a JPEG or PNG photo.");
+    }
+  };
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -61,10 +85,10 @@ export default function DescribeBox({ autoFocus = false, initial = "", compact =
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (prompt.trim().length < 3 || busy) return;
+    if (words.trim().length < 3 || busy || (photo && !photo.hints)) return;
     setErr(null);
     setBusy(true);
-    const res = await fetch("/api/designs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, tier }) });
+    const res = await fetch("/api/designs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: words.slice(0, 500), tier }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       setErr(data.error?.message ?? "Something went wrong.");
@@ -104,6 +128,17 @@ export default function DescribeBox({ autoFocus = false, initial = "", compact =
           placeholder="A dragon who is scared of mice…"
           className="block w-full resize-none bg-transparent px-2.5 pt-1.5 text-[18px] font-semibold leading-snug text-ink-900 outline-none placeholder:font-medium placeholder:text-ink-400"
         />
+        {photo && (
+          <div className="mx-1 mt-1 flex items-center gap-2 rounded-2xl bg-cream p-1.5 pr-2">
+            <img src={photo.url} alt="Your photo" className="h-10 w-10 rounded-xl object-cover" />
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-700">
+              {!photo.hints ? "Reading your photo…" : `From your photo: ${photoSubject(photo.hints) ?? "its colours"}${photo.hints.colors?.length ? ` · ${photo.hints.colors.join(", ")}` : ""}`}
+            </span>
+            <button type="button" aria-label="Remove the photo" onClick={() => { URL.revokeObjectURL(photo.url); setPhoto(null); }} className="grid h-7 w-7 place-items-center rounded-full text-ink-500 hover:bg-white">
+              <IconClose size={16} />
+            </button>
+          </div>
+        )}
         <div className="mt-2 flex items-center gap-2">
           <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="More options" className={`${round} ${menu ? "rotate-45 bg-ink-900 text-white" : "bg-cream text-ink-800 hover:bg-clay-100"}`}>
             <IconPlus size={20} />
@@ -116,7 +151,7 @@ export default function DescribeBox({ autoFocus = false, initial = "", compact =
           <span className="ml-1 truncate text-xs font-bold text-ink-400">
             {KIT_PRICES[tier].label} · {money(KIT_PRICES[tier].cents).replace(".00", "")}
           </span>
-          <button disabled={busy || prompt.trim().length < 3} aria-label="Design it" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral-500 text-white shadow-[0_3px_0_var(--color-coral-700)] transition hover:bg-coral-400 active:translate-y-0.5 disabled:bg-ink-200 disabled:shadow-[0_3px_0_var(--color-ink-300)]">
+          <button disabled={busy || words.trim().length < 3 || (!!photo && !photo.hints)} aria-label="Design it" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral-500 text-white shadow-[0_3px_0_var(--color-coral-700)] transition hover:bg-coral-400 active:translate-y-0.5 disabled:bg-ink-200 disabled:shadow-[0_3px_0_var(--color-ink-300)]">
             {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <IconArrowUp size={22} />}
           </button>
         </div>
@@ -131,12 +166,16 @@ export default function DescribeBox({ autoFocus = false, initial = "", compact =
                 </button>
               ))}
             </div>
-            <Link href="/figure?tab=photo" className="mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-ink-800 hover:text-coral-600">
+            <button type="button" onClick={() => fileIn.current?.click()} className="mt-3 flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-left text-sm font-bold text-ink-800 hover:text-coral-600">
+              <IconCamera size={18} /> Build it from a photo
+            </button>
+            <Link href="/figure?tab=photo" className="mt-2 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-bold text-ink-800 hover:text-coral-600">
               <IconCamera size={18} /> Make a figure from a photo
             </Link>
           </div>
         )}
       </div>
+      <input ref={fileIn} type="file" accept="image/*" className="hidden" onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
       {err && <p className="mt-3 rounded-xl bg-coral-50 px-4 py-2 text-sm font-semibold text-coral-700">{err}</p>}
       <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {IDEAS.map((i) => (

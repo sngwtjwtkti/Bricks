@@ -5,6 +5,7 @@ import { loadModelGeos } from "./engine/partgeo-node";
 import { toBrickLinkXml, toCsv, toLdr } from "./engine/export";
 import { drawingToSvg, renderModel } from "./engine/render";
 import { firmwareHeader, planLife } from "./life/plan";
+import { kitGuide } from "./life/guide";
 import type { VersionRow } from "./store";
 
 export const FORMATS = {
@@ -15,6 +16,7 @@ export const FORMATS = {
   svg: { type: "image/svg+xml", ext: "svg", label: "Picture (SVG)" },
   life: { type: "application/json; charset=utf-8", ext: "life.json", label: "Bring to life plan: electronics, wiring and game (JSON)" },
   waku: { type: "text/x-c; charset=utf-8", ext: "h", label: "Firmware set file (waku_generated.h) for WAKU Engine v0" },
+  guide: { type: "text/markdown; charset=utf-8", ext: "guide.md", label: "Living kit guide: boards, wiring hole by hole, build steps, parts (Markdown)" },
 } as const;
 export type Format = keyof typeof FORMATS;
 
@@ -41,5 +43,7 @@ export async function makeFile(v: VersionRow, format: Format, prompt: string, de
       return JSON.stringify(planLife(v.model, prompt), null, 2);
     case "waku":
       return firmwareHeader(planLife(v.model, prompt));
+    case "guide":
+      return kitGuide(planLife(v.model, prompt), prompt);
   }
 }

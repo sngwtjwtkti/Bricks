@@ -523,6 +523,23 @@ function LifePanel({ d }: { d: DesignData }) {
         <p className="font-semibold text-ink-900">Bring it to life</p>
         <p className="text-ink-600">{plan.summary}</p>
       </div>
+      {plan.abilities && plan.abilities.length > 0 && (
+        <div>
+          <p className="font-semibold text-ink-900">What it does</p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {plan.abilities.filter((a) => a.ports.length).map((a) => (
+              <li key={a.id} className="flex justify-between gap-2">
+                <span className="text-ink-700">{a.label}</span>
+                {!a.asked && <span className="shrink-0 text-ink-400">added</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-xs font-semibold text-ink-500">
+        {plan.nodes.length} board{plan.nodes.length === 1 ? "" : "s"}
+        {plan.boardsBefore && plan.boardsBefore > plan.nodes.length ? ` (shared from ${plan.boardsBefore}, to keep the price down)` : ""}
+      </p>
       <ul className="space-y-2">
         {plan.nodes.map((n) => (
           <li key={n.id} className="rounded-xl border-2 border-ink-100 bg-white px-3 py-2">
@@ -530,7 +547,7 @@ function LifePanel({ d }: { d: DesignData }) {
               <span className="font-medium text-ink-900">{n.label}</span>
               <span className={`rounded-full px-2 py-0.5 text-xs ${n.kind === "heart" ? "bg-ink-900 text-white" : "bg-sun-100 text-ink-900"}`}>{KIND_LABEL[n.kind]}</span>
             </div>
-            <p className="text-xs text-ink-500">{n.hides}</p>
+            <p className="text-xs text-ink-500">{plan.fit?.find((f) => f.node === n.id)?.bay.where ?? n.hides}</p>
             {n.ports.length > 0 && (
               <ul className="mt-1 space-y-0.5">
                 {n.ports.map((p) => (
@@ -574,6 +591,7 @@ function LifePanel({ d }: { d: DesignData }) {
       {plan.notes.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-ink-600">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       <div className="space-y-2">
         <a href={`/api/designs/${d.id}/files/waku?v=${v}`} onClick={() => track("file_download", { format: "waku" })} className="btn-brick btn-blue block px-3 py-2 text-center">Download the firmware set file</a>
+        <a href={`/api/designs/${d.id}/files/guide?v=${v}`} onClick={() => track("file_download", { format: "guide" })} className="block rounded-xl border-2 border-ink-100 bg-white px-3 py-2 font-semibold shadow-[0_3px_0_var(--color-ink-100)] text-center text-ink-800 hover:border-wish-300">Download the wiring and build guide</a>
         <a href={`/api/designs/${d.id}/files/life?v=${v}`} onClick={() => track("file_download", { format: "life" })} className="block rounded-xl border-2 border-ink-100 bg-white px-3 py-2 font-semibold shadow-[0_3px_0_var(--color-ink-100)] text-center text-ink-800 hover:border-wish-300">Download the full plan (JSON)</a>
         <p className="text-xs text-ink-500">
           Put the set file in the <a className="text-wish-700 underline" href={FIRMWARE_URL}>WAKU Engine firmware</a> folder and load it onto each board; the firmware README walks through it.

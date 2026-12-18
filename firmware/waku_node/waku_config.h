@@ -43,10 +43,10 @@
 // stop, nudge MOTOR_STOP_US by 10 at a time (for example 1490 or 1510).
 #define MOTOR_STOP_US    1500
 #define MOTOR_SPAN_US    1000   // full speed = stop +/- this many microseconds
-// Legs and keepers: the grey Geekservo is a 270-degree servo (500..2500 us).
-// If you use a 180-degree servo instead, change this to 180. Games always use
-// real degrees 0..180 with 90 = the middle of the servo's travel.
-#define SERVO_RANGE_DEG  270
+// Legs and keepers: the Kickoff parts list uses 180-degree Geekservos.
+// If yours is the grey 270-degree Geekservo, change this to 270. Games always
+// use real degrees 0..180 with 90 = the middle of the servo's travel.
+#define SERVO_RANGE_DEG  180
 // LED strips: 0..255. Lower it if lights flicker or a board restarts.
 #define WAKU_LED_BRIGHTNESS 90
 

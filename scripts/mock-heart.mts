@@ -1,3 +1,4 @@
+// @ts-nocheck -- dev tool run with `npx -p ws`; ws is not a project dependency, so the app build skips checking it
 /**
  * A pretend Heart on your computer, for testing the phone controller without boards.
  * Runs the same rules engine as the browser simulation (src/lib/play/engine.ts) behind a WebSocket

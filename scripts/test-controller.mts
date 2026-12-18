@@ -1,3 +1,4 @@
+// @ts-nocheck -- dev tool run with `npx -p ws`; ws is not a project dependency, so the app build skips checking it
 /**
  * Checks the phone <-> Heart conversation against the mock Heart: two phones, player slots,
  * installing a kit's game, waking, driving, buttons per player, score, self-test.

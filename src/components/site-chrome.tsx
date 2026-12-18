@@ -2,14 +2,15 @@
 /**
  * The site's frame, laid out from Dave's sketch (Dec 18 2026):
  * - website pages: announcement bar, then menu, logo in the middle, bag and account (search on the shop)
- * - app screens (create, mine, bag): just the logo, like an app
- * - everywhere: a floating pill at the bottom with Create, Mine, Bag and Account
+ * - app screens (create, mine, bag): the logo and the bag, like an app
+ * - everywhere: a floating pill at the bottom with Create, Mine, Shop (the online store) and Account
+ * - the bag opens as a bottom sheet over the page (bag-sheet.tsx), from the header and after adding
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { bagCount, useBag } from "./bag";
-import { IconBag, IconBricks, IconClose, IconFigure, IconGift, IconGrid, IconMenu, IconPlus, IconSearch, IconUser } from "./icons";
+import { bagCount, openBag, useBag } from "./bag";
+import { IconBag, IconBricks, IconClose, IconFigure, IconGift, IconGrid, IconMenu, IconPlus, IconSearch, IconStore, IconUser } from "./icons";
 import { Hills } from "./brand";
 import Logo from "./logo";
 
@@ -64,11 +65,9 @@ export function SiteHeader({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: 
                 <IconSearch />
               </Link>
             )}
-            {!app && (
-              <Link href="/bag" className={round} aria-label="Bag">
-                <BagBadge />
-              </Link>
-            )}
+            <button type="button" onClick={openBag} className={round} aria-label="Open bag" aria-haspopup="dialog">
+              <BagBadge />
+            </button>
             {!app && !onShop && (
               <Link href={signedIn ? "/account" : "/login"} className={round} aria-label={signedIn ? "Account" : "Sign in"}>
                 <IconUser />
@@ -129,14 +128,14 @@ function MenuDrawer({ close, signedIn, isAdmin }: { close: () => void; signedIn:
   );
 }
 
-/** The floating pill at the bottom: Create, Mine, Bag, Account. */
+/** The floating pill at the bottom: Create, Mine, Shop (the online store), Account. */
 export function BottomBar({ signedIn }: { signedIn: boolean }) {
   const path = usePathname() ?? "/";
   if (path.startsWith("/admin") || path.startsWith("/checkout")) return null;
   const items: [string, string, React.ReactNode, boolean][] = [
     ["/create", "Create", <IconPlus key="c" size={24} />, path === "/create"],
     ["/mine", "Mine", <IconBricks key="m" />, path.startsWith("/mine")],
-    ["/bag", "Bag", <BagBadge key="b" />, path.startsWith("/bag")],
+    ["/shop", "Shop", <IconStore key="s" />, path === "/shop" || path.startsWith("/shop/")],
     [signedIn ? "/account" : "/login", "Account", <IconUser key="a" />, path.startsWith("/account") || path.startsWith("/login")],
   ];
   return (
@@ -180,9 +179,9 @@ export function Toast() {
   if (!msg) return null;
   return (
     <div role="status" className="fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
-      <Link href="/bag" className="flex items-center gap-2 rounded-full bg-ink-900 px-4 py-2.5 text-sm font-bold text-white shadow-lg">
+      <button type="button" onClick={openBag} className="flex items-center gap-2 rounded-full bg-ink-900 px-4 py-2.5 text-sm font-bold text-white shadow-lg">
         <IconBag size={18} /> {msg} · <span className="text-sun-300">View bag</span>
-      </Link>
+      </button>
     </div>
   );
 }

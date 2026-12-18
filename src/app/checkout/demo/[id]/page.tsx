@@ -27,14 +27,14 @@ export default async function DemoCheckout({ params, searchParams }: PageProps<"
       {all.length === 1 ? (
         <div>
           <h1 className="text-2xl font-semibold text-ink-900">{order.title}</h1>
-          <p className="text-ink-600">{order.title.endsWith("custom figure") ? "Custom figure" : `${order.piece_count} pieces · Kit`} {money(order.kit_cents)} + shipping {money(order.shipping_cents)} = <b>{money(order.total_cents)}</b></p>
+          <p className="text-ink-600">{order.title.endsWith("custom figure") ? "Custom figure" : `${order.piece_count} pieces · Kit`} {money(order.kit_cents)}{order.life_cents ? ` + alive ${money(order.life_cents)}` : ""} + shipping {money(order.shipping_cents)} = <b>{money(order.total_cents)}</b></p>
         </div>
       ) : (
         <div>
           <h1 className="text-2xl font-semibold text-ink-900">Your bag</h1>
           <ul className="mt-2 divide-y divide-ink-100 rounded-2xl bg-white ring-2 ring-ink-100">
             {all.map((o) => (
-              <li key={o.id} className="flex justify-between px-4 py-2 text-sm"><span className="truncate pr-3">{o.title}</span><span className="font-bold">{money(o.kit_cents)}</span></li>
+              <li key={o.id} className="flex justify-between px-4 py-2 text-sm"><span className="truncate pr-3">{o.title}</span><span className="font-bold">{money(o.kit_cents + (o.life_cents ?? 0))}</span></li>
             ))}
             <li className="flex justify-between px-4 py-2 text-sm"><span>Shipping</span><span className="font-bold">{money(order.shipping_cents)}</span></li>
             <li className="flex justify-between px-4 py-2"><span className="font-bold">Total</span><span className="font-bold">{money(total)}</span></li>

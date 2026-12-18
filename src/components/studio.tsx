@@ -6,7 +6,8 @@ import { drawingToSvg, renderModel } from "@/lib/engine/render";
 import { hexOf } from "@/lib/engine/catalog";
 import { extraParts } from "@/lib/engine/extras";
 import type { Model, PartLine } from "@/lib/engine/build";
-import { KIT_PRICES, money, quote, SHIP_REGIONS } from "@/lib/pricing";
+import { KIT_PRICES, lifeAddOnCents, money, quote, SHIP_REGIONS } from "@/lib/pricing";
+import { planLife } from "@/lib/life/plan";
 import { track } from "./analytics";
 
 const BrickViewer = dynamic(() => import("./brick-viewer"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-ink-400">Loading 3D view…</div> });
@@ -43,7 +44,7 @@ export interface DesignData {
   local?: boolean;
 }
 
-type Tab = "order" | "steps" | "parts" | "edit" | "files";
+type Tab = "order" | "steps" | "parts" | "alive" | "edit" | "files";
 
 const COUNTRIES: { code: string; label: string }[] = [
   { code: "US", label: "United States" },
@@ -128,8 +129,8 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
         {d.status === "ready" || d.model ? (
           <>
             <Facts d={d} />
-            <nav className="grid grid-cols-5 gap-1.5 text-sm font-bold">
-              {(["order", "steps", "parts", "edit", "files"] as Tab[]).map((t) => (
+            <nav className="grid grid-cols-6 gap-1.5 text-sm font-bold">
+              {(["order", "steps", "parts", "alive", "edit", "files"] as Tab[]).map((t) => (
                 <button key={t} onClick={() => setTab(t)} className={`rounded-xl border-2 px-2 py-2 capitalize transition ${tab === t ? "border-wish-600 bg-wish-600 text-white shadow-[0_3px_0_var(--color-wish-800)]" : "border-ink-100 bg-white text-ink-600 shadow-[0_3px_0_var(--color-ink-100)] hover:border-wish-300"}`}>
                   {t === "edit" ? "Change" : t}
                 </button>
@@ -144,6 +145,7 @@ export default function Studio({ initial, signedIn, email }: { initial: DesignDa
               {tab === "order" && <OrderPanel d={d} signedIn={signedIn} email={email} />}
               {tab === "steps" && <StepsInfo />}
               {tab === "parts" && <PartsTable parts={d.parts ?? []} />}
+              {tab === "alive" && <LifePanel d={d} />}
               {tab === "edit" && <EditPanel d={d} busy={busy} onStarted={() => { setViewVersion(null); setD({ ...d, status: "queued" }); }} />}
               {tab === "files" && <Files d={d} />}
             </div>
@@ -282,14 +284,18 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
   const [mail, setMail] = useState(email ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [going, setGoing] = useState(false);
-  const q = d.pieceCount ? quote(d.pieceCount, country) : null;
+  const [alive, setAlive] = useState(false);
+  const life = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
+  const canLive = !!life && life.nodes.length > 1;
+  const lifeCents = canLive ? lifeAddOnCents(life.electronicsUsd) : 0;
+  const q = d.pieceCount ? quote(d.pieceCount, country, alive && canLive ? lifeCents : 0) : null;
   if (!q)
     return <p className="text-sm text-ink-600">This design has {d.pieceCount} pieces, more than our largest kit ({KIT_PRICES.large.maxPieces}). Use the Change tab to ask for a smaller version.</p>;
   const order = async () => {
     setErr(null);
     setGoing(true);
-    track("checkout_started", { tier: q.tier, country });
-    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ designId: d.id, version: d.shownVersion ?? d.version, country, email: mail || undefined }) });
+    track("checkout_started", { tier: q.tier, country, alive: alive && canLive });
+    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ designId: d.id, version: d.shownVersion ?? d.version, country, email: mail || undefined, alive: alive && canLive }) });
     const data = await res.json();
     if (!res.ok) {
       setErr(data.error?.message ?? "Checkout failed.");
@@ -305,6 +311,16 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
         <span className="font-display text-3xl font-semibold">{money(q.kitCents)}</span>
       </div>
       <p className="text-sm text-ink-600">All {d.pieceCount} pieces in a box with a printed instruction booklet.</p>
+      {canLive && (
+        <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3 text-sm transition ${alive ? "border-sun-400 bg-sun-50 shadow-[0_3px_0_var(--color-sun-300)]" : "border-ink-100 bg-white shadow-[0_3px_0_var(--color-ink-100)] hover:border-sun-300"}`}>
+          <input type="checkbox" checked={alive} onChange={(e) => setAlive(e.target.checked)} className="mt-1 h-4 w-4 accent-wish-600" />
+          <span>
+            <span className="font-bold text-ink-900">Make it alive (+{money(lifeCents)})</span>
+            <br />
+            <span className="text-ink-600">{life.nodes.length} electronic parts, tested and loaded with this set&apos;s code. {life.mode === "game" ? "Play it from your phone." : "Your phone runs the show."} See the Alive tab for what&apos;s inside.</span>
+          </span>
+        </label>
+      )}
       <label className="block text-sm">
         <span className="text-ink-600">Ship to</span>
         <select value={country} onChange={(e) => setCountry(e.target.value)} className="field mt-1">
@@ -321,13 +337,14 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
       )}
       <div className="space-y-1 border-t border-ink-100 pt-3 text-sm">
         <Row k="Kit" v={money(q.kitCents)} />
+        {q.lifeCents > 0 && <Row k="Make it alive" v={money(q.lifeCents)} />}
         <Row k="Shipping" v={money(q.shippingCents)} />
         <Row k="Total" v={money(q.totalCents)} bold />
         <p className="text-xs text-ink-400">{q.taxNote}</p>
       </div>
       {err && <p className="rounded-xl bg-coral-50 px-3 py-2 text-sm font-semibold text-coral-700">{err}</p>}
       <button onClick={order} disabled={going || d.status !== "ready"} className="btn-brick w-full px-5 py-3 text-lg">
-        {going ? "Opening checkout…" : `Order this kit for ${money(q.totalCents)}`}
+        {going ? "Opening checkout…" : `Order this ${q.lifeCents ? "living kit" : "kit"} for ${money(q.totalCents)}`}
       </button>
       <p className="text-xs text-ink-500">We check every design by hand before it's packed. Ships in about 1 to 2 weeks.</p>
     </div>
@@ -486,6 +503,81 @@ function FlatView({ model, visible, highlight }: { model: Model; visible: number
     <div className="flex h-full flex-col items-center justify-center p-4">
       <div className="h-full max-h-[520px] w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       <p className="mt-2 text-xs text-ink-400">3D view isn't available in this browser, so here is a drawing.</p>
+    </div>
+  );
+}
+
+const FIRMWARE_URL = "https://github.com/sngwtjwtkti/bricks/tree/main/firmware";
+const KIND_LABEL = { heart: "The Heart", roller: "Drives", spark: "Smart part" } as const;
+
+/** Bring to life: what moves, lights up and senses in this design, the electronics and the game. */
+function LifePanel({ d }: { d: DesignData }) {
+  const plan = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
+  if (!plan) return <p className="text-sm text-ink-600">The plan appears when the design is ready.</p>;
+  const v = d.shownVersion ?? d.version;
+  const buttons = plan.game.controls.filter((c) => c.type === "button");
+  const joystick = plan.game.controls.some((c) => c.type === "joystick");
+  return (
+    <div className="max-h-[560px] space-y-4 overflow-auto text-sm">
+      <div>
+        <p className="font-semibold text-ink-900">Bring it to life</p>
+        <p className="text-ink-600">{plan.summary}</p>
+      </div>
+      <ul className="space-y-2">
+        {plan.nodes.map((n) => (
+          <li key={n.id} className="rounded-xl border-2 border-ink-100 bg-white px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-ink-900">{n.label}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${n.kind === "heart" ? "bg-ink-900 text-white" : "bg-sun-100 text-ink-900"}`}>{KIND_LABEL[n.kind]}</span>
+            </div>
+            <p className="text-xs text-ink-500">{n.hides}</p>
+            {n.ports.length > 0 && (
+              <ul className="mt-1 space-y-0.5">
+                {n.ports.map((p) => (
+                  <li key={p.name} className="flex justify-between gap-2 text-xs">
+                    <span className="text-ink-700">{p.does}</span>
+                    <span className="shrink-0 font-mono text-ink-400">{p.pin}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div>
+        <p className="font-semibold text-ink-900">On your phone</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {joystick && <span className="rounded-full bg-wish-100 px-2.5 py-1 text-xs font-semibold text-wish-900">Joystick</span>}
+          {buttons.map((b) => <span key={b.id} className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-ink-900">{b.label}</span>)}
+          <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs text-ink-700">Wake it up</span>
+        </div>
+      </div>
+      <div>
+        <div className="flex items-baseline justify-between">
+          <p className="font-semibold text-ink-900">Electronics</p>
+          <p className="font-semibold text-ink-900">{money(Math.round(plan.electronicsUsd * 100))}</p>
+        </div>
+        <table className="mt-1 w-full text-xs">
+          <tbody>
+            {plan.bom.map((l) => (
+              <tr key={l.id} className="border-b border-ink-100">
+                <td className="py-1 pr-2 text-ink-700">{l.name}</td>
+                <td className="py-1 text-right text-ink-500">×{l.qty}</td>
+                <td className="py-1 pl-2 text-right text-ink-700">{money(Math.round(l.total * 100))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-xs text-ink-400">Prototype parts that plug together without soldering. Typical shop prices; check before buying.</p>
+      </div>
+      {plan.notes.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs text-ink-600">{plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+      <div className="space-y-2">
+        <a href={`/api/designs/${d.id}/files/waku?v=${v}`} onClick={() => track("file_download", { format: "waku" })} className="btn-brick btn-blue block px-3 py-2 text-center">Download the firmware set file</a>
+        <a href={`/api/designs/${d.id}/files/life?v=${v}`} onClick={() => track("file_download", { format: "life" })} className="block rounded-xl border-2 border-ink-100 bg-white px-3 py-2 font-semibold shadow-[0_3px_0_var(--color-ink-100)] text-center text-ink-800 hover:border-wish-300">Download the full plan (JSON)</a>
+        <p className="text-xs text-ink-500">
+          Put the set file in the <a className="text-wish-700 underline" href={FIRMWARE_URL}>WAKU Engine firmware</a> folder and load it onto each board; the firmware README walks through it.
+        </p>
+      </div>
     </div>
   );
 }

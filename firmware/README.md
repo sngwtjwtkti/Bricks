@@ -93,3 +93,13 @@ sensors for that exact model, and writes the game. Download **waku_generated.h**
 | analog | light sensor | event `sensor:node.port` above `count` % |
 
 Extra libraries for screens: Adafruit SSD1306 and Adafruit GFX.
+
+## One kit, one identity (waku_kit.h)
+
+Every customer kit gets its own `waku_kit.h` at the production bench (made by `kitHeader()` in
+src/lib/kit/identity.ts). It sets the Heart's Wi-Fi name and password (`WISH-xxxx`, printed on the pairing
+card with a QR code), the kit's radio key `WAKU_MAGIC` (boards ignore packets from any other kit, so two
+sets in one room never control each other), the order number and the firmware version. Put the same
+`waku_kit.h` next to `waku_node.ino` for every board of that kit. Without it, the hand-built defaults apply
+(`WAKU-HEART` / `wakeitup`, key 0x57AC). Both `waku_kit.h` and `waku_generated.h` are per kit and are not
+committed.

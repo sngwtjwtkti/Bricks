@@ -61,8 +61,8 @@ export function CharacterCard({ id, name, spec, cents, wide = false }: { id: str
   return (
     <div className={`flex shrink-0 flex-col ${wide ? "w-full" : "w-[42vw] max-w-[180px]"}`}>
       <Link href={`/figure?look=${lookParam(spec)}`} className="relative block overflow-hidden rounded-[1.5rem] shadow-[0_12px_28px_-14px_rgba(120,72,20,0.45)]">
-        <Stage tone="golden" className="grid aspect-[4/5] place-items-center">
-          <span className="grid h-full place-items-center"><StillOrFlat spec={spec} size={140} /></span>
+        <Stage tone="golden" className="aspect-[4/5]">
+          <span className="flex h-full items-end justify-center pb-[6%]"><StillOrFlat spec={spec} size={140} /></span>
         </Stage>
       </Link>
       <div className="mt-2.5 flex items-start gap-2 px-1">

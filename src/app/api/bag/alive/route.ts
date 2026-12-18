@@ -4,6 +4,7 @@ import { buildModel } from "@/lib/engine/build";
 import { templateBlueprint } from "@/lib/engine/templates";
 import { errorResponse, json } from "@/lib/http";
 import { planLife } from "@/lib/life/plan";
+import { isAlive } from "@/lib/kit/check";
 import { lifeAddOnCents } from "@/lib/pricing";
 import { setBySlug } from "@/lib/shop";
 
@@ -14,9 +15,9 @@ const setCache = new Map<string, AliveQuote>();
 
 function priceOf(model: Parameters<typeof planLife>[0], prompt: string): AliveQuote {
   const plan = planLife(model, prompt);
-  // the same rule as checkout (orders.ts): a Heart alone is nothing to bring to life
-  const alive = plan.nodes.length >= 2;
-  return { cents: alive ? lifeAddOnCents(plan.electronicsUsd) : null, parts: Math.max(0, plan.nodes.length - 1), summary: plan.summary };
+  // the same rule as checkout (orders.ts)
+  const alive = isAlive(plan);
+  return { cents: alive ? lifeAddOnCents(plan.electronicsUsd) : null, parts: plan.nodes.length, summary: plan.summary };
 }
 
 /**

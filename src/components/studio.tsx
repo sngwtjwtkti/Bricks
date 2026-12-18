@@ -1,4 +1,5 @@
 "use client";
+import { isAlive } from "@/lib/kit/check";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -286,7 +287,7 @@ function OrderPanel({ d, signedIn, email }: { d: DesignData; signedIn: boolean; 
   const [going, setGoing] = useState(false);
   const [alive, setAlive] = useState(false);
   const life = useMemo(() => (d.model ? planLife(d.model, d.prompt) : null), [d.model, d.prompt]);
-  const canLive = !!life && life.nodes.length > 1;
+  const canLive = !!life && isAlive(life);
   const lifeCents = canLive ? lifeAddOnCents(life.electronicsUsd) : 0;
   const q = d.pieceCount ? quote(d.pieceCount, country, alive && canLive ? lifeCents : 0) : null;
   if (!q)

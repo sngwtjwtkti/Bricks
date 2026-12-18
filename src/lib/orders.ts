@@ -10,7 +10,7 @@ import { adminEmails, config, demoMode } from "./config";
 import { canView, DesignError, loadDesign, type Actor } from "./designs";
 import { emails, sendEmail } from "./email";
 import { partsList } from "./engine/build";
-import { checkKit } from "./kit/check";
+import { checkKit, isAlive } from "./kit/check";
 import { planLife, type LifePlan } from "./life/plan";
 import { KIT_PRICES, lifeAddOnCents, money, quote, SHIP_COUNTRIES, shippingFor } from "./pricing";
 import { FIGURE_PRICE_CENTS, figureSpecFromNotes } from "./figure";
@@ -41,7 +41,7 @@ async function prepareOrder(input: { designId: string; version?: number; country
   let life: LifePlan | null = null;
   if (input.alive && !figure) {
     life = planLife(version.model, design.prompt ?? design.title);
-    if (life.nodes.length < 2) throw new DesignError("Nothing in this design can be brought to life yet. Order the kit on its own, or add something that moves or lights up.", 422, "nothing_alive");
+    if (!isAlive(life)) throw new DesignError("Nothing in this design can be brought to life yet. Order the kit on its own, or add something that moves or lights up.", 422, "nothing_alive");
     // never sell a living kit the boards or the controller can't run (contract limits: pins, ports, rules)
     const problems = checkKit(life);
     if (problems.length) {

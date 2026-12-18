@@ -11,6 +11,14 @@ const PINS = new Set(["D0", "D1", "D2", "D3", "D4", "D5", "D8", "D9", "D10"]);
 const FX = new Set(["off", "solid", "flash", "sweep", "rainbow", "breathe"]);
 const EVENT = /^(wake|btn:[A-Za-z0-9_]+|(beam|touch|button|sensor):[A-Za-z0-9]+\.[A-Za-z0-9]+)$/;
 
+/**
+ * Is there anything in this plan that moves, lights up or senses? A Heart that only has its speaker is
+ * not a living kit. Since the Heart can drive its own parts, one board can be enough.
+ */
+export function isAlive(plan: Pick<LifePlan, "nodes">): boolean {
+  return plan.nodes.some((n) => n.kind !== "heart" || n.ports.some((p) => p.kind !== "sound"));
+}
+
 export interface KitProblem {
   where: string;
   problem: string;

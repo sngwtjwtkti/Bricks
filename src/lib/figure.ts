@@ -9,7 +9,7 @@ import { z } from "zod";
 import { COLOR_NAMES } from "./engine/catalog";
 import type { Blueprint } from "./engine/blueprint";
 import type { Fig } from "./engine/extras";
-import { BEARD_PART, BODY_PARTS, HAIR_STYLE_IDS, hairPiece, type HairStyle } from "./figure-parts";
+import { BEARD_PART, BODY_PARTS, HAIR_STYLE_IDS, hairPiece, heldItem, type HairStyle } from "./figure-parts";
 
 const color = z.enum(COLOR_NAMES as [string, ...string[]]);
 
@@ -18,11 +18,13 @@ export const SKIN_TONES = ["light nougat", "nougat", "medium nougat", "medium br
 /** Hair colours of real figure hair pieces, lightest to darkest, then fun colours. */
 export const HAIR_COLORS = ["white", "bright light yellow", "tan", "dark tan", "medium nougat", "dark orange", "medium brown", "reddish brown", "dark brown", "black", "light gray", "dark gray", "red", "bright pink", "medium azure", "dark purple", "lime"] as const;
 export const HAIR_STYLES = HAIR_STYLE_IDS as [HairStyle, ...HairStyle[]];
-export const FACES = ["smile", "grin", "calm", "wink", "surprised", "determined"] as const;
+export const FACES = ["smile", "grin", "calm", "wink", "surprised", "determined", "smirk", "laugh", "shy", "cheeky"] as const;
 export const PRINTS = ["plain", "t-shirt", "v-neck", "collared shirt", "sweater", "hoodie", "zip jacket", "open jacket", "suit", "suit and tie", "shirt and tie", "jacket", "stripes", "dress", "overalls", "armour", "lab coat", "sports top", "space suit", "heart", "star", "initial"] as const;
 export const FACIAL_HAIR = ["none", "stubble", "moustache", "goatee", "short beard", "full beard", "long beard"] as const;
 export const GLASSES = ["none", "rectangle", "round", "sunglasses"] as const;
-export const ACCESSORIES = ["none", "book", "lantern", "torch", "wand", "staff", "sword", "sword and shield", "bow", "spear"] as const;
+export const ACCESSORIES = ["none", "cup", "magnifier", "wrench", "screwdriver", "frying pan", "megaphone", "fishing rod", "shovel", "broom", "hairbrush", "book", "lantern", "torch", "wand", "staff", "sword", "sword and shield", "bow", "spear"] as const;
+/** Shoe colours printed on the feet (none: the feet are the colour of the legs). */
+export const SHOE_COLORS = ["white", "black", "dark brown", "reddish brown", "dark tan", "light gray", "red", "dark blue"] as const;
 
 export const FigureSpecSchema = z.object({
   name: z.string().trim().min(1).max(24),
@@ -49,6 +51,12 @@ export const FigureSpecSchema = z.object({
   arms: color.nullable().optional(),
   /** Eyelashes on the face print. */
   lashes: z.boolean().optional(),
+  /** Shoes printed on the feet. */
+  shoes: color.nullable().optional(),
+  /** Gloves (the hands' colour, where it isn't the skin). */
+  gloves: color.nullable().optional(),
+  /** Smile lines, eye bags and a chin line for an older or more lived-in face. */
+  lines: z.boolean().optional(),
   /** Where the look came from: built by hand, matched from a photo (in the browser), or a preset. */
   source: z.enum(["builder", "photo", "preset"]),
 });
@@ -133,7 +141,7 @@ export function describeFigure(s: FigureSpec): string {
   const extras = [gl !== "none" && (gl === "sunglasses" ? "sunglasses" : `${gl} glasses`), fh !== "none" && (fh === "stubble" ? "stubble" : `a ${fh}`), s.freckles && "freckles"].filter(Boolean).join(", ");
   const tie = s.tie && (s.print === "suit and tie" || s.print === "shirt and tie") ? ` and a ${s.tie} tie` : "";
   const top = s.print === "plain" ? `a ${s.torso} top` : s.print === "initial" ? `a ${s.torso} top with a ${s.printColor} "${(s.initial || s.name[0] || "W").toUpperCase()}"` : `a ${s.torso} ${s.print} printed in ${s.printColor}${tie}`;
-  return `${s.skin} skin, ${hair}, a ${s.face} face${extras ? ` with ${extras}` : ""}, ${top}, ${s.print === "dress" ? "a long dress" : `${s.legs} legs`}${s.accessory !== "none" ? `, holding a ${s.accessory}` : ""}${s.cape ? `, a ${s.cape} cape` : ""}`;
+  return `${s.skin} skin, ${hair}, a ${s.face} face${extras ? ` with ${extras}` : ""}, ${top}, ${s.print === "dress" ? "a long dress" : `${s.legs} legs`}${s.shoes ? `, ${s.shoes} shoes` : ""}${s.accessory !== "none" ? `, holding a ${s.accessory}` : ""}${s.cape ? `, a ${s.cape} cape` : ""}`;
 }
 
 export interface FigurePart {
@@ -153,16 +161,23 @@ export function figureParts(s: FigureSpec): FigurePart[] {
   out.push({ part: BODY_PARTS.head.part, name: BODY_PARTS.head.ldraw, color: s.skin, note: "printed face" });
   if (facialHairOf(s) === "long beard") out.push({ part: BEARD_PART.part, name: BEARD_PART.ldraw, color: s.hairColor });
   out.push(
-    { part: BODY_PARTS.torso.part, name: BODY_PARTS.torso.ldraw, color: s.torso, note: s.print === "plain" ? undefined : "printed front" },
-    { part: BODY_PARTS.armLeft.part, name: BODY_PARTS.armLeft.ldraw, color: arms },
-    { part: BODY_PARTS.armRight.part, name: BODY_PARTS.armRight.ldraw, color: arms },
-    { part: BODY_PARTS.hand.part, name: `${BODY_PARTS.hand.ldraw} (x2)`, color: s.skin },
-    { part: BODY_PARTS.hips.part, name: BODY_PARTS.hips.ldraw, color: legs },
-    { part: BODY_PARTS.legLeft.part, name: BODY_PARTS.legLeft.ldraw, color: legs },
-    { part: BODY_PARTS.legRight.part, name: BODY_PARTS.legRight.ldraw, color: legs },
+    { part: BODY_PARTS.torso.part, name: BODY_PARTS.torso.ldraw, color: s.torso, note: s.print === "plain" ? undefined : "printed front and back" },
+    { part: BODY_PARTS.armLeft.part, name: BODY_PARTS.armLeft.ldraw, color: arms, note: armsPrinted(s) ? "printed sleeve" : undefined },
+    { part: BODY_PARTS.armRight.part, name: BODY_PARTS.armRight.ldraw, color: arms, note: armsPrinted(s) ? "printed sleeve" : undefined },
+    { part: BODY_PARTS.hand.part, name: `${BODY_PARTS.hand.ldraw} (x2)`, color: s.gloves ?? s.skin },
+    { part: BODY_PARTS.hips.part, name: BODY_PARTS.hips.ldraw, color: legs, note: s.print === "plain" ? undefined : "printed front" },
+    { part: BODY_PARTS.legLeft.part, name: BODY_PARTS.legLeft.ldraw, color: legs, note: "printed front, sides and back" },
+    { part: BODY_PARTS.legRight.part, name: BODY_PARTS.legRight.ldraw, color: legs, note: "printed front, sides and back" },
   );
+  const item = heldItem(s.accessory);
+  if (item) out.push({ part: item.part, name: s.accessory, color: item.color });
+  if (s.accessory === "sword and shield") out.push({ part: "3846", name: "shield", color: "flat silver" });
+  if (s.cape) out.push({ part: "4524", name: "Minifig Cape", color: s.cape });
   return out;
 }
+
+/** Whether the arms carry a print (short sleeves, cuffs, stripes, patches). */
+const armsPrinted = (s: FigureSpec) => (!!s.arms && s.arms === s.skin) || ["stripes", "sports top", "space suit", "hoodie", "sweater", "zip jacket", "suit", "suit and tie"].includes(s.print);
 
 export function figureSpecFromNotes(notes: string[] | undefined | null): FigureSpec | null {
   const line = notes?.find((n) => n.startsWith(FIGURE_NOTE));

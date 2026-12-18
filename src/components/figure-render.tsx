@@ -6,47 +6,39 @@
  * WebGL is missing) the flat drawing shows instead.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { geoFile, getGeo, loadGeos } from "@/lib/engine/partgeo";
 import type { FigureSpec } from "@/lib/figure";
-import { buildFigure, FACE_BOX, figureGeoFiles, HEAD, makeStudio, TARGET, TORSO, TORSO_BOX } from "@/lib/figure-3d";
-import FigurePreview, { Face, Print, rgbOf } from "./figure-preview";
+import { buildFigure, figureGeoFiles, makeStudio, TARGET, TORSO } from "@/lib/figure-3d";
+import { figurePrints, PRINT_AREAS, type PrintId } from "@/lib/figure-prints";
+import FigurePreview from "./figure-preview";
 
-/** Draws an SVG element (rendered by React into a detached node) onto a canvas texture. */
-async function svgTexture(node: React.ReactElement, viewBox: string, bg: string, w: number, h: number): Promise<THREE.CanvasTexture> {
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  flushSync(() => root.render(<svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox} width={w} height={h} preserveAspectRatio="none"><rect x="-500" y="-500" width="1200" height="1200" fill={bg} />{node}</svg>));
-  const markup = host.innerHTML;
-  root.unmount();
+/** Draws one print (SVG text) onto a canvas texture at its print area's size. */
+async function printTexture(svg: string, id: PrintId): Promise<THREE.CanvasTexture> {
+  const a = PRINT_AREAS[id];
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await img.decode();
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  c.getContext("2d")!.drawImage(img, 0, 0, w, h);
+  c.width = a.px;
+  c.height = a.py;
+  c.getContext("2d")!.drawImage(img, 0, 0, a.px, a.py);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  if (id === "face") t.wrapS = THREE.RepeatWrapping;
   return t;
 }
-
-const css = (c: string) => { const [r, g, b] = rgbOf(c); return `rgb(${r},${g},${b})`; };
 
 /** Loads the shapes and prints a figure needs and builds it. */
 async function figureGroup(spec: FigureSpec): Promise<THREE.Group> {
   await loadGeos(figureGeoFiles(spec), (f) => fetch(`/parts/${f}.json`).then((r) => (r.ok ? r.text() : null)));
-  if (!getGeo(geoFile(HEAD) ?? HEAD) || !getGeo(geoFile(TORSO) ?? TORSO)) throw new Error("part shapes missing");
-  const skin = rgbOf(spec.skin), hair = rgbOf(spec.hairColor), top = rgbOf(spec.torso), pc = rgbOf(spec.printColor);
-  const [faceTex, torsoTex] = await Promise.all([
-    svgTexture(<Face spec={spec} hair={hair} skin={skin} />, FACE_BOX.viewBox, css(spec.skin), FACE_BOX.w, FACE_BOX.h),
-    svgTexture(<Print spec={spec} top={top} pc={pc} skin={skin} />, TORSO_BOX.viewBox, css(spec.torso), TORSO_BOX.w, TORSO_BOX.h),
-  ]);
-  return buildFigure(spec, faceTex, torsoTex);
+  if (!getGeo(geoFile(TORSO) ?? TORSO)) throw new Error("part shapes missing");
+  const prints = figurePrints(spec);
+  const ids = Object.keys(prints) as PrintId[];
+  const texs = await Promise.all(ids.map((id) => printTexture(prints[id], id)));
+  return buildFigure(spec, Object.fromEntries(ids.map((id, i) => [id, texs[i]])));
 }
 
 /** The figure in 3D, turnable by dragging. */

@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { COLORS, COLOR_NAMES } from "@/lib/engine/catalog";
-import { ACCESSORIES, DEFAULT_FIGURE, FACES, FACIAL_HAIR, FIGURE_PRICE_CENTS, GLASSES, HAIR_COLORS, normalizeFigure, PRINTS, SKIN_TONES, type FigureSpec } from "@/lib/figure";
+import { ACCESSORIES, DEFAULT_FIGURE, FACES, FACIAL_HAIR, FIGURE_PRICE_CENTS, GLASSES, HAIR_COLORS, normalizeFigure, PRINTS, SHOE_COLORS, SKIN_TONES, type FigureSpec } from "@/lib/figure";
 import { HAIR_GROUPS, hairInGroup, hairPiece, type HairGroup } from "@/lib/figure-parts";
 import type { Reading } from "@/lib/figure-photo/analyze";
 import { FIGURE_PRESETS } from "@/lib/figure-presets";
@@ -196,6 +196,7 @@ function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof Fig
       <div className="flex flex-wrap gap-4 text-sm font-bold text-ink-700 sm:col-span-2">
         <label className="flex items-center gap-2"><input type="checkbox" checked={!!spec.lashes} onChange={(e) => set("lashes", e.target.checked)} /> Eyelashes</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={spec.freckles} onChange={(e) => set("freckles", e.target.checked)} /> Freckles</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!spec.lines} onChange={(e) => set("lines", e.target.checked)} /> Smile lines</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={!!spec.arms && spec.arms !== spec.torso} onChange={(e) => set("arms", e.target.checked ? spec.skin : null)} /> Short sleeves</label>
       </div>
       <Swatches label="Top" value={spec.torso} pool={SOLID} onPick={(c) => set("torso", c as FigureSpec["torso"])} />
@@ -209,6 +210,16 @@ function BuildPanel({ spec, set }: { spec: FigureSpec; set: <K extends keyof Fig
         </label>
       )}
       <Swatches label="Legs" value={spec.legs} pool={SOLID} onPick={(c) => set("legs", c as FigureSpec["legs"])} />
+      <div>
+        <p className="text-sm font-bold text-ink-700">Shoes</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => set("shoes", null)} className={`chip text-sm ${!spec.shoes ? "border-wish-500 bg-wish-50 text-wish-700" : "text-ink-600"}`}>none</button>
+          {SHOE_COLORS.map((c) => {
+            const [r, g, b] = rgbOf(c);
+            return <button key={c} type="button" aria-label={`${c} shoes`} onClick={() => set("shoes", c as FigureSpec["shoes"])} className={`h-7 w-7 rounded-lg border-2 ${spec.shoes === c ? "border-ink-900 ring-2 ring-wish-400" : "border-ink-100"}`} style={{ background: `rgb(${r},${g},${b})` }} />;
+          })}
+        </div>
+      </div>
       <Choice label="Holding" value={spec.accessory} options={ACCESSORIES} onPick={(v) => set("accessory", v)} />
       <div>
         <p className="text-sm font-bold text-ink-700">Cape</p>

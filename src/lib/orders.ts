@@ -10,7 +10,7 @@ import { adminEmails, config, demoMode } from "./config";
 import { canView, DesignError, loadDesign, type Actor } from "./designs";
 import { emails, sendEmail } from "./email";
 import { partsList } from "./engine/build";
-import { KIT_PRICES, quote, SHIP_COUNTRIES } from "./pricing";
+import { KIT_PRICES, quote, SHIP_COUNTRIES, shippingFor } from "./pricing";
 import { FIGURE_PRICE_CENTS, figureSpecFromNotes } from "./figure";
 import { getStore, type OrderRow, type OrderStatus } from "./store";
 import { getSupplier } from "./suppliers";
@@ -25,17 +25,21 @@ export const demoCheckoutAllowed = () => !config.stripe && (demoMode() || proces
 
 const orderNumber = () => `WB-${randomBytes(4).toString("hex").toUpperCase().slice(0, 6)}`;
 
-export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null }, actor: Actor & { email?: string | null }) {
+type Buyer = Actor & { email?: string | null };
+
+/** Checks a design can be ordered, prices it and saves a pending order (no payment yet). */
+async function prepareOrder(input: { designId: string; version?: number; country: string; email?: string | null; shippingCents?: number }, actor: Buyer) {
   const found = await loadDesign(input.designId, input.version);
   if (!found || !canView(found.design, actor)) throw new DesignError("Design not found.", 404, "not_found");
   const { design, version } = found;
   if (!version || design.status !== "ready") throw new DesignError("The design isn't ready yet.", 409, "not_ready");
-  const country = (input.country || "US").toUpperCase();
+  const country = input.country;
   if (!SHIP_COUNTRIES.includes(country)) throw new DesignError("We don't ship to that country yet.", 422, "country");
   const figure = figureSpecFromNotes(version.notes);
   const base = quote(version.piece_count, country);
   // a custom figure is one printed figure on a display plate, priced on its own
-  const q = figure && base ? { ...base, kitCents: FIGURE_PRICE_CENTS, totalCents: FIGURE_PRICE_CENTS + base.shippingCents } : base;
+  let q = figure && base ? { ...base, kitCents: FIGURE_PRICE_CENTS, totalCents: FIGURE_PRICE_CENTS + base.shippingCents } : base;
+  if (q && input.shippingCents !== undefined) q = { ...q, shippingCents: input.shippingCents, totalCents: q.kitCents + input.shippingCents };
   const itemLabel = figure ? "Custom printed figure" : q ? KIT_PRICES[q.tier].label : "";
   if (!q) throw new DesignError(`This design has ${version.piece_count} pieces, more than our largest kit (${KIT_PRICES.large.maxPieces}). Ask for a smaller version in the chat.`, 422, "too_big");
   if (!config.stripe && !demoCheckoutAllowed()) throw new DesignError("Checkout isn't switched on yet.", 503, "checkout_off");
@@ -69,25 +73,30 @@ export async function createCheckout(input: { designId: string; version?: number
     paid_at: null,
   });
   await store.addOrderEvent({ order_id: order.id, kind: "created", message: `Checkout started (${itemLabel}, ${country}).`, actor: actor.userId ?? "guest" });
+  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = {
+    quantity: 1,
+    price_data: {
+      currency: q.currency,
+      unit_amount: q.kitCents,
+      product_data: figure
+        ? { name: `${BRAND.name} custom figure: ${figure.name}`, description: "One custom printed figure with a display plate" }
+        : { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
+    },
+  };
+  return { order, design, version, q, lineItem };
+}
 
+export async function createCheckout(input: { designId: string; version?: number; country?: string; email?: string | null }, actor: Buyer) {
+  const country = (input.country || "US").toUpperCase();
+  const { order, design, version, q, lineItem } = await prepareOrder({ designId: input.designId, version: input.version, country, email: input.email }, actor);
+  const store = getStore();
   if (!config.stripe) return { order, url: `/checkout/demo/${order.id}` };
 
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
     client_reference_id: order.id,
     customer_email: order.email ?? undefined,
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: q.currency,
-          unit_amount: q.kitCents,
-          product_data: figure
-            ? { name: `${BRAND.name} custom figure: ${figure.name}`, description: "One custom printed figure with a display plate" }
-            : { name: `${BRAND.name} ${KIT_PRICES[q.tier].label}: ${design.title}`, description: `${version.piece_count} pieces with a printed instruction booklet` },
-        },
-      },
-    ],
+    line_items: [lineItem],
     shipping_address_collection: { allowed_countries: SHIP_COUNTRIES as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] },
     shipping_options: [{ shipping_rate_data: { display_name: "Standard shipping", type: "fixed_amount", fixed_amount: { amount: q.shippingCents, currency: q.currency } } }],
     automatic_tax: { enabled: process.env.STRIPE_TAX === "1" },
@@ -98,6 +107,40 @@ export async function createCheckout(input: { designId: string; version?: number
   await store.updateOrder(order.id, { stripe_session_id: session.id });
   return { order, url: session.url! };
 }
+
+/**
+ * A whole bag in one payment: one order per kit or figure (so staff review and supplier hand-off work
+ * as before), shipping charged once on the first order, one Stripe session. The other orders are
+ * listed in the session's metadata so the webhook marks them all paid.
+ */
+export async function createBagCheckout(designIds: string[], input: { country?: string; email?: string | null }, actor: Buyer) {
+  if (!designIds.length) throw new DesignError("Your bag is empty.", 422, "empty");
+  if (designIds.length > BAG_MAX_ITEMS) throw new DesignError(`One checkout takes up to ${BAG_MAX_ITEMS} items.`, 422, "too_many");
+  const country = (input.country || "US").toUpperCase();
+  const shipping = shippingFor(country);
+  const prepared = [];
+  for (const [i, id] of designIds.entries()) prepared.push(await prepareOrder({ designId: id, country, email: input.email, shippingCents: i === 0 ? shipping : 0 }, actor));
+  const ids = prepared.map((p) => p.order.id);
+  const first = prepared[0].order;
+  if (!config.stripe) return { orders: prepared.map((p) => p.order), url: ids.length === 1 ? `/checkout/demo/${first.id}` : `/checkout/demo/${first.id}?bag=${ids.join(",")}` };
+
+  const session = await stripe().checkout.sessions.create({
+    mode: "payment",
+    client_reference_id: first.id,
+    customer_email: first.email ?? undefined,
+    line_items: prepared.map((p) => p.lineItem),
+    shipping_address_collection: { allowed_countries: SHIP_COUNTRIES as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] },
+    shipping_options: [{ shipping_rate_data: { display_name: "Standard shipping", type: "fixed_amount", fixed_amount: { amount: shipping, currency: "usd" } } }],
+    automatic_tax: { enabled: process.env.STRIPE_TAX === "1" },
+    metadata: { order_id: first.id, order_ids: ids.join(",") },
+    success_url: `${SITE_URL}/mine?paid=1`,
+    cancel_url: `${SITE_URL}/bag?checkout=cancelled`,
+  });
+  await getStore().updateOrder(first.id, { stripe_session_id: session.id });
+  return { orders: prepared.map((p) => p.order), url: session.url! };
+}
+
+export const BAG_MAX_ITEMS = 12;
 
 export async function markPaid(
   order: OrderRow,
@@ -141,9 +184,15 @@ export async function handleStripeEvent(event: Stripe.Event) {
     email: s.customer_details?.email,
     address: addr ? { name: ship?.name ?? undefined, line1: addr.line1 ?? undefined, line2: addr.line2 ?? undefined, city: addr.city ?? undefined, state: addr.state ?? undefined, postal_code: addr.postal_code ?? undefined, country: addr.country ?? undefined } : null,
     taxCents: s.total_details?.amount_tax ?? 0,
-    totalCents: s.amount_total ?? undefined,
+    // a bag's session total covers every order in it, so the first order keeps its own total plus the tax
+    totalCents: s.metadata?.order_ids ? order.total_cents + (s.total_details?.amount_tax ?? 0) : (s.amount_total ?? undefined),
     actor: "stripe",
   });
+  // the rest of a bag paid in the same session (shipping and tax sit on the first order)
+  for (const id of (s.metadata?.order_ids ?? "").split(",").filter((x) => x && x !== order.id)) {
+    const o = await store.getOrder(id);
+    if (o) await markPaid(o, { paymentIntent: typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id, email: s.customer_details?.email, address: addr ? { name: ship?.name ?? undefined, line1: addr.line1 ?? undefined, line2: addr.line2 ?? undefined, city: addr.city ?? undefined, state: addr.state ?? undefined, postal_code: addr.postal_code ?? undefined, country: addr.country ?? undefined } : null, actor: "stripe" });
+  }
 }
 
 // ---------- staff actions ----------

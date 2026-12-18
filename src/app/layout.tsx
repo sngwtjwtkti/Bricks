@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Analytics from "@/components/analytics";
 import Footer from "@/components/footer";
-import Header from "@/components/header";
+import { BottomBar, FooterGate, SiteHeader, Toast } from "@/components/site-chrome";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { getViewer } from "@/lib/auth";
 
@@ -17,9 +17,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col font-sans">
-        <Header viewer={viewer} />
+        <SiteHeader signedIn={!!viewer.userId} isAdmin={viewer.isAdmin} />
         <main className="flex flex-1 flex-col">{children}</main>
-        <Footer />
+        <FooterGate>
+          <Footer />
+        </FooterGate>
+        <BottomBar signedIn={!!viewer.userId} />
+        <Toast />
         <Analytics userId={viewer.userId} />
       </body>
     </html>

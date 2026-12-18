@@ -2,20 +2,22 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function DemoPayForm({ orderId, email }: { orderId: string; email: string | null }) {
+export default function DemoPayForm({ orderId, moreOrderIds = [], email }: { orderId: string; moreOrderIds?: string[]; email: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function submit(form: FormData) {
     setBusy(true);
     setError(null);
-    const res = await fetch(`/api/checkout/demo/${orderId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setBusy(false);
-      return setError(data?.error?.message ?? "Something went wrong.");
+    for (const id of [orderId, ...moreOrderIds]) {
+      const res = await fetch(`/api/checkout/demo/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(form)) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBusy(false);
+        return setError(data?.error?.message ?? "Something went wrong.");
+      }
     }
-    router.push(`/orders/${orderId}`);
+    router.push(moreOrderIds.length ? "/mine?paid=1" : `/orders/${orderId}`);
   }
   const field = "field";
   return (

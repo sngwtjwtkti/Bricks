@@ -132,3 +132,38 @@ export const BODY_PARTS = {
   legLeft: { part: "3817", ldraw: "Minifig Leg Left" },
   legRight: { part: "3816", ldraw: "Minifig Leg Right" },
 } as const;
+
+/** What a figure holds: the real accessory part (library id), its colour, and its seat in the grip. */
+export interface HeldItem { part: string; color: string; twoHands?: boolean; m?: number[] }
+/** A seat in the grip: the item's grip point moved to the hand, optionally turned first. */
+const seat = (gx: number, gy: number, gz: number, rot: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1]) => {
+  const t = [-(rot[0] * gx + rot[1] * gy + rot[2] * gz), -(rot[3] * gx + rot[4] * gy + rot[5] * gz), -(rot[6] * gx + rot[7] * gy + rot[8] * gz)];
+  return [...rot, ...t];
+};
+/** Turn about the grip so a blade faces forward. */
+const TURN = [0, 0, -1, 0, 1, 0, 1, 0, 0];
+/** Turn an item whose handle runs along its z so the handle lies along the grip. */
+const ZUP = [1, 0, 0, 0, 0, 1, 0, -1, 0];
+export const HELD_ITEMS: Record<string, HeldItem> = {
+  cup: { part: "3899", color: "white", m: seat(0, 10, 19) },
+  magnifier: { part: "30152", color: "black", m: seat(0, 52, 0) },
+  wrench: { part: "4006", color: "light gray" },
+  screwdriver: { part: "6246", color: "light gray" },
+  "frying pan": { part: "4528", color: "black", m: seat(0, 4, 25, ZUP) },
+  megaphone: { part: "4349", color: "white", m: seat(0, 16, 0) },
+  "fishing rod": { part: "2614", color: "dark brown" },
+  shovel: { part: "3837", color: "dark gray" },
+  broom: { part: "3836", color: "dark brown" },
+  hairbrush: { part: "3852", color: "bright pink" },
+  torch: { part: "3959", color: "dark brown", m: seat(0, 15, 0) },
+  wand: { part: "6124", color: "dark brown" },
+  staff: { part: "30374", color: "dark brown", m: seat(0, 30, 0) },
+  sword: { part: "3847", color: "flat silver", m: seat(0, 14, 0, TURN) },
+  "sword and shield": { part: "3847", color: "flat silver", m: seat(0, 14, 0, TURN) },
+  bow: { part: "4499", color: "reddish brown" },
+  spear: { part: "4497", color: "dark brown", m: seat(0, 20, 0) },
+};
+/** Where the shield sits in the other hand. */
+export const SHIELD_SEAT = seat(0, 12, -6, TURN);
+/** The item a figure holds, if its part is in the library. */
+export const heldItem = (accessory: string): HeldItem | null => HELD_ITEMS[accessory] ?? null;

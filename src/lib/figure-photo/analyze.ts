@@ -496,7 +496,9 @@ export function analyzePhoto(input: PhotoInput): PhotoResult {
     let fc: FigureSpec["face"] = "calm";
     if (Math.abs(blinkL - blinkR) > 0.45 && Math.max(blinkL, blinkR) > 0.6) fc = "wink";
     else if (jawOpen > 0.45 && smile < 0.3) fc = "surprised";
+    else if (smile > 0.6 && jawOpen > 0.35) fc = "laugh";
     else if (smile > 0.45 && (teethShare > 0.2 || jawOpen > 0.12)) fc = "grin";
+    else if (Math.abs((b.mouthSmileLeft ?? 0) - (b.mouthSmileRight ?? 0)) > 0.25 && Math.max(b.mouthSmileLeft ?? 0, b.mouthSmileRight ?? 0) > 0.3) fc = "smirk";
     else if (smile > 0.25) fc = "smile";
     else if (browDown > 0.75 && smile < 0.1) fc = "determined";
     match.face = fc;

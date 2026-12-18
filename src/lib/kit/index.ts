@@ -33,3 +33,4 @@ export const sku = {
   elec: (elecId: string) => `elec:${elecId}`,
   kit: (designId: string, version: number, alive: boolean) => `kit:${designId}:v${version}${alive ? "+life" : ""}`,
 };
+export * from "./check";

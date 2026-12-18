@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Analytics from "@/components/analytics";
 import Footer from "@/components/footer";
+import BagSheet from "@/components/bag-sheet";
 import { BottomBar, FooterGate, SiteHeader, Toast } from "@/components/site-chrome";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { getViewer } from "@/lib/auth";
@@ -24,6 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </FooterGate>
         <BottomBar signedIn={!!viewer.userId} />
         <Toast />
+        <BagSheet />
         <Analytics userId={viewer.userId} />
       </body>
     </html>

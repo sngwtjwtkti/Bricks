@@ -75,8 +75,18 @@ export function addToBag(item: NewLine): boolean {
     if (lines.length >= MAX_LINES) return false;
     write([...lines, { ...item, qty: item.qty ?? 1, key: Math.random().toString(36).slice(2, 10) } as BagLine]);
   }
-  window.dispatchEvent(new CustomEvent("wb:toast", { detail: "Added to your bag" }));
+  openBag();
   return true;
+}
+
+const OPEN = "wb:bag:open";
+/** Opens the bag as a bottom sheet over the current page. */
+export function openBag() {
+  window.dispatchEvent(new Event(OPEN));
+}
+export function onOpenBag(cb: () => void) {
+  window.addEventListener(OPEN, cb);
+  return () => window.removeEventListener(OPEN, cb);
 }
 
 export function setQty(key: string, qty: number) {

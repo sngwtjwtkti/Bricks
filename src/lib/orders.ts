@@ -133,13 +133,15 @@ export async function createCheckout(input: { designId: string; version?: number
  * as before), shipping charged once on the first order, one Stripe session. The other orders are
  * listed in the session's metadata so the webhook marks them all paid.
  */
-export async function createBagCheckout(designIds: string[], input: { country?: string; email?: string | null }, actor: Buyer) {
+export async function createBagCheckout(items: (string | { designId: string; alive?: boolean })[], input: { country?: string; email?: string | null }, actor: Buyer) {
+  const list = items.map((it) => (typeof it === "string" ? { designId: it, alive: false } : { designId: it.designId, alive: !!it.alive }));
+  const designIds = list.map((it) => it.designId);
   if (!designIds.length) throw new DesignError("Your bag is empty.", 422, "empty");
   if (designIds.length > BAG_MAX_ITEMS) throw new DesignError(`One checkout takes up to ${BAG_MAX_ITEMS} items.`, 422, "too_many");
   const country = (input.country || "US").toUpperCase();
   const shipping = shippingFor(country);
   const prepared = [];
-  for (const [i, id] of designIds.entries()) prepared.push(await prepareOrder({ designId: id, country, email: input.email, shippingCents: i === 0 ? shipping : 0 }, actor));
+  for (const [i, id] of designIds.entries()) prepared.push(await prepareOrder({ designId: id, country, email: input.email, shippingCents: i === 0 ? shipping : 0, alive: list[i].alive }, actor));
   const ids = prepared.map((p) => p.order.id);
   const first = prepared[0].order;
   if (!config.stripe) return { orders: prepared.map((p) => p.order), url: ids.length === 1 ? `/checkout/demo/${first.id}` : `/checkout/demo/${first.id}?bag=${ids.join(",")}` };

@@ -2,11 +2,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FIGURE_PRICE_CENTS, type FigureSpec } from "@/lib/figure";
 import { money, SHIP_COUNTRIES, shippingFor } from "@/lib/pricing";
 import { characterById, setBySlug, type GiftStyle } from "@/lib/shop";
-import { clearBag, setQty, useBag, type BagLine } from "./bag";
+import { clearBag, setAlive, setQty, useBag, type BagLine } from "./bag";
 import { GiftCardArt } from "./gift-card-maker";
 import { IconBag, IconClose } from "./icons";
 import { StillOrFlat } from "./shop-cards";
@@ -27,6 +27,49 @@ function describe(l: BagLine): { title: string; sub: string; cents: number | nul
   return { title: `Gift card for ${l.to}`, sub: `Emailed to ${l.email}`, cents: l.cents, pic: <div className="w-full p-1"><GiftCardArt cents={l.cents} style={l.style as GiftStyle} small /></div> };
 }
 
+type AliveQuote = { cents: number | null; parts: number; summary: string };
+const aliveCache = new Map<string, AliveQuote | "loading" | "error">();
+
+/** The "Make it alive" price for a set or design line, from the server's own planner (free, no AI). */
+function useAliveQuote(l: BagLine): AliveQuote | null {
+  const q = l.kind === "set" ? `set=${encodeURIComponent(l.slug)}` : l.kind === "design" ? `design=${encodeURIComponent(l.id)}` : null;
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (!q || aliveCache.has(q)) return;
+    aliveCache.set(q, "loading");
+    fetch(`/api/bag/alive?${q}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((v: AliveQuote) => aliveCache.set(q, v))
+      .catch(() => aliveCache.set(q, "error"))
+      .finally(() => bump((n) => n + 1));
+  }, [q]);
+  const v = q ? aliveCache.get(q) : undefined;
+  return v && typeof v === "object" ? v : null;
+}
+
+function AliveRow({ line }: { line: BagLine }) {
+  const q = useAliveQuote(line);
+  if (line.kind !== "set" && line.kind !== "design") return null;
+  if (!q || q.cents === null) return null;
+  const on = !!line.alive;
+  return (
+    <label className={`mt-2 flex cursor-pointer items-start gap-2 rounded-xl p-2 text-sm ${on ? "bg-mint-50" : "bg-cream"}`}>
+      <input type="checkbox" checked={on} onChange={(e) => setAlive(line.key, e.target.checked)} className="mt-0.5 h-4 w-4 accent-mint-600" />
+      <span className="min-w-0 flex-1">
+        <span className="font-bold text-ink-900">Make it alive</span>
+        <span className="font-bold text-ink-700"> +{money(q.cents)}</span>
+        <span className="block text-xs font-semibold text-ink-500">{q.parts} electronic part{q.parts === 1 ? "" : "s"}, loaded with this set&apos;s code. Your phone is the controller. Ages 14+.</span>
+      </span>
+    </label>
+  );
+}
+
+function aliveCents(l: BagLine): number {
+  if ((l.kind !== "set" && l.kind !== "design") || !l.alive) return 0;
+  const v = aliveCache.get(l.kind === "set" ? `set=${encodeURIComponent(l.slug)}` : `design=${encodeURIComponent(l.id)}`);
+  return v && typeof v === "object" && v.cents !== null ? v.cents : 0;
+}
+
 export default function BagView() {
   const lines = useBag();
   const router = useRouter();
@@ -35,14 +78,14 @@ export default function BagView() {
   const [err, setErr] = useState<string | null>(null);
   const buyable = lines.filter((l) => l.kind !== "gift");
   const gifts = lines.filter((l) => l.kind === "gift");
-  const sub = buyable.reduce((n, l) => n + (describe(l).cents ?? 0) * l.qty, 0);
+  const sub = buyable.reduce((n, l) => n + ((describe(l).cents ?? 0) + aliveCents(l)) * l.qty, 0);
   const ship = buyable.length ? shippingFor(country) : 0;
 
   const checkout = async () => {
     setErr(null);
     setBusy(true);
     try {
-      const body = { country, lines: buyable.map((l) => (l.kind === "set" ? { kind: l.kind, slug: l.slug, qty: l.qty } : l.kind === "character" ? { kind: l.kind, id: l.id, qty: l.qty } : l.kind === "figure" ? { kind: l.kind, spec: l.spec, qty: l.qty } : { kind: "design", id: (l as { id: string }).id, qty: l.qty })) };
+      const body = { country, lines: buyable.map((l) => (l.kind === "set" ? { kind: l.kind, slug: l.slug, qty: l.qty, alive: !!l.alive } : l.kind === "character" ? { kind: l.kind, id: l.id, qty: l.qty } : l.kind === "figure" ? { kind: l.kind, spec: l.spec, qty: l.qty } : { kind: "design", id: (l as { id: string }).id, qty: l.qty, alive: !!(l as { alive?: boolean }).alive })) };
       const res = await fetch("/api/bag/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error?.message ?? "Something went wrong.");
@@ -90,8 +133,9 @@ export default function BagView() {
                       <button type="button" onClick={() => setQty(l.key, l.qty + 1)} className="h-8 w-8 text-lg font-bold" aria-label="One more" disabled={l.qty >= 5}>+</button>
                     </span>
                   )}
-                  <span className="font-display text-lg font-semibold text-ink-900">{d.cents !== null ? money(d.cents * l.qty) : "At checkout"}</span>
+                  <span className="font-display text-lg font-semibold text-ink-900">{d.cents !== null ? money((d.cents + aliveCents(l)) * l.qty) : "At checkout"}</span>
                 </div>
+                <AliveRow line={l} />
               </div>
             </li>
           );

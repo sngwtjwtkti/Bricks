@@ -12,7 +12,8 @@
     "verify:parts": "tsx scripts/verify-parts.mts",
     "life": "tsx scripts/life-smoke.mts",
     "predev": "node scripts/copy-mediapipe.mjs",
-    "prebuild": "node scripts/copy-mediapipe.mjs"
+    "prebuild": "node scripts/copy-mediapipe.mjs",
+    "e2e:kit": "DEMO_PERSIST=0 DESIGN_ENGINE=template tsx scripts/living-kit-e2e.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

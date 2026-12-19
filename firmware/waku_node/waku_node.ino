@@ -2,7 +2,8 @@
 //  WAKU Engine v0
 //  One firmware for every part. Set WAKU_ROLE in waku_config.h, then upload.
 //
-//  Board:     Seeed Studio XIAO ESP32S3 (any ESP32 with Wi-Fi works)
+//  Board:     Seeed Studio XIAO ESP32S3, or the Wishbrick Core board ("ESP32S3 Dev Module",
+//             USB CDC On Boot: Enabled). See waku_board.h.
 //  Arduino:   esp32 board package 3.x or newer
 //  Libraries: Adafruit NeoPixel, Adafruit SSD1306 (+ Adafruit GFX), ArduinoJson (7.x),
 //             WebSockets (Markus Sattler)
@@ -15,8 +16,8 @@
 // The Heart drives its own ports too (speaker, lights, servos...), so a small set needs one board.
 #include "waku_ports.h"
 #include "waku_heart.h"
-void setup() { Serial.begin(115200); delay(300); portsBegin(); heartSetup(); }
-void loop()  { heartLoop(); }
+void setup() { Serial.begin(115200); delay(300); boardBegin(); portsBegin(); heartSetup(); }
+void loop()  { heartLoop(); boardTick(); }
 
 #else
 // ------------------------------------------------------------------ every other part
@@ -54,6 +55,7 @@ static bool forMe(const Hdr* h) { return !strncmp(h->node, NODE_NAME, NAME_LEN);
 
 void setup() {
   Serial.begin(115200); delay(300);
+  boardBegin();
   portsBegin();
   rxq = xQueueCreate(16, sizeof(Pkt));
   WiFi.mode(WIFI_STA); WiFi.disconnect();
@@ -72,11 +74,12 @@ void loop() {
   while (xQueueReceive(rxq, &p, 0) == pdTRUE) {
     const Hdr* h = (const Hdr*)p.data;
     if (h->magic != WAKU_MAGIC || h->ver != WAKU_VER || !forMe(h)) continue;
-    lastRssi = p.rssi;
+    lastRssi = p.rssi; boardBlink();
     if (h->type == MSG_STATE) { const MsgState* m = (const MsgState*)p.data; portsApply(m->val, m->n); }
     else if (h->type == MSG_FX) { const MsgFx* m = (const MsgFx*)p.data; portsFx(m->port, m->fx, m->color, m->ms); }
     else if (h->type == MSG_TEXT) { const MsgText* m = (const MsgText*)p.data; char t[49]; memcpy(t, m->text, 48); t[48] = 0; portsText(m->port, m->size, t); }
   }
+  boardTick();
   int16_t v; int port = portsPollInputs(v);
   if (port >= 0) sendEvent(port, v);
   portsFailsafe();

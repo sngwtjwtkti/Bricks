@@ -11,6 +11,7 @@
 // ============================================================================
 #pragma once
 #include <Arduino.h>
+#include "waku_board.h"   // XIAO or the Wishbrick Core board (same pin names)
 
 // ---- this kit's identity (written per order at the production bench) ----
 // waku_kit.h sets the kit's Wi-Fi name and password, its radio key (so two kits in one room never
@@ -91,7 +92,8 @@ struct PortDef {
   bool        invert; // motors mounted mirror-image; outputs that are active-low
 };
 
-// Pin names D0..D10 are the labels printed on the Seeed XIAO ESP32S3 board.
+// Pin names D0..D10 are the labels printed on the Seeed XIAO ESP32S3 board and next to the
+// nine plugs of the Wishbrick Core board (same GPIOs, see waku_board.h).
 #if WAKU_ROLE == ROLE_GENERATED
   #include "waku_generated.h"   // download it from the design's Bring to life tab
 #elif WAKU_ROLE == ROLE_HEART

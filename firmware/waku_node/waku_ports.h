@@ -12,6 +12,8 @@
 #include <Adafruit_SSD1306.h>
 #include "waku_config.h"
 #include "waku_protocol.h"
+#include "waku_board.h"
+#include "waku_sound.h"
 
 // Servo pulses: 50 Hz, 14-bit timer. 500..2500 microseconds covers the
 // LEGO-compatible servos (Geekservo-style) used in the prototype.
@@ -93,8 +95,12 @@ static void portsBegin() {
         screen->clearDisplay(); screen->setTextColor(SSD1306_WHITE); screen->setTextSize(2);
         screen->setCursor(0, 24); screen->print(NODE_NAME); screen->display(); break;
       case P_SOUND:
+#if WAKU_HAS_AMP
+        soundBegin();       // Core board: built-in amplifier, the plug pin stays free
+#else
         mp3.begin(9600, SERIAL_8N1, -1, p.pin); delay(400);
         mp3Cmd(0x06, 24);   // volume 0..30
+#endif
         break;
       default: break;
     }
@@ -110,7 +116,14 @@ static void portsApply(const int16_t* vals, uint8_t n) {
     else if (p.type == P_SERVO) writeServo(p, vals[i]);
     else if (p.type == P_SWITCH) writeSwitch(p, vals[i], RT[i]);
     else if (p.type == P_LIGHT) ledcWrite(p.pin, constrain(vals[i], 0, 100) * 1023 / 100);
-    else if (p.type == P_SOUND && vals[i] != prevSound[i]) { if (vals[i] > 0) mp3Cmd(0x03, vals[i]); prevSound[i] = vals[i]; }
+    else if (p.type == P_SOUND && vals[i] != prevSound[i]) {
+#if WAKU_HAS_AMP
+      soundPlay(vals[i]);
+#else
+      if (vals[i] > 0) mp3Cmd(0x03, vals[i]);
+#endif
+      prevSound[i] = vals[i];
+    }
   }
 }
 

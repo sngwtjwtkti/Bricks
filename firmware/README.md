@@ -67,6 +67,20 @@ swap). In Kickoff, player 1 drives the orange striker and player 2 the cyan riva
 - Wheel speed, servo travel and LED brightness are set at the top of `waku_config.h`
   (`MOTOR_STOP_US`, `MOTOR_SPAN_US`, `SERVO_RANGE_DEG`, `WAKU_LED_BRIGHTNESS`).
 
+## On the Wishbrick Core board
+
+Our own board (`hardware/core-board`) runs the same firmware. Its plugs are labelled D0-D10 with the same
+pins as the XIAO, so nothing in a plan or game changes.
+
+- Arduino board: **ESP32S3 Dev Module**, USB CDC On Boot: **Enabled**, Flash Size: **8MB**,
+  Partition Scheme: **8M with spiffs** (room for sounds). `waku_board.h` picks the Core board automatically
+  for any board that isn't the XIAO (or set `#define WAKU_BOARD BOARD_CORE`).
+- Plug servos, strips and modules straight into the D plugs: S (signal), + (5 V), - (GND).
+- Sound plays through the board's own speaker plug (SPK), no MP3 module: track N is `/s/NNNN.wav` in the
+  board's flash (16 kHz, 16-bit mono), or a short chime if the file isn't there.
+- The LED next to the I2C plug: steady = powered, blinking = the Heart is talking to this part.
+- Unplug to restart. Hold BOOT while plugging in only if an upload keeps failing.
+
 ## Make a new game
 
 Copy a game in `waku_games.h`, change its controls and rules, add it to the

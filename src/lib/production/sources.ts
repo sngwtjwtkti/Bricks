@@ -8,11 +8,10 @@
  *
  * Cost stages (see docs in /admin/ops/costs):
  *  - v0:   today's prototype, single units at shop prices (the numbers in src/lib/life/catalog.ts).
- *  - carrier: ~100 kits a month. XIAO boards bought by the 100 plug into our own small "carrier"
- *          board (servo plugs, 5 V boost, LiPo socket); a flat LiPo replaces the power bank, and
+ *  - carrier: ~100 kits a month. Our own Wishbrick Core board (hardware/core-board: ESP32-S3 module,
+ *          nine plugs, speaker amplifier, USB-C) assembled by JLCPCB in runs of 100, in place of a XIAO;
  *          the breadboard and jumper wires go away.
- *  - core: ~1,000 kits a month. One custom "Core" board per part (ESP32-C3 module, two motor
- *          drivers, charger, six plugs) assembled by JLCPCB, bulk servos from an OEM.
+ *  - core: ~1,000 kits a month. The same Core board in runs of 1,000, bulk servos from an OEM.
  */
 import { ELEC, type ElecId } from "../life/catalog";
 
@@ -71,7 +70,7 @@ export interface ModuleCost {
  * the Core board line is the whole custom board (module, drivers, charger, plugs, assembly, case).
  */
 export const MODULE_COSTS: Record<ElecId, ModuleCost> = {
-  board: { v0: ELEC.board.usd, carrier: 9.5, core: 5, from: "seeed", note: "Carrier: XIAO about $7 + carrier board about $2.50. Core: one custom board, ESP32-C3 module $2.09 + 2 motor drivers + charger + 6 plugs + assembly + brick case" },
+  board: { v0: ELEC.board.usd, carrier: 7.68, core: 5.59, from: "jlcpcb", note: "Our own Wishbrick Core board (hardware/core-board), assembled by JLCPCB: $7.68 a board in runs of 100, $5.59 in runs of 1,000 (parts read on LCSC Dec 12-18 2026; bare board and shipping are estimates). ESP32-S3 module, 9 plugs, speaker amplifier, USB-C. Replaces the XIAO + carrier plan" },
   servo_cont: { v0: ELEC.servo_cont.usd, carrier: 8, core: 2.8, from: "geekservo", note: "Core: OEM 9 g servo in our brick shell" },
   gearmotor: { v0: ELEC.gearmotor.usd, carrier: 4, core: 1.6, from: "oem-servo", note: "Driver moves onto the Core board" },
   servo_pos: { v0: ELEC.servo_pos.usd, carrier: 8, core: 2.8, from: "geekservo", note: "Core: OEM 9 g servo in our brick shell" },
@@ -82,7 +81,7 @@ export const MODULE_COSTS: Record<ElecId, ModuleCost> = {
   led_ring: { v0: ELEC.led_ring.usd, carrier: 2, core: 0.9, from: "lcsc", note: "12 LEDs at $0.05 + small board" },
   led_matrix: { v0: ELEC.led_matrix.usd, carrier: 5, core: 4, from: "lcsc", note: "" },
   lamp: { v0: ELEC.lamp.usd, carrier: 0.2, core: 0.05, from: "lcsc", note: "" },
-  speaker: { v0: ELEC.speaker.usd, carrier: 4, core: 1.6, from: "lcsc", note: "Core: sound chip on a small add-on board + 28 mm speaker" },
+  speaker: { v0: ELEC.speaker.usd, carrier: 1, core: 0.6, from: "lcsc", note: "The Core board has the amplifier built in and plays sounds from its own memory: only a small speaker is needed (estimate)" },
   oled: { v0: ELEC.oled.usd, carrier: 2.5, core: 1.6, from: "lcsc", note: "" },
   mist: { v0: ELEC.mist.usd, carrier: 3, core: 1.5, from: "lcsc", note: "" },
   fan: { v0: ELEC.fan.usd, carrier: 1.5, core: 0.6, from: "lcsc", note: "" },

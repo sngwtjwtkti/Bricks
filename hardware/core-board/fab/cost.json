@@ -1,0 +1,33 @@
+{
+  "parts_per_board_at_from_price": 4.383,
+  "unique_parts": 20,
+  "runs": {
+    "10": {
+      "boards": 10,
+      "parts": 70.13,
+      "assembly": 91.82,
+      "bare_pcb": 5.0,
+      "shipping": 25.0,
+      "total": 191.96,
+      "per_board": 19.2
+    },
+    "100": {
+      "boards": 100,
+      "parts": 526.01,
+      "assembly": 183.51,
+      "bare_pcb": 18.0,
+      "shipping": 40.0,
+      "total": 767.52,
+      "per_board": 7.68
+    },
+    "1000": {
+      "boards": 1000,
+      "parts": 4383.4,
+      "assembly": 977.33,
+      "bare_pcb": 110.0,
+      "shipping": 120.0,
+      "total": 5590.73,
+      "per_board": 5.59
+    }
+  }
+}

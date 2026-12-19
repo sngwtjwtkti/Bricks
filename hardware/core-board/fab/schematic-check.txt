@@ -1,0 +1,2 @@
+Schematic vs design.py (the board's netlist)
+OK: every pin on the same net in both

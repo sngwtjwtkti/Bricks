@@ -1,0 +1,5 @@
+gen/build/
+gen/__pycache__/
+*.kicad_prl
+fp-info-cache
+*-backups/
